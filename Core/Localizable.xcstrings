@@ -741,6 +741,16 @@
         }
       }
     },
+    "Connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung"
+          }
+        }
+      }
+    },
     "Contains": {
       "localizations": {
         "de": {
@@ -3227,6 +3237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ganz abschalten entfernt auch den Shorts-Tab. Nur den Tab ausblenden: Leiste anpassen."
+          }
+        }
+      }
+    },
+    "Sync": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleich"
           }
         }
       }

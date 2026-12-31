@@ -99,7 +99,11 @@ struct SyncSection: View {
             if let failure = sync.failure { Text(failure).foregroundStyle(.red) } else if let date = sync.date {
                 LabeledContent("Last synced", value: date.formatted(date: .abbreviated, time: .shortened))
             }
-        } header: { Text("Sync between your devices") } footer: {
+        } header: {
+            #if os(tvOS)
+            Text("Sync between your devices")
+            #endif
+        } footer: {
             Text("Carries the settings of this app over your iCloud account to your iPhone, iPad and Apple TV. Settings of your profile are shared by your server anyway. Server address and sign-in are not included.")
         }
     }

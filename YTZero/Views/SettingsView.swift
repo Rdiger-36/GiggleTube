@@ -1,17 +1,14 @@
 import SwiftUI
 
-/// Profile, playback and connection.
+/// The profiles and one entry for each topic.
 struct SettingsView: View {
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var player
-    @Environment(Downloads.self) private var downloads
     @Environment(\.dismiss) private var dismiss
     @State private var profiles: [Profile] = []
     @State private var locked: Profile?
     @State private var pin = ""
     @State private var failure: String?
-    @State private var confirmsLogout = false
-    @State private var version: String?
 
     var body: some View {
         NavigationStack {
@@ -54,12 +51,9 @@ struct SettingsView: View {
                 } header: { Text("Content and links") } footer: {
                     Text("Headings with \(Image(systemName: "iphone")) only concern this device. Everything else belongs to your profile and also changes the web interface.")
                 }
-                SyncSection()
-                Section("Server") {
-                    LabeledContent("Address", value: session.api?.base.absoluteString ?? "")
-                    if let version { LabeledContent("Version", value: version) }
-                    if let url = session.api?.base.appending(path: "settings") { Link("All settings in the browser", destination: url) }
-                    Button("Disconnect", role: .destructive) { confirmsLogout = true }
+                Section("Connection") {
+                    page("Sync", "arrow.triangle.2.circlepath") { SyncPage() }
+                    page("Server", "server.rack") { ServerPage() }
                 }
             }
             // A video from the list of downloads would play behind this sheet.
@@ -68,20 +62,10 @@ struct SettingsView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .task {
                 profiles = (try? await session.api?.profiles()) ?? []
-                version = (try? await session.api?.version()) ?? nil
             }
             .alert("Not saved", isPresented: Binding(get: { session.settingsFailure != nil }, set: { if !$0 { session.settingsFailure = nil } })) {
                 Button("OK") {}
             } message: { Text(session.settingsFailure ?? "") }
-            .confirmationDialog("Disconnect from this server?", isPresented: $confirmsLogout, titleVisibility: .visible) {
-                Button("Disconnect", role: .destructive) {
-                    player.close()
-                    downloads.removeAll()
-                    session.disconnect()
-                }
-            } message: {
-                if !downloads.items.isEmpty { Text("Your downloads on this device are deleted as well.") }
-            }
             .alert("Enter PIN", isPresented: Binding(get: { locked != nil }, set: { if !$0 { locked = nil } })) {
                 SecureField("PIN", text: $pin).keyboardType(.numberPad)
                 Button("Cancel", role: .cancel) { pin = "" }
@@ -108,6 +92,42 @@ struct SettingsView: View {
                 try await session.switchProfile(profile, pin: pin)
                 dismiss()
             } catch { failure = error.localizedDescription }
+        }
+    }
+}
+
+/// Carries the settings of the app to other devices.
+struct SyncPage: View {
+    var body: some View { Form { SyncSection() }.navigationTitle("Sync").navigationBarTitleDisplayMode(.inline) }
+}
+
+/// The server behind the app and the way to leave it.
+struct ServerPage: View {
+    @Environment(Session.self) private var session
+    @Environment(PlayerModel.self) private var player
+    @Environment(Downloads.self) private var downloads
+    @State private var version: String?
+    @State private var confirmsLogout = false
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Address", value: session.api?.base.absoluteString ?? "")
+                if let version { LabeledContent("Version", value: version) }
+                if let url = session.api?.base.appending(path: "settings") { Link("All settings in the browser", destination: url) }
+            }
+            Section { Button("Disconnect", role: .destructive) { confirmsLogout = true } }
+        }
+        .navigationTitle("Server").navigationBarTitleDisplayMode(.inline)
+        .task { version = (try? await session.api?.version()) ?? nil }
+        .confirmationDialog("Disconnect from this server?", isPresented: $confirmsLogout, titleVisibility: .visible) {
+            Button("Disconnect", role: .destructive) {
+                player.close()
+                downloads.removeAll()
+                session.disconnect()
+            }
+        } message: {
+            if !downloads.items.isEmpty { Text("Your downloads on this device are deleted as well.") }
         }
     }
 }
