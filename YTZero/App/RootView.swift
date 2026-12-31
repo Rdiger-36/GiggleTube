@@ -19,6 +19,10 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     /// Counts the taps on the search entry while it is open.
     @State private var searchResets = 0
+    /// True for a moment to make the system unfold the bar.
+    @State private var showsFullBar = false
+    /// Whether the user has scrolled down since the bar was last unfolded.
+    @State private var scrolledDown = false
     @AppStorage(DeviceSetting.swipesTabs) private var swipesTabs = true
     @AppStorage(AppTab.storageKey) private var storedBar = AppTab.standard
     @State private var tab = AppTab.home
@@ -86,7 +90,20 @@ struct RootView: View {
             Tab(value: .search, role: .search) { page(.search) }
         }
         // Shorts stand exactly above the bar, so it keeps its size there.
-        .tabBarMinimizeBehavior(tab == .shorts ? .never : .onScrollDown)
+        .tabBarMinimizeBehavior(tab == .shorts || showsFullBar ? .never : .onScrollDown)
+        // By itself the bar only comes back at the very top of a page.
+        .gesture(ScrollDirection { goesUp in if goesUp { bringBackBar() } else { scrolledDown = true } })
+    }
+
+    /// Unfolds the bar. Right afterwards the system takes over again, so the next scroll down folds it at once.
+    private func bringBackBar() {
+        guard scrolledDown else { return }
+        scrolledDown = false
+        withAnimation(.snappy) { showsFullBar = true }
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            showsFullBar = false
+        }
     }
 
     /// Changes the tab. Another tap on the open search starts it over.

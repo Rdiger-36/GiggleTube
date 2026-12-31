@@ -64,3 +64,39 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
         }
     }
 }
+
+/// Watches in which direction a page is scrolled, without taking part in the gesture.
+struct ScrollDirection: UIGestureRecognizerRepresentable {
+    /// Receives true when the finger moves down, which scrolls the page up.
+    let changed: (Bool) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        /// The turning point the distance is measured from.
+        var start: Double = 0
+
+        /// Never stands in the way of anything else.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+
+    /// Creates the delegate.
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    /// Creates a recognizer that lets all touches through.
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.cancelsTouchesInView = false
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    /// Reports a direction once the finger has moved far enough in it.
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        let moved = pan.translation(in: pan.view)
+        if pan.state == .began { context.coordinator.start = 0 }
+        guard pan.state == .changed, abs(moved.y) > abs(moved.x) else { return }
+        let distance = moved.y - context.coordinator.start
+        guard abs(distance) > 16 else { return }
+        context.coordinator.start = moved.y
+        changed(distance > 0)
+    }
+}
