@@ -19,6 +19,8 @@ final class TVPlayer {
     /// Whether the end is near, so the next video can be offered.
     private(set) var isEnding = false
     private(set) var preferences = Preferences()
+    /// Whether the video is on this device or on its way. Views read this one, because the list of downloads changes with every bit of progress.
+    private(set) var isKept = false
     /// A channel to show after leaving the player.
     var requestedChannel: Channel?
 
@@ -26,6 +28,7 @@ final class TVPlayer {
     var next: Video? { related.first { !$0.isLive && !$0.isUpcoming } }
     let player = AVPlayer()
 
+    @ObservationIgnored weak var downloads: Downloads?
     @ObservationIgnored private var session: Session?
     @ObservationIgnored private var time: Double = 0
     @ObservationIgnored private var duration: Double = 0
@@ -65,6 +68,7 @@ final class TVPlayer {
         video = target
         related = []; chapters = []; segments = []; passed = []; cues = []
         caption = nil; failure = nil; options = nil; quality = nil; audioTrack = nil
+        if let kept = downloads?[target.id], kept.stage == .done { chapters = kept.chapters; cues = kept.cues }
         isEnding = false; recorded = false; retried = false
         time = position ?? target.resumePosition
         duration = target.watchDuration ?? 0
@@ -73,7 +77,7 @@ final class TVPlayer {
         try? AVAudioSession.sharedInstance().setActive(true)
         load(target, at: time, picksQuality: true)
         tasks = [Task { await loadExtras(target) }]
-        if captionsOn { loadCaptions() }
+        if captionsOn, cues.isEmpty { loadCaptions() }
     }
 
     /// Stops playback and leaves the player.
@@ -110,8 +114,10 @@ final class TVPlayer {
         let categories = preferences.skipCategories
         async let chapters = api.chapters(target.id)
         async let segments = categories.isEmpty || target.isLive ? [] : SponsorBlock.segments(for: target.id, categories: categories)
-        if let list = try? await chapters, !Task.isCancelled { self.chapters = list }
+        if let list = try? await chapters, !Task.isCancelled, !list.isEmpty { self.chapters = list }
         if let list = try? await segments, !Task.isCancelled { self.segments = list }
+        // A kept file has only one form, so nothing is left to choose.
+        guard downloads?.playable(target.id) == nil else { return }
         let options = try? await api.streamOptions(target.id)
         if !Task.isCancelled, self.options == nil { self.options = options }
     }
@@ -120,6 +126,10 @@ final class TVPlayer {
     private func load(_ target: Video, at position: Double, picksQuality: Bool = false) {
         guard let api else { return }
         loading?.cancel()
+        if !retried, quality == nil, audioTrack == nil, let file = downloads?.playable(target.id) {
+            loading = Task { await play(AVPlayerItem(url: file), target, at: position) }
+            return
+        }
         loading = Task {
             do {
                 // The server only issues tickets for videos in its library.
@@ -142,17 +152,21 @@ final class TVPlayer {
                     self.options = options
                     if let best = options?.best(upTo: wanted), best.id != options?.defaultQuality { quality = best.id }
                 }
-                let item = AVPlayerItem(url: try api.streamURL(ticket, choice: choice))
-                item.externalMetadata = Self.metadata(target)
-                observe(item)
-                player.replaceCurrentItem(with: item)
-                if position > 0 { await player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
-                guard !Task.isCancelled else { return }
-                player.defaultRate = target.isLive ? 1 : preferences.speed
-                player.play()
-                await addArtwork(target, to: item)
+                await play(AVPlayerItem(url: try api.streamURL(ticket, choice: choice)), target, at: position)
             } catch { if !Task.isCancelled { failure = error.localizedDescription } }
         }
+    }
+
+    /// Hands a stream or a kept file to the player.
+    private func play(_ item: AVPlayerItem, _ target: Video, at position: Double) async {
+        item.externalMetadata = Self.metadata(target)
+        observe(item)
+        player.replaceCurrentItem(with: item)
+        if position > 0 { await player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
+        guard !Task.isCancelled else { return }
+        player.defaultRate = target.isLive ? 1 : preferences.speed
+        player.play()
+        await addArtwork(target, to: item)
     }
 
     /// The chosen stream in the form the server expects.
@@ -220,6 +234,24 @@ final class TVPlayer {
         })
     }
 
+    /// Looks up whether the open video is kept.
+    private func refreshKept() {
+        let kept = video.flatMap { downloads?[$0.id] }.map { $0.stage != .failed } ?? false
+        if kept != isKept { isKept = kept }
+    }
+
+    /// Keeps the video on this device or removes it. A kept file that is playing stays until the end.
+    func toggleDownload() {
+        guard let video, let downloads else { return }
+        defer {
+            // The clock stands still while the video is paused, so this looks by itself.
+            Task { for _ in 0..<8 { try? await Task.sleep(for: .milliseconds(400)); refreshKept() } }
+        }
+        if !isKept { return downloads.add(video) }
+        guard (player.currentItem?.asset as? AVURLAsset)?.url.isFileURL != true else { return announce(String(localized: "This download is playing right now.")) }
+        downloads.remove(video.id)
+    }
+
     /// Likes the video or takes that back.
     func toggleLike() {
         guard let api, let video else { return }
@@ -234,6 +266,7 @@ final class TVPlayer {
         guard let item = player.currentItem, item.status == .readyToPlay, seconds.isFinite, let video else { return }
         time = seconds
         if item.duration.isNumeric { duration = item.duration.seconds }
+        refreshKept()
         let text = captionsOn ? cues.last { $0.start <= seconds && seconds < $0.end }?.text : nil
         if text != caption { caption = text }
         guard player.timeControlStatus == .playing else { return }
@@ -259,7 +292,8 @@ final class TVPlayer {
         let position = time, length = duration, previous = saving
         saving = Task {
             await previous?.value
-            try? await api.saveProgress(video.id, position: position, duration: length)
+            let sent = (try? await api.saveProgress(video.id, position: position, duration: length)) != nil
+            downloads?.record(video.id, sent: sent) { $0.watchPosition = position; $0.watchDuration = length }
         }
     }
 
@@ -269,7 +303,8 @@ final class TVPlayer {
         let previous = saving
         saving = Task {
             await previous?.value
-            try? await api.setWatched(video.id, true)
+            let sent = (try? await api.setWatched(video.id, true)) != nil
+            downloads?.record(video.id, sent: sent) { $0.watched = true }
         }
         // The position at the end must not follow the mark.
         recorded = false

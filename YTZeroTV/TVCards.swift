@@ -12,7 +12,7 @@ struct TVCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            Button { player.open(video, session: session) } label: { Thumbnail(video: video, radius: 0) }
+            Button { player.open(video, session: session) } label: { Thumbnail(video: video, radius: 0).overlay(alignment: .topTrailing) { TVDownloadBadge(id: video.id) } }
                 .buttonStyle(TVRingStyle(shape: .rect(cornerRadius: TVStyle.radius))).focused($isFocused)
                 .contextMenu { TVVideoMenu(video: video, showsChannel: showsChannel, onHide: onHide) }
                 .accessibilityLabel(video.title)
@@ -39,6 +39,7 @@ struct TVVideoMenu: View {
             Button("Open channel", systemImage: "person.crop.rectangle") { player.requestedChannel = Channel(id: id, title: video.channelTitle, thumbnail: video.channelThumbnail) }
         }
         Menu("Show later", systemImage: "clock") { LaterItems(video: video) { if case .success(true) = $0 { onHide?() } } }
+        DownloadButton(video: video)
         if !video.external {
             Button(video.watched ? "Mark as unwatched" : "Mark as watched", systemImage: video.watched ? "eye.slash" : "eye") {
                 run { try await $0.setWatched(video.id, !video.watched) }
@@ -81,12 +82,21 @@ struct TVShelf: View {
                         TVCard(video: video, onHide: onHide.map { hide in { hide(video) } }).frame(width: 370).task { await onAppear?(video) }
                     }
                     if let all {
-                        NavigationLink(value: all) { Label("Show all", systemImage: "arrow.right").font(.callout.weight(.semibold)).frame(width: 260, height: 208).background(.white.opacity(0.1)) }
-                            .buttonStyle(TVRingStyle(shape: .rect(cornerRadius: TVStyle.radius)))
+                        TVAllCard(route: all)
                     }
                 }
             }
         }
+    }
+}
+
+/// The last card of a row, which leads to the complete list.
+struct TVAllCard: View {
+    let route: TVRoute
+
+    var body: some View {
+        NavigationLink(value: route) { Label("Show all", systemImage: "arrow.right").font(.callout.weight(.semibold)).frame(width: 260, height: 208).background(.white.opacity(0.1)) }
+            .buttonStyle(TVRingStyle(shape: .rect(cornerRadius: TVStyle.radius)))
     }
 }
 

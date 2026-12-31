@@ -5,6 +5,7 @@ struct TVHomeView: View {
     @Environment(Session.self) private var session
     @Environment(TVPlayer.self) private var player
     @Environment(Later.self) private var later
+    @Environment(Downloads.self) private var downloads
     /// Grows when the user asks for a fresh feed.
     let reloads: Int
     @State private var pager = VideoPager(keptAs: "feed")
@@ -18,6 +19,8 @@ struct TVHomeView: View {
 
     var body: some View {
         TVStagePage(stage: stage) {
+            // Without the server these videos are all there is.
+            if pager.isOffline { TVDownloadShelf() }
             if selected == nil {
                 if !started.isEmpty { TVShelf(title: Text("Continue watching"), videos: started, all: .videos(String(localized: "Continue watching"), .inProgress)) }
                 if !due.isEmpty { TVShelf(title: Text("Planned for now"), videos: due) }
@@ -95,6 +98,7 @@ struct TVHomeView: View {
         async let planned: Void = loadDue()
         if let list = try? await session.api?.tags() { tags = list }
         _ = await (feed, shelf, planned)
+        stage.propose((pager.isOffline ? downloads.items.first?.video : nil).map { TVStageItem($0) })
         stage.propose((started.first ?? due.first ?? pager.videos.first).map { TVStageItem($0) })
     }
 
@@ -228,6 +232,7 @@ struct TVSubscriptionsView: View {
 struct TVLibraryView: View {
     @Environment(Session.self) private var session
     @Environment(TVPlayer.self) private var player
+    @Environment(Downloads.self) private var downloads
     @State private var stage = TVStageModel()
     @State private var lists: [String: [Video]] = [:]
     @State private var playlists: [Playlist] = []
@@ -238,6 +243,7 @@ struct TVLibraryView: View {
 
     var body: some View {
         TVStagePage(stage: stage) {
+            TVDownloadShelf()
             if !playlists.isEmpty {
                 Text("Playlists").font(.headline)
                 TVRow {
@@ -260,6 +266,7 @@ struct TVLibraryView: View {
 
     /// Loads all rows from the server.
     private func load() async {
+        stage.propose(downloads.items.first.map { TVStageItem($0.video) })
         guard let api = session.api else { return }
         if let found = try? await api.playlists() { playlists = found }
         for entry in Self.listings where entry.listing != .shorts || session.preferences.showsShorts {

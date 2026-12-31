@@ -19,7 +19,7 @@ Enter `localhost:3901` as the address in the app. `dev/pair.sh CODE` confirms th
 
 The app for the Apple TV needs the tvOS simulator, which `xcodebuild -downloadPlatform tvOS` loads. `dev/run-tv.sh` builds and starts it.
 
-The app for the Apple TV also takes `-search TEXT`, because the simulator cannot type on its keyboard.
+The app for the Apple TV also takes `-search TEXT` and `-download VIDEO_ID`, because the simulator can neither type on its keyboard nor hold down a button.
 
 Debug builds take arguments, which `dev/run.sh` passes on:
 

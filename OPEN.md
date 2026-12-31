@@ -22,7 +22,7 @@
 - Stable volume and voice boost of the web player. iOS does not let an app process the sound of a stream
 - Captions in Picture in Picture and in the small player
 - Settings of the server for login, logs, backups, notifications, tags and single channels. The app links to the web interface
-- Apple TV: Shorts in a view of their own, comments, downloads, playlists and tags to edit, reminders
+- Apple TV: Shorts in a view of their own and comments are left out on purpose. Missing are playlists and tags to edit, reminders
 - Live chat, recommendations and the social area, although their plugins can be switched on
 - Notifications
 - Votes in polls and comments of posts, which need an account at YouTube

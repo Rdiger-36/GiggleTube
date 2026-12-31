@@ -66,7 +66,7 @@ The video in focus fills the upper part of the screen, with its title and the ti
 > [!NOTE]
 > The app was tried in the simulator, but not on a real Apple TV yet.
 
-To sign in, scan the picture on the television with your phone. Downloads, comments and most settings stay on the phone, and Shorts play like other videos.
+To sign in, scan the picture on the television with your phone. Videos can be downloaded, from the menu or in the player, and watched without a connection. An Apple TV gives apps no lasting storage, so the system may delete them when space runs out. Comments and most settings stay on the phone, and Shorts play like other videos.
 
 ## Requirements
 

@@ -1341,6 +1341,16 @@
         }
       }
     },
+    "Hold down the button on a video and choose Download to watch it without a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte die Taste auf einem Video gedrückt und wähle „Herunterladen“, um es ohne Verbindung zu sehen."
+          }
+        }
+      }
+    },
     "Home": {
       "localizations": {
         "de": {
@@ -2411,6 +2421,16 @@
         }
       }
     },
+    "Press to try again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drücken, um es erneut zu versuchen"
+          }
+        }
+      }
+    },
     "Preview": {
       "localizations": {
         "de": {
@@ -3201,6 +3221,16 @@
         }
       }
     },
+    "The Apple TV may delete downloads by itself when it runs out of space.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Apple TV kann Downloads selbst löschen, wenn der Speicher knapp wird."
+          }
+        }
+      }
+    },
     "The app asks SponsorBlock with a shortened hash, so the service does not learn which video you watch.": {
       "localizations": {
         "de": {
@@ -3297,6 +3327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Adresse ist ungültig."
+          }
+        }
+      }
+    },
+    "This download is playing right now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Download läuft gerade."
           }
         }
       }

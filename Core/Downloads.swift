@@ -52,8 +52,16 @@ final class Downloads {
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private lazy var transfers = TransferSession { [weak self] in self?.handle($0) }
 
+    #if os(tvOS)
+    /// An Apple TV gives apps no lasting storage. It may empty this folder when it runs out of space.
+    private static let root = URL.cachesDirectory
+    #else
+    private static let root = URL.applicationSupportDirectory
+    #endif
+
     /// Reads the list of the last start.
-    init(folder: URL = URL.applicationSupportDirectory.appending(path: "Downloads", directoryHint: .isDirectory)) {
+    init(folder: URL? = nil) {
+        let folder = folder ?? Self.root.appending(path: "Downloads", directoryHint: .isDirectory)
         self.folder = folder
         items = (LocalStore.load([Download].self, "index", in: folder) ?? []).filter { $0.stage != .done || FileManager.default.fileExists(atPath: file($0.id).path) }
         for item in items { ImageLoader.shared.keep(item.video.thumbnail, at: picture(item.id)) }
@@ -283,7 +291,9 @@ nonisolated final class TransferSession: NSObject, URLSessionDownloadDelegate, @
         self.report = report
         super.init()
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.identifier)
+        #if os(iOS)
         configuration.sessionSendsLaunchEvents = true
+        #endif
         configuration.httpCookieStorage = nil
         configuration.urlCache = nil
         session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)

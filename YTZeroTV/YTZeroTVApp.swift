@@ -6,12 +6,13 @@ struct YTZeroTVApp: App {
     @State private var player = TVPlayer()
     @State private var branding = Branding()
     @State private var later = Later()
+    @State private var downloads = Downloads()
     @AppStorage(DeviceSetting.accent) private var accent = Accent.server
 
     var body: some Scene {
         WindowGroup {
             TVRootView()
-                .environment(session).environment(player).environment(branding).environment(later)
+                .environment(session).environment(player).environment(branding).environment(later).environment(downloads)
                 .preferredColorScheme(.dark)
                 .tint(Accent.color(accent, server: session.settings["app_icon_color"]))
         }
@@ -22,6 +23,7 @@ struct YTZeroTVApp: App {
 enum TVRoute: Hashable {
     case channel(Channel)
     case videos(String, APIClient.Listing)
+    case downloads
 }
 
 /// Shows the pairing screen or the pages, and the player on top of them.
@@ -30,6 +32,8 @@ struct TVRootView: View {
     @Environment(TVPlayer.self) private var player
     @Environment(Branding.self) private var branding
     @Environment(Later.self) private var later
+    @Environment(Downloads.self) private var downloads
+    @Environment(\.scenePhase) private var phase
     @State private var page = TVPage.home
     /// Pages that were open once keep their place.
     @State private var visited: Set<TVPage> = [.home]
@@ -44,13 +48,22 @@ struct TVRootView: View {
             if session.api == nil { TVConnectView() } else { pages.id(session.generation) }
         }
         .background(Color.black.ignoresSafeArea())
+        .modifier(DownloadQuestions(isActive: !player.isOpen))
+        .onChange(of: phase) { if phase == .active { Task { await downloads.use(session.api) } } }
         .task(id: session.generation) {
+            player.downloads = downloads
             branding.reset()
             await session.refresh()
             later.use(session)
+            Task { await downloads.use(session.api) }
             #if DEBUG
             // Opens a video directly, as in the app for the iPhone.
             if let id = UserDefaults.standard.string(forKey: "open") { await open(id) }
+            // Keeps a video, because the simulator cannot hold down the button that opens the menu.
+            if let id = UserDefaults.standard.string(forKey: "download"), let video = try? await session.api?.details(id).video {
+                await downloads.use(session.api)
+                downloads.add(video)
+            }
             #endif
         }
         .onOpenURL { url in if let link = VideoLink(url.absoluteString) { Task { await open(link.id, at: link.start) } } }
@@ -102,6 +115,7 @@ struct TVRootView: View {
                     switch route {
                     case .channel(let channel): TVChannelView(channel: channel)
                     case .videos(let title, let listing): TVListView(title: title, listing: listing)
+                    case .downloads: TVDownloadsView()
                     }
                 }
         }

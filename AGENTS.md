@@ -28,6 +28,7 @@ SwiftUI app, no third party packages. Xcode picks up new files in the folders of
 - Colors of buttons and progress come from `.tint`, never from `Color.accentColor`, because the user chooses them (`Accent`).
 - The start page loads once and then only on request: a pull, a second tap on its entry, or a changed filter. Coming back to it must not load it again.
 - Apple TV: the open rail covers the first cards, so the system finds no way out of it. `railExits` and `TVStageModel.enter()` hand the focus over. New cards need the modifier `TVStaged`.
+- Apple TV: downloads lie in the cache folder, because tvOS allows nothing else. Every start has to expect that files are gone.
 - App icons are drawn by `dev/icons.swift`, those of the Apple TV by `dev/tv-icons.swift`. A new color belongs there and into `AppIcon.colors`.
 - Settings of a profile change through `Session.set` only. It shows them at once, sends one request after the other and takes refused ones back.
 - Settings are ordered by topic. In a `SettingsPage` the settings of the device come first under a `DeviceHeader`, those of the profile follow.

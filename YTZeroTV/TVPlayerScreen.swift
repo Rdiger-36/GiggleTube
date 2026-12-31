@@ -6,6 +6,7 @@ struct TVPlayerScreen: View {
     @Environment(Session.self) private var session
     @Environment(Branding.self) private var branding
     @Environment(TVPlayer.self) private var player
+    @Environment(Downloads.self) private var downloads
 
     var body: some View {
         if let failure = player.failure {
@@ -13,7 +14,7 @@ struct TVPlayerScreen: View {
                 Label("Could not load", systemImage: "exclamationmark.triangle")
             } description: { Text(failure) } actions: { Button("Close") { player.close() } }
         } else {
-            TVSystemPlayer(model: player, session: session, branding: branding).ignoresSafeArea()
+            TVSystemPlayer(model: player, session: session, branding: branding, downloads: downloads).ignoresSafeArea().modifier(DownloadQuestions())
         }
     }
 }
@@ -55,12 +56,15 @@ private struct TVSystemPlayer: UIViewControllerRepresentable {
     let model: TVPlayer
     let session: Session
     let branding: Branding
+    let downloads: Downloads
 
     /// Creates the player with its overlay and the panel for the suggestions.
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let controller = AVPlayerViewController()
         controller.player = model.player
         controller.speeds = model.preferences.speeds.map { AVPlaybackSpeed(rate: $0, localizedName: $0.formatted() + "×") }
+        // The captions come from the server and have their own button.
+        controller.allowedSubtitleOptionLanguages = []
         let overlay = UIHostingController(rootView: TVOverlay(model: model))
         overlay.view.backgroundColor = .clear
         overlay.view.isUserInteractionEnabled = false
@@ -78,7 +82,7 @@ private struct TVSystemPlayer: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: AVPlayerViewController, context: Context) {
         controller.transportBarCustomMenuItems = menus
         if model.related.isEmpty { controller.customInfoViewControllers = [] } else if controller.customInfoViewControllers.isEmpty {
-            let panel = UIHostingController(rootView: AnyView(TVUpNext(model: model, session: session).environment(session).environment(branding).environment(model)))
+            let panel = UIHostingController(rootView: AnyView(TVUpNext(model: model, session: session).environment(session).environment(branding).environment(model).environment(downloads)))
             panel.title = String(localized: "Up next")
             panel.preferredContentSize = CGSize(width: 0, height: 380)
             controller.customInfoViewControllers = [panel]
@@ -106,6 +110,9 @@ private struct TVSystemPlayer: UIViewControllerRepresentable {
             UIAction(title: String(localized: "Like"), image: UIImage(systemName: video.liked ? "hand.thumbsup.fill" : "hand.thumbsup"), state: video.liked ? .on : .off) { _ in model.toggleLike() },
             UIAction(title: String(localized: "Captions"), image: UIImage(systemName: model.captionsOn ? "captions.bubble.fill" : "captions.bubble"), state: model.captionsOn ? .on : .off) { _ in model.toggleCaptions() },
         ]
+        if !video.isLive {
+            result.append(UIAction(title: String(localized: model.isKept ? "Remove download" : "Download"), image: UIImage(systemName: model.isKept ? "arrow.down.circle.fill" : "arrow.down.circle"), state: model.isKept ? .on : .off) { _ in model.toggleDownload() })
+        }
         if let id = video.channelId {
             result.append(UIAction(title: String(localized: "Open channel"), image: UIImage(systemName: "person.crop.rectangle")) { _ in
                 model.requestedChannel = Channel(id: id, title: video.channelTitle, thumbnail: video.channelThumbnail)
