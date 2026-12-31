@@ -20,7 +20,7 @@ The app talks only to your server. The server finds the videos, relays the strea
 - Tab bar with own choice and order, for example without Shorts or with a page for started videos
 - Comments appear in steps while the longer list is still on its way
 - Puts videos off to noon, evening, tomorrow, the weekend or any time, with optional reminders
-- Opens YouTube links through the share sheet, a Safari extension, the search and `ytzero://watch?v=VIDEO_ID`
+- Opens YouTube links through the share sheet, the clipboard, a Safari extension, the search and `ytzero://watch?v=VIDEO_ID`
 - Channel pages with overview, videos, Shorts, live streams, playlists, posts and description
 - Downloads that play without a connection. The watched position reaches the server later
 - Position and watched state are stored on the server

@@ -231,6 +231,16 @@
         }
       }
     },
+    "After you copy a link elsewhere, the app offers to open it. The app reads the link only when you tap Paste.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Kopieren eines Links bietet die App beim Öffnen an, ihn abzuspielen. Gelesen wird der Link erst, wenn du auf „Einsetzen“ tippst."
+          }
+        }
+      }
+    },
     "All": {
       "localizations": {
         "de": {
@@ -1111,6 +1121,26 @@
         }
       }
     },
+    "From Brave, Chrome and other apps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Brave, Chrome und anderen Apps"
+          }
+        }
+      }
+    },
+    "From Safari": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Safari"
+          }
+        }
+      }
+    },
     "Full screen": {
       "localizations": {
         "de": {
@@ -1237,6 +1267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verlauf"
+          }
+        }
+      }
+    },
+    "Hold a link or open the share menu on the page of the video, then choose YT Zero. In the row of apps, More and Edit move YT Zero to the front.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link gedrückt halten oder auf der Videoseite „Teilen“ öffnen, dann YT Zero wählen. Über „Mehr“ und „Bearbeiten“ in der App-Reihe rückt YT Zero nach vorn."
           }
         }
       }
@@ -1851,6 +1891,16 @@
         }
       }
     },
+    "Offer copied links": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopierte Links anbieten"
+          }
+        }
+      }
+    },
     "Oldest first": {
       "localizations": {
         "de": {
@@ -1957,6 +2007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bestätigungsseite öffnen"
+          }
+        }
+      }
+    },
+    "Open copied link?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopierten Link öffnen?"
           }
         }
       }
@@ -2971,12 +3031,12 @@
         }
       }
     },
-    "Switch the extension on and allow it for youtube.com, then Safari offers to open videos here. From other apps, share a link and choose YT Zero.": {
+    "Switch the extension on and allow it for youtube.com, then Safari offers to open videos here. Other browsers do not support it.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erweiterung einschalten und für youtube.com erlauben, dann bietet Safari an, Videos hier zu öffnen. Aus anderen Apps: Link teilen und YT Zero wählen."
+            "value": "Erweiterung einschalten und für youtube.com erlauben, dann bietet Safari an, Videos hier zu öffnen. Andere Browser unterstützen sie nicht."
           }
         }
       }
@@ -3101,6 +3161,16 @@
         }
       }
     },
+    "The video could not be opened.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Video ließ sich nicht öffnen."
+          }
+        }
+      }
+    },
     "This address is not valid.": {
       "localizations": {
         "de": {
@@ -3127,6 +3197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "So sehen Untertitel aus"
+          }
+        }
+      }
+    },
+    "This is not a link to a YouTube video.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist kein Link zu einem YouTube-Video."
           }
         }
       }

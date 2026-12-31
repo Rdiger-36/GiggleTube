@@ -161,6 +161,13 @@ struct LinkTests {
     @Test(arguments: ["big buck bunny", "https://www.youtube.com/@NASA", "https://example.com/a/b", "file:///watch?v=aqz-KE-bpKQ"])
     func refusesOthers(text: String) { #expect(VideoLink(text) == nil) }
 
+    /// A copied link arrives as an address or as text around it.
+    @Test func readsProviders() async {
+        #expect(await VideoLink.first(in: [NSItemProvider(object: NSURL(string: "https://youtu.be/aqz-KE-bpKQ")!)])?.id == "aqz-KE-bpKQ")
+        #expect(await VideoLink.first(in: [NSItemProvider(object: "Look: https://youtu.be/aqz-KE-bpKQ?t=9" as NSString)])?.start == 9)
+        #expect(await VideoLink.first(in: [NSItemProvider(object: "https://example.com" as NSString)]) == nil)
+    }
+
     /// The start time may carry a unit.
     @Test func readsStart() { #expect(VideoLink("https://youtu.be/aqz-KE-bpKQ?t=90s")?.start == 90) }
 }

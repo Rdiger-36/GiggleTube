@@ -103,6 +103,8 @@ nonisolated enum DeviceSetting {
     static let findsForeignChannels = "findsForeignChannels"
     /// Whether opening such a channel lets the server look up its videos.
     static let readsForeignChannels = "readsForeignChannels"
+    /// Whether the app offers to open a link that was copied elsewhere.
+    static let offersCopiedLinks = "offersCopiedLinks"
 
     /// The seconds of a double tap.
     static var jump: Double {

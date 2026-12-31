@@ -46,6 +46,7 @@ struct RootView: View {
                 }
             }
         }
+        .modifier(CopiedLinkOffer(isEnabled: session.api != nil && !player.isExpanded, open: open))
         .modifier(DownloadQuestions())
         .onChange(of: phase) { if phase == .active { Task { await downloads.use(session.api) } } }
         .task(id: session.generation) {
@@ -197,10 +198,11 @@ struct RootView: View {
         }
     }
 
-    /// Opens the video behind a link.
-    private func open(_ link: VideoLink) async {
-        guard let video = try? await session.api?.details(link.id).video else { return }
+    /// Opens the video behind a link and tells whether that worked.
+    @discardableResult private func open(_ link: VideoLink) async -> Bool {
+        guard let video = try? await session.api?.details(link.id).video else { return false }
         player.open(video, at: link.start)
+        return true
     }
 
     /// Leaves the player and shows a channel in the current tab.

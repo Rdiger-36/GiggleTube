@@ -387,12 +387,22 @@ struct ReminderSettings: View {
 
 /// How links to YouTube find their way into the app.
 struct LinkSettings: View {
+    @AppStorage(DeviceSetting.offersCopiedLinks) private var offersCopied = true
+
     var body: some View {
         Form {
             Section {
+                Text("Hold a link or open the share menu on the page of the video, then choose YT Zero. In the row of apps, More and Edit move YT Zero to the front.")
+            } header: { DeviceHeader(title: "From Brave, Chrome and other apps") }
+            Section {
+                Toggle("Offer copied links", isOn: $offersCopied)
+            } footer: {
+                Text("After you copy a link elsewhere, the app offers to open it. The app reads the link only when you tap Paste.")
+            }
+            Section {
                 Button("Open Safari extension settings") { Task { await openSafariSettings() } }
-            } header: { DeviceHeader(title: "YouTube links") } footer: {
-                Text("Switch the extension on and allow it for youtube.com, then Safari offers to open videos here. From other apps, share a link and choose YT Zero.")
+            } header: { DeviceHeader(title: "From Safari") } footer: {
+                Text("Switch the extension on and allow it for youtube.com, then Safari offers to open videos here. Other browsers do not support it.")
             }
         }
         .navigationTitle("YouTube links").navigationBarTitleDisplayMode(.inline)

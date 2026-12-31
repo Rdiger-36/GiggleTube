@@ -35,3 +35,20 @@ nonisolated struct VideoLink: Equatable, Sendable {
         return parts.url!
     }
 }
+
+extension VideoLink {
+    /// Looks for a video link in everything that was shared or pasted.
+    @MainActor static func first(in providers: [NSItemProvider]) async -> VideoLink? {
+        for provider in providers {
+            if let url = await load(URL.self, from: provider), let link = VideoLink(url.absoluteString) { return link }
+            if let text = await load(String.self, from: provider), let link = first(in: text) { return link }
+        }
+        return nil
+    }
+
+    /// Reads one object.
+    @MainActor private static func load<Value: _ObjectiveCBridgeable & Sendable>(_ type: Value.Type, from provider: NSItemProvider) async -> Value? where Value._ObjectiveCType: NSItemProviderReading {
+        guard provider.canLoadObject(ofClass: type) else { return nil }
+        return await withCheckedContinuation { continuation in _ = provider.loadObject(ofClass: type) { value, _ in continuation.resume(returning: value) } }
+    }
+}
