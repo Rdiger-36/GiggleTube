@@ -25,7 +25,6 @@ struct RootView: View {
     @State private var paths: [AppTab: [Route]] = [:]
     /// How far the content follows a sideways swipe.
     @State private var slide: Double = 0
-    @AppStorage("miniCorner") private var corner = Corner.bottomTrailing
 
     var body: some View {
         ZStack {
@@ -34,11 +33,10 @@ struct RootView: View {
             } else {
                 tabs.id(session.generation).accessibilityHidden(player.isExpanded && player.video != nil)
                 // Shorts fill the screen and pause the other video, so the small player steps aside.
-                if !player.isExpanded, player.video != nil, tab != .shorts { FloatingPlayer().transition(.opacity).zIndex(1) }
+                if !player.isExpanded, player.video != nil, tab != .shorts { FloatingPlayer().transition(.identity).zIndex(1) }
                 if player.isExpanded, player.video != nil {
-                    PlayerScreen()
-                        .transition(.scale(scale: 0.4, anchor: corner.anchor).combined(with: .opacity))
-                        .zIndex(2)
+                    // It animates its own way from and to the corner.
+                    PlayerScreen().transition(.identity).zIndex(2)
                 }
             }
         }
@@ -135,7 +133,7 @@ struct RootView: View {
 
     /// Makes a tab follow a sideways swipe. Inside a stack the system uses the same swipe to go back.
     private func swipe(_ tab: AppTab) -> TabSwipe {
-        TabSwipe(slide: slide, isEnabled: swipesTabs && (paths[tab] ?? []).isEmpty) { distance in
+        TabSwipe(slide: slide, isEnabled: swipesTabs && (paths[tab] ?? []).isEmpty, sparesRows: tab == .downloads) { distance in
             // At either end the content gives way less, to show that nothing follows.
             slide = distance * (AppTab.neighbour(in: bar, of: tab, distance < 0 ? 1 : -1) == nil ? 0.12 : 0.5)
         } ended: { distance, speed in
@@ -160,7 +158,7 @@ struct RootView: View {
     /// Leaves the player and shows a channel in the current tab.
     private func openChannel(_ channel: Channel) {
         if tab == .shorts { tab = .home }
-        withAnimation(.snappy) { player.isExpanded = false }
+        player.collapse()
         paths[tab, default: []].append(.channel(channel))
     }
 }
@@ -169,12 +167,13 @@ struct RootView: View {
 struct TabSwipe: ViewModifier {
     let slide: Double
     let isEnabled: Bool
+    let sparesRows: Bool
     let changed: (Double) -> Void
     let ended: (Double, Double) -> Void
 
     /// Adds the movement and its gesture.
     func body(content: Content) -> some View {
         content.offset(x: slide).opacity(1 - min(0.5, abs(slide) / 400))
-            .gesture(SidewaysPan(isEnabled: isEnabled, changed: changed, ended: ended))
+            .gesture(SidewaysPan(isEnabled: isEnabled, sparesRows: sparesRows, changed: changed, ended: ended))
     }
 }

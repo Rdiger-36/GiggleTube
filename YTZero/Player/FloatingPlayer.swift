@@ -13,7 +13,6 @@ enum Corner: String {
         }
     }
 
-    var anchor: UnitPoint { UnitPoint(x: isLeading ? 0 : 1, y: isTop ? 0 : 1) }
     var isLeading: Bool { self == .topLeading || self == .bottomLeading }
     var isTop: Bool { self == .topLeading || self == .topTrailing }
 
@@ -34,7 +33,13 @@ struct FloatingPlayer: View {
     /// The width while two fingers or the grip change it.
     @State private var liveWidth: Double?
 
+    /// The buttons follow once the picture has arrived.
+    @State private var showsButtons = false
+
     static let minimum = 150.0
+    static let radius = 14.0
+    /// Room for the title bar above and the tab bar below.
+    static let margins = EdgeInsets(top: 54, leading: 12, bottom: 64, trailing: 12)
 
     var body: some View {
         GeometryReader { box in
@@ -44,11 +49,11 @@ struct FloatingPlayer: View {
                 .offset(offset)
                 .gesture(move(in: box.size, size: size))
                 .simultaneousGesture(pinch(in: box.size))
-                // Room for the title bar above and the tab bar below.
-                .padding(.top, 54).padding(.bottom, 64).padding(.horizontal, 12)
+                .padding(Self.margins)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
         }
         .ignoresSafeArea(.keyboard)
+        .onAppear { withAnimation(.easeOut(duration: 0.2)) { showsButtons = true } }
     }
 
     /// The picture with its buttons.
@@ -57,15 +62,15 @@ struct FloatingPlayer: View {
             Color.black
             PlayerSurface(surface: player.surface, active: !player.isExpanded)
             PlayerStill()
-            LinearGradient(colors: [.black.opacity(0.45), .clear, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false)
+            LinearGradient(colors: [.black.opacity(0.45), .clear, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false).opacity(showsButtons ? 1 : 0)
             if player.isBuffering { ProgressView().tint(.white) }
         }
         .contentShape(.rect)
-        .onTapGesture { withAnimation(.snappy) { player.isExpanded = true } }
+        .onTapGesture { player.expand() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(player.video?.title ?? "")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { player.isExpanded = true }
+        .accessibilityAction { player.expand() }
         .overlay(alignment: .bottom) {
             GeometryReader { box in
                 Rectangle().fill(.tint).frame(width: player.duration > 0 ? box.size.width * min(1, player.time / player.duration) : 0)
@@ -73,14 +78,14 @@ struct FloatingPlayer: View {
             .frame(height: 3).allowsHitTesting(false)
         }
         // The grip sits at the corner that points to the middle of the screen, so the buttons use the others.
-        .overlay(alignment: corner.isLeading ? .topLeading : .topTrailing) { button("Close", "xmark") { player.close() } }
+        .overlay(alignment: corner.isLeading ? .topLeading : .topTrailing) { button("Close", "xmark") { player.close() }.opacity(showsButtons ? 1 : 0) }
         .overlay(alignment: corner.isLeading ? .bottomLeading : .bottomTrailing) {
-            button(player.isPlaying ? "Pause" : "Play", player.isPlaying ? "pause.fill" : "play.fill") { player.toggle() }
+            button(player.isPlaying ? "Pause" : "Play", player.isPlaying ? "pause.fill" : "play.fill") { player.toggle() }.opacity(showsButtons ? 1 : 0)
         }
-        .overlay(alignment: gripAlignment) { grip(in: area) }
-        .clipShape(.rect(cornerRadius: 14))
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.18)) }
-        .shadow(color: .black.opacity(0.5), radius: 14, y: 5)
+        .overlay(alignment: gripAlignment) { grip(in: area).opacity(showsButtons ? 1 : 0) }
+        .clipShape(.rect(cornerRadius: Self.radius))
+        .overlay { RoundedRectangle(cornerRadius: Self.radius).strokeBorder(.white.opacity(showsButtons ? 0.18 : 0)) }
+        .shadow(color: .black.opacity(showsButtons ? 0.5 : 0), radius: 14, y: 5)
         .foregroundStyle(.white)
         .accessibilityIdentifier("floatingPlayer")
     }
@@ -144,6 +149,13 @@ struct FloatingPlayer: View {
     private func commitWidth() {
         if let liveWidth { storedWidth = liveWidth }
         liveWidth = nil
+    }
+
+    /// Where the small player rests, which is also where the full one flies to.
+    static func frame(in area: CGSize, width: Double, aspect: Double, corner: Corner) -> CGRect {
+        let size = size(width: clamp(width, in: area), aspect: aspect)
+        return CGRect(x: corner.isLeading ? margins.leading : area.width - margins.trailing - size.width,
+                      y: corner.isTop ? margins.top : area.height - margins.bottom - size.height, width: size.width, height: size.height)
     }
 
     /// Limits the width to what is usable and fits the screen.

@@ -365,3 +365,21 @@ struct ChannelTests {
         #expect(PostCard.linked(post.text).runs.compactMap(\.link).first?.absoluteString == "ytzero://watch?v=aqz-KE-bpKQ")
     }
 }
+
+struct FlightTests {
+    /// The picture must arrive exactly where the small player takes over, otherwise it jumps.
+    @Test(arguments: [16.0 / 9, 1.0, 9.0 / 16]) @MainActor func arrivesInTheCorner(aspect: Double) {
+        let area = CGSize(width: 402, height: 780)
+        let full = CGSize(width: 402, height: min(429, 402 / min(aspect, 16 / 9)))
+        for corner in [Corner.topLeading, .topTrailing, .bottomLeading, .bottomTrailing] {
+            let target = FloatingPlayer.frame(in: area, width: 210, aspect: aspect, corner: corner)
+            let end = Flight(from: full, to: target, progress: 1)
+            #expect(abs(full.height * end.scale - target.height) < 0.01)
+            #expect(abs(end.visible.width * end.scale - target.width) < 0.01)
+            #expect(abs(end.offset.width + full.width * end.scale / 2 - target.midX) < 0.01)
+            #expect(abs(end.offset.height + full.height * end.scale / 2 - target.midY) < 0.01)
+            let start = Flight(from: full, to: target, progress: 0)
+            #expect(start.scale == 1 && start.offset == .zero && start.visible == full)
+        }
+    }
+}

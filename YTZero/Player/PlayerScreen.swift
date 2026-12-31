@@ -1,10 +1,20 @@
 import SwiftUI
 
 /// The full player: video on top, everything about it below. Turning the phone fills the screen.
+/// On the way to the small player the running picture itself shrinks into its corner. Only when it has arrived
+/// there the other view takes over, at the same place and in the same size, so nothing jumps.
 struct PlayerScreen: View {
     @Environment(PlayerModel.self) private var player
+    @AppStorage("miniCorner") private var corner = Corner.bottomTrailing
+    @AppStorage("miniWidth") private var miniWidth = 210.0
     @State private var drag: Double = 0
+    /// How far the picture is on its way to the small player, from 0 to 1.
+    @State private var morph: Double = 1
     @State private var padFullscreen = false
+    /// Ends exactly on time. A spring would go on for a moment nobody sees and hold up the small player.
+    private static let motion = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.36)
+    /// True while a finger pulls. The system resets it even when it takes the gesture away.
+    @GestureState private var isPulling = false
 
     var body: some View {
         GeometryReader { box in
@@ -12,26 +22,45 @@ struct PlayerScreen: View {
             let isFullscreen = isPad ? padFullscreen : box.size.width > box.size.height
             let sideBySide = isPad && !isFullscreen && box.size.width > box.size.height
             let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-            layout {
-                video(isFullscreen: isFullscreen, isPad: isPad)
-                    .frame(width: sideBySide ? box.size.width * 0.64 : nil,
-                           height: isFullscreen ? nil : videoHeight(width: sideBySide ? box.size.width * 0.64 : box.size.width, limit: box.size.height * 0.55))
-                    .frame(maxHeight: isFullscreen ? .infinity : nil)
-                if !isFullscreen {
-                    PlayerDetails().id(player.video?.id)
+            let width = sideBySide ? box.size.width * 0.64 : box.size.width
+            let size = CGSize(width: width, height: isFullscreen ? box.size.height : videoHeight(width: width, limit: box.size.height * 0.55))
+            let flight = Flight(from: size, to: FloatingPlayer.frame(in: box.size, width: miniWidth, aspect: player.aspect, corner: corner), progress: isFullscreen ? 0 : morph)
+            let radius = min(24, drag / 4)
+            ZStack(alignment: .top) {
+                UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius).fill(isFullscreen ? .black : Color(.systemBackground))
+                    .ignoresSafeArea(edges: .bottom).offset(y: morph * (box.size.height + 60))
+                layout {
+                    video(isFullscreen: isFullscreen, isPad: isPad)
+                        .frame(width: isFullscreen ? nil : size.width, height: isFullscreen ? nil : size.height)
+                        .frame(maxWidth: isFullscreen ? .infinity : nil, maxHeight: isFullscreen ? .infinity : nil)
+                        .modifier(FlightEffect(flight: flight, radius: radius, isActive: !isFullscreen))
+                        .zIndex(1)
+                    if !isFullscreen {
+                        PlayerDetails().id(player.video?.id).offset(y: morph * (box.size.height + 60))
+                    }
                 }
+                .frame(width: box.size.width, height: box.size.height, alignment: .top)
             }
-            .frame(width: box.size.width, height: box.size.height, alignment: .top)
-            .background(isFullscreen ? .black : Color(.systemBackground))
+            .offset(y: drag)
             .statusBarHidden(isFullscreen)
             .persistentSystemOverlays(isFullscreen ? .hidden : .automatic)
         }
-        .background(Color(.systemBackground).ignoresSafeArea())
-        .mask { RoundedRectangle(cornerRadius: drag > 0 ? 28 : 0).ignoresSafeArea() }
-        .scaleEffect(1 - min(0.25, drag / 2400), anchor: .bottom)
-        .offset(y: drag)
+        // Stays in place and fades, so the page behind appears softly instead of at once.
+        .background(Color(.systemBackground).opacity((1 - morph) * max(0, 1 - drag / 260)).ignoresSafeArea())
+        .allowsHitTesting(morph == 0)
         .environment(\.isInsidePlayer, true)
         .accessibilityIdentifier("playerScreen")
+        .onAppear { withAnimation(Self.motion) { morph = 0 } }
+        .onChange(of: player.isCollapsing) { _, leaves in if leaves { fly() } else if player.isExpanded { withAnimation(Self.motion) { morph = 0 } } }
+        .onChange(of: isPulling) { _, pulls in if !pulls, drag > 0, !player.isCollapsing { withAnimation(.snappy) { drag = 0 } } }
+    }
+
+    /// Lets the picture shrink into its corner and then hands it over to the small player.
+    private func fly() {
+        withAnimation(Self.motion) {
+            morph = 1
+            drag = 0
+        } completion: { player.finishCollapse() }
     }
 
     /// Keeps the height of a wide video fixed and gives tall ones more room.
@@ -42,7 +71,7 @@ struct PlayerScreen: View {
     /// The picture with its controls. Dragging it down returns to the mini player.
     private func video(isFullscreen: Bool, isPad: Bool) -> some View {
         ZStack {
-            Color.black.ignoresSafeArea(edges: isFullscreen ? .all : .top)
+            Color.black.ignoresSafeArea(edges: isFullscreen ? .all : [])
             PlayerSurface(surface: player.surface, active: player.isExpanded).ignoresSafeArea(edges: isFullscreen ? .all : [])
             PlayerStill()
             PlayerControls(isFullscreen: isFullscreen) {
@@ -50,6 +79,7 @@ struct PlayerScreen: View {
             } toggleFullscreen: {
                 if isFullscreen { leaveFullscreen(isPad: isPad) } else { enterFullscreen(isPad: isPad) }
             }
+            .opacity(1 - min(1, morph * 4 + drag / 80))
         }
         .simultaneousGesture(MagnifyGesture().onEnded { value in
             // Pinching fills the screen in full screen, and opens or leaves full screen otherwise.
@@ -60,17 +90,20 @@ struct PlayerScreen: View {
             }
         })
         .onChange(of: isFullscreen) { _, full in if !full { player.fillsScreen = false } }
-        .simultaneousGesture(DragGesture(minimumDistance: 24)
+        // Measured on the screen. The view itself moves with the finger, and its own coordinates would make it tremble.
+        .simultaneousGesture(DragGesture(minimumDistance: 24, coordinateSpace: .global)
+            .updating($isPulling) { _, state, _ in state = true }
             .onChanged { value in
-                guard !isFullscreen, value.startLocation.y < 180, value.translation.height > abs(value.translation.width) else { return }
-                drag = max(0, value.translation.height)
+                guard !isFullscreen, drag > 0 || value.translation.height > abs(value.translation.width) else { return }
+                // The first points only decided that this is a pull.
+                drag = max(0, value.translation.height - 24)
             }
             .onEnded { value in
-                if !isFullscreen, value.startLocation.y < 260, value.translation.height < -50, abs(value.translation.width) < 70 {
+                if !isFullscreen, value.translation.height < -50, abs(value.translation.width) < 70 {
                     enterFullscreen(isPad: isPad)
                 } else if isFullscreen {
                     if value.translation.height > 80, abs(value.translation.width) < 80 { leaveFullscreen(isPad: isPad) }
-                } else if drag > 120 || (drag > 0 && value.predictedEndTranslation.height > 320) { collapse() }
+                } else if drag > 120 || (drag > 0 && value.predictedEndTranslation.height > 320) { return collapse() }
                 withAnimation(.snappy) { drag = 0 }
             })
     }
@@ -81,11 +114,54 @@ struct PlayerScreen: View {
     }
 
     /// Returns to the small player.
-    private func collapse() { withAnimation(.snappy) { player.isExpanded = false } }
+    private func collapse() { player.collapse() }
 
     /// Turns the phone interface back, or shrinks the video on an iPad.
     private func leaveFullscreen(isPad: Bool) {
         if isPad { padFullscreen = false } else { AppDelegate.setLandscape(allowed: true, rotateTo: .portrait) }
+    }
+}
+
+/// The way of the picture from the full to the small player.
+struct Flight: Equatable {
+    var from: CGSize
+    var to: CGRect
+    var progress: Double
+
+    /// The size at the end compared to the beginning. The height counts, because tall videos have black sides at first.
+    private var target: Double { from.height > 0 ? to.height / from.height : 1 }
+    var scale: Double { 1 + (target - 1) * progress }
+
+    /// The part of the picture that stays visible, in its original size.
+    var visible: CGSize {
+        let end = target > 0 ? min(from.width, to.width / target) : from.width
+        return CGSize(width: from.width + (end - from.width) * progress, height: from.height)
+    }
+
+    /// How far the upper left corner has moved.
+    var offset: CGSize {
+        let middle = CGPoint(x: from.width / 2 + (to.midX - from.width / 2) * progress, y: from.height / 2 + (to.midY - from.height / 2) * progress)
+        return CGSize(width: middle.x - from.width * scale / 2, height: middle.y - from.height * scale / 2)
+    }
+
+    /// Rounds the corners so that they arrive in the shape of the small player.
+    func radius(_ start: Double) -> Double { start + (FloatingPlayer.radius / max(0.01, target) - start) * progress }
+}
+
+/// Moves and scales the picture. The video layer keeps its size on the way, because it would redraw with flaws otherwise.
+struct FlightEffect: ViewModifier {
+    let flight: Flight
+    let radius: Double
+    let isActive: Bool
+
+    /// Applies the current step.
+    func body(content: Content) -> some View {
+        content
+            .mask {
+                if isActive { RoundedRectangle(cornerRadius: flight.radius(radius)).frame(width: flight.visible.width, height: flight.visible.height) } else { Rectangle().ignoresSafeArea() }
+            }
+            .scaleEffect(isActive ? flight.scale : 1, anchor: .topLeading)
+            .offset(isActive ? flight.offset : .zero)
     }
 }
 

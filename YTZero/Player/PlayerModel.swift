@@ -35,7 +35,9 @@ final class PlayerModel: NSObject {
     private(set) var isBoosted = false
     /// Whether the picture fills a full screen and loses its edges.
     var fillsScreen = false { didSet { surface.playerLayer.videoGravity = fillsScreen ? .resizeAspectFill : .resizeAspect } }
-    var isExpanded = false
+    private(set) var isExpanded = false
+    /// True while the full player shrinks into the small one.
+    private(set) var isCollapsing = false
     /// A channel to show after leaving the player.
     var requestedChannel: Channel?
     var speed: Float = 1 { didSet { applySpeed() } }
@@ -177,9 +179,25 @@ final class PlayerModel: NSObject {
 
     // MARK: Opening and closing
 
+    /// Shows the full player, also when it is just leaving.
+    func expand() {
+        isCollapsing = false
+        isExpanded = true
+    }
+
+    /// Lets the full player shrink into the small one.
+    func collapse() { if isExpanded { isCollapsing = true } }
+
+    /// Notes that the picture has arrived in its corner, unless the user has changed their mind on the way.
+    func finishCollapse() {
+        guard isCollapsing else { return }
+        isCollapsing = false
+        isExpanded = false
+    }
+
     /// Opens a video in the full player and starts it.
     func open(_ target: Video, at position: Double? = nil) {
-        withAnimation(.snappy) { isExpanded = true }
+        expand()
         if target.id == video?.id, failure == nil {
             if let position { seek(to: position) }
             play()
@@ -385,7 +403,8 @@ final class PlayerModel: NSObject {
         video = nil
         related = []
         history = []
-        withAnimation(.snappy) { isExpanded = false }
+        isCollapsing = false
+        isExpanded = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
@@ -789,7 +808,7 @@ extension PlayerModel: AVPictureInPictureControllerDelegate {
 
     /// Brings the full player back when the user returns from the floating window.
     nonisolated func pictureInPictureController(_ controller: AVPictureInPictureController, restoreUserInterfaceForPictureInPictureStopWithCompletionHandler done: @escaping (Bool) -> Void) {
-        MainActor.assumeIsolated { isExpanded = true }
+        MainActor.assumeIsolated { expand() }
         done(true)
     }
 }

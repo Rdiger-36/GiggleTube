@@ -4,11 +4,15 @@ import UIKit
 /// Recognizes a sideways swipe without taking it away from shelves that scroll sideways themselves.
 struct SidewaysPan: UIGestureRecognizerRepresentable {
     let isEnabled: Bool
+    /// Leaves swipes on the rows of a list alone, because they reveal a button there.
+    var sparesRows = false
     let changed: (Double) -> Void
     /// Receives the distance and the speed at the end. A cancelled swipe reports zero for both.
     let ended: (Double, Double) -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var sparesRows = false
+
         /// Begins only for a clearly horizontal movement outside of a horizontal scroll view.
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer, let view = pan.view else { return false }
@@ -18,6 +22,7 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
             while let current = hit {
                 if let scroll = current as? UIScrollView, scroll.isScrollEnabled, scroll.contentSize.width > scroll.bounds.width + 1 { return false }
                 if current is UISlider || current is UITextField { return false }
+                if sparesRows, current is UICollectionViewCell || current is UITableViewCell { return false }
                 hit = current.superview
             }
             return true
@@ -38,11 +43,15 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
         let pan = UIPanGestureRecognizer()
         pan.maximumNumberOfTouches = 1
         pan.delegate = context.coordinator
+        context.coordinator.sparesRows = sparesRows
         return pan
     }
 
     /// Switches the recognizer on and off.
-    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) { pan.isEnabled = isEnabled }
+    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) {
+        pan.isEnabled = isEnabled
+        context.coordinator.sparesRows = sparesRows
+    }
 
     /// Reports the movement.
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
