@@ -379,7 +379,7 @@ final class PlayerModel: NSObject {
     }
 
     /// Saves the position and gives the ticket back.
-    private func finishCurrent() {
+    private func finishCurrent(unloads: Bool = true) {
         loading?.cancel()
         extras?.cancel()
         renewal?.cancel()
@@ -387,7 +387,7 @@ final class PlayerModel: NSObject {
         isBoosted = false
         if !ended { saveProgress() }
         player.pause()
-        player.replaceCurrentItem(with: nil)
+        if unloads { player.replaceCurrentItem(with: nil) }
         itemObservers = []
         if let api, let video, let ticket {
             Task { try? await api.releaseTicket(video.id, ticket.ticket) }
@@ -398,15 +398,25 @@ final class PlayerModel: NSObject {
     /// Stops playback and removes the mini player.
     func close() {
         guard video != nil else { return }
-        finishCurrent()
+        finishCurrent(unloads: false)
         pip?.stopPictureInPicture()
-        video = nil
+        withAnimation(.easeOut(duration: 0.2)) {
+            video = nil
+            isCollapsing = false
+            isExpanded = false
+        }
         related = []
         history = []
-        isCollapsing = false
-        isExpanded = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        Task {
+            // Unloading and giving back the sound take a moment, so the window goes first.
+            try? await Task.sleep(for: .milliseconds(250))
+            guard video == nil else { return }
+            player.replaceCurrentItem(with: nil)
+            await Self.releaseAudio()
+            // Another video may have been opened in the meantime.
+            if video != nil { activateAudio() }
+        }
     }
 
     /// Renews the ticket every five minutes. It would expire after fifteen.
@@ -727,6 +737,11 @@ final class PlayerModel: NSObject {
     }
 
     // MARK: System integration
+
+    /// Lets other apps go on with their sound. The system blocks the caller while it does this, so it runs beside the interface.
+    @concurrent nonisolated private static func releaseAudio() async {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
 
     /// Claims the audio session, so sound also plays with the ringer switched off.
     private func activateAudio() {

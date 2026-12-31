@@ -39,7 +39,7 @@ struct RootView: View {
             } else {
                 tabs.id(session.generation).accessibilityHidden(player.isExpanded && player.video != nil)
                 // Shorts fill the screen and pause the other video, so the small player steps aside.
-                if !player.isExpanded, player.video != nil, !showsShorts { FloatingPlayer().transition(.identity).zIndex(1) }
+                if !player.isExpanded, player.video != nil, !showsShorts { FloatingPlayer().transition(.asymmetric(insertion: .identity, removal: .opacity)).zIndex(1) }
                 if player.isExpanded, player.video != nil {
                     // It animates its own way from and to the corner.
                     PlayerScreen().transition(.identity).zIndex(2)
