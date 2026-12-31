@@ -108,3 +108,78 @@ struct FloatingPlayerTests {
         #expect(AppTab.home.neighbour(-1) == nil && AppTab.home.neighbour(1) == .shorts && AppTab.search.neighbour(1) == nil)
     }
 }
+
+struct CaptionTests {
+    /// Cues lose their tags and entities, everything that is no cue is skipped.
+    @Test func parsesCues() {
+        let cues = WebVTT.parse("WEBVTT\nKind: captions\n\n00:00:05.040 --> 00:00:09.440 align:start\nOne&nbsp;\n<c>two</c> &amp; three\n\nNOTE x\n\n01:00:00.000 --> 01:00:01.500\nLate")
+        #expect(cues == [Cue(start: 5.04, end: 9.44, text: "One\ntwo & three"), Cue(start: 3600, end: 3601.5, text: "Late")])
+    }
+
+    /// The exact language wins, then its main part, then whatever there is.
+    @Test func picksTrack() {
+        let tracks = [CaptionTrack(lang: "en"), CaptionTrack(lang: "de-DE")]
+        #expect(CaptionTrack.preferred("de", in: tracks)?.lang == "de-DE")
+        #expect(CaptionTrack.preferred("ja", in: tracks)?.lang == "en")
+        #expect(CaptionTrack.preferred("de", in: []) == nil)
+    }
+}
+
+struct QualityTests {
+    let options = try! JSONDecoder().decode(StreamOptions.self, from: Data(#"{"qualities":[{"id":"2160-av01","resolution":2160,"fps":60,"codec":"av01"},{"id":"1080-av01","resolution":1080,"fps":60,"codec":"av01"},{"id":"1080-avc1","resolution":1080,"fps":60,"codec":"avc1"},{"id":"360-avc1","resolution":360,"fps":30,"codec":"avc1"}],"audioTracks":[],"defaultQuality":"1080-avc1"}"#.utf8))
+
+    /// H.264 is preferred, AV1 only fills in where nothing else exists.
+    @Test func listsPlayable() {
+        #expect(options.playable(av1: true).map(\.id) == ["2160-av01", "1080-avc1", "360-avc1"])
+        #expect(options.playable(av1: false).map(\.id) == ["1080-avc1", "360-avc1"])
+    }
+
+    /// The wanted resolution is an upper limit.
+    @Test func picksBest() {
+        #expect(options.best(upTo: 1440, av1: true)?.id == "1080-avc1")
+        #expect(options.best(upTo: 144, av1: true)?.id == "360-avc1")
+    }
+}
+
+struct PreferenceTests {
+    /// Unknown and missing values keep the defaults.
+    @Test func readsSettings() {
+        let values = Preferences(values: ["player_speed": "9", "sponsorblock_enabled": "1", "sponsorblock_categories": #"["intro"]"#, "player_speed_options": #"["3"]"#, "player_cc_lang": "profile", "language": "de"])
+        #expect(values.speed == 4 && values.skipCategories == ["intro"] && values.speeds.last == 3 && values.captionLanguage == "de")
+        #expect(Preferences().startsOnOpen && !Preferences().captionsOn && Preferences().skipCategories.isEmpty)
+    }
+}
+
+struct LinkTests {
+    /// Every usual form names the same video.
+    @Test(arguments: ["https://www.youtube.com/watch?v=aqz-KE-bpKQ", "https://youtu.be/aqz-KE-bpKQ", "https://youtube.com/shorts/aqz-KE-bpKQ", "ytzero://watch?v=aqz-KE-bpKQ", "https://example.com/watch/aqz-KE-bpKQ"])
+    func readsLinks(text: String) { #expect(VideoLink(text)?.id == "aqz-KE-bpKQ") }
+
+    /// Plain words and other pages stay searches.
+    @Test(arguments: ["big buck bunny", "https://www.youtube.com/@NASA", "https://example.com/a/b", "file:///watch?v=aqz-KE-bpKQ"])
+    func refusesOthers(text: String) { #expect(VideoLink(text) == nil) }
+
+    /// The start time may carry a unit.
+    @Test func readsStart() { #expect(VideoLink("https://youtu.be/aqz-KE-bpKQ?t=90s")?.start == 90) }
+}
+
+struct DayGroupTests {
+    /// Days of the last week stand alone, older videos share one group.
+    @Test func splitsByDay() throws {
+        let list = try ["2026-12-31T10:00:00Z", "2026-12-31T08:00:00Z", "2026-12-30T10:00:00Z", "2026-12-01T10:00:00Z", "2026-11-01T10:00:00Z"].enumerated().map {
+            try video(#"{"video_id":"\#($0.offset)","published_at":"\#($0.element)"}"#)
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let groups = DayGroup.split(list, byArrival: false, now: try Date("2026-12-31T12:00:00Z", strategy: .iso8601), calendar: calendar)
+        #expect(groups.map(\.videos.count) == [2, 1, 2])
+    }
+}
+
+struct ScreenshotTests {
+    /// The template is filled and characters that files do not allow are replaced.
+    @Test func namesPicture() throws {
+        let item = try video(#"{"video_id":"abc","title":"A/B: C","channel_title":"Me"}"#)
+        #expect(Screenshot.name("{channel}_{title}_{timestamp_ms}", video: item, position: 1.5) == "Me_A_B_ C_1500")
+    }
+}

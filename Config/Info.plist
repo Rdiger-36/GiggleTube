@@ -6,6 +6,13 @@
 	<array><string>audio</string></array>
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
+	<key>CFBundleURLTypes</key>
+	<array><dict>
+		<key>CFBundleURLName</key><string>video</string>
+		<key>CFBundleURLSchemes</key><array><string>ytzero</string></array>
+	</dict></array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Saves pictures you take from a video.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>YT Zero connects to your own server in the local network.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

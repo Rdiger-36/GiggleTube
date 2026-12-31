@@ -104,7 +104,7 @@ struct PlayerDetails: View {
                 LazyVStack(alignment: .leading, spacing: 16) {
                     Button { showsDescription = true } label: {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(video.title).font(.title3.weight(.semibold)).multilineTextAlignment(.leading)
+                            VideoTitle(video: video).font(.title3.weight(.semibold)).multilineTextAlignment(.leading)
                             HStack(spacing: 6) {
                                 Text(Format.subtitle(video, channel: false))
                                 Text("More").foregroundStyle(.primary).fontWeight(.medium)
@@ -117,8 +117,10 @@ struct PlayerDetails: View {
                     channelRow(video)
                     actions(video)
                     commentTeaser
-                    if !player.related.isEmpty { Text("Up next").font(.headline).padding(.top, 4) }
-                    ForEach(player.related) { VideoCard(video: $0) }
+                    if session.preferences.showsRelated, !player.related.isEmpty {
+                        Text("Up next").font(.headline).padding(.top, 4)
+                        ForEach(player.related) { VideoCard(video: $0) }
+                    }
                 }
                 .padding(14)
             }
@@ -127,7 +129,7 @@ struct PlayerDetails: View {
             }
             .task {
                 // Reading comments keeps the server busy for seconds, so it depends on the setting of the profile.
-                guard ["1", "auto"].contains(session.settings["watch_show_comments"] ?? "") else { return }
+                guard session.preferences.loadsCommentsEarly else { return }
                 try? await Task.sleep(for: .seconds(1.5))
                 if !Task.isCancelled { comments = try? await session.api?.comments(video.id) }
             }

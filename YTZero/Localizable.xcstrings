@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ (original)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Original)"
+          }
+        }
+      }
+    },
     "%@ subscribers": {
       "localizations": {
         "de": {
@@ -17,6 +27,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ Aufrufe"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Min."
           }
         }
       }
@@ -101,6 +121,56 @@
         }
       }
     },
+    "A new filter also takes matching videos out of the current feed. Deleting it does not bring them back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein neuer Filter nimmt passende Videos auch aus dem jetzigen Feed. Beim Löschen kommen sie nicht zurück."
+          }
+        }
+      }
+    },
+    "Action": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktion"
+          }
+        }
+      }
+    },
+    "Active filters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktive Filter"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen"
+          }
+        }
+      }
+    },
+    "Add filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter hinzufügen"
+          }
+        }
+      }
+    },
     "Address": {
       "localizations": {
         "de": {
@@ -117,6 +187,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle"
+          }
+        }
+      }
+    },
+    "All settings in the browser": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Einstellungen im Browser"
+          }
+        }
+      }
+    },
+    "Always show captions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untertitel immer anzeigen"
+          }
+        }
+      }
+    },
+    "An administrator has locked these settings for this profile.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Administrator hat diese Einstellungen für dieses Profil gesperrt."
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darstellung"
+          }
+        }
+      }
+    },
+    "As in the profile": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie im Profil"
+          }
+        }
+      }
+    },
+    "Audio track": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonspur"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch"
+          }
+        }
+      }
+    },
+    "Automatic takes what the server picks, up to 1080p. More than 1080p needs a phone that decodes AV1.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch nimmt, was der Server wählt, bis 1080p. Mehr als 1080p braucht ein iPhone, das AV1 dekodiert."
           }
         }
       }
@@ -151,12 +301,72 @@
         }
       }
     },
+    "Background": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hintergrund"
+          }
+        }
+      }
+    },
+    "Black and white": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwarz-Weiß"
+          }
+        }
+      }
+    },
+    "By arrival": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Eingang"
+          }
+        }
+      }
+    },
+    "By publication": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Veröffentlichung"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Caption size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untertitelgröße"
+          }
+        }
+      }
+    },
+    "Captions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untertitel"
           }
         }
       }
@@ -181,12 +391,32 @@
         }
       }
     },
+    "Check mark": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haken"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Schließen"
+          }
+        }
+      }
+    },
+    "Color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbe"
           }
         }
       }
@@ -207,6 +437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kommentare sind nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Comments to load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu ladende Kommentare"
           }
         }
       }
@@ -241,6 +481,16 @@
         }
       }
     },
+    "Contains": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enthält"
+          }
+        }
+      }
+    },
     "Continue watching": {
       "localizations": {
         "de": {
@@ -271,12 +521,52 @@
         }
       }
     },
+    "Cyan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cyan"
+          }
+        }
+      }
+    },
+    "Days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tage"
+          }
+        }
+      }
+    },
+    "DeArrow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeArrow"
+          }
+        }
+      }
+    },
     "Description": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Beschreibung"
+          }
+        }
+      }
+    },
+    "Dimmed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgeblendet"
           }
         }
       }
@@ -301,12 +591,62 @@
         }
       }
     },
+    "Divide by days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Tagen gliedern"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Fertig"
+          }
+        }
+      }
+    },
+    "Double tap jumps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppeltipp springt"
+          }
+        }
+      }
+    },
+    "Dubbed in my language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation in meiner Sprache"
+          }
+        }
+      }
+    },
+    "Earlier": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Früher"
+          }
+        }
+      }
+    },
+    "End of video": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende des Videos"
           }
         }
       }
@@ -331,12 +671,62 @@
         }
       }
     },
+    "Faster": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schneller"
+          }
+        }
+      }
+    },
+    "Feed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed"
+          }
+        }
+      }
+    },
+    "Filler": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füllmaterial"
+          }
+        }
+      }
+    },
+    "Filling the screen cuts off the sides of Shorts and puts the lower part behind the tab bar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildschirmfüllend schneidet Shorts an den Seiten ab und legt den unteren Teil hinter die Tableiste."
+          }
+        }
+      }
+    },
     "Filter channels": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Kanäle filtern"
+          }
+        }
+      }
+    },
+    "Filters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
           }
         }
       }
@@ -361,6 +751,26 @@
         }
       }
     },
+    "Format": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format"
+          }
+        }
+      }
+    },
+    "Frames per second when stepping": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder pro Sekunde bei Einzelbild"
+          }
+        }
+      }
+    },
     "Full screen": {
       "localizations": {
         "de": {
@@ -371,12 +781,72 @@
         }
       }
     },
+    "Green": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grün"
+          }
+        }
+      }
+    },
+    "Hide": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausblenden"
+          }
+        }
+      }
+    },
+    "Hide captions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untertitel ausblenden"
+          }
+        }
+      }
+    },
+    "Hide everywhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überall ausblenden"
+          }
+        }
+      }
+    },
     "Hide from feed": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Aus dem Feed ausblenden"
+          }
+        }
+      }
+    },
+    "Hide live streams": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Livestreams ausblenden"
+          }
+        }
+      }
+    },
+    "Hide matches": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treffer ausblenden"
           }
         }
       }
@@ -401,12 +871,72 @@
         }
       }
     },
+    "In the browser": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Browser"
+          }
+        }
+      }
+    },
+    "Interaction reminder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interaktionsaufruf"
+          }
+        }
+      }
+    },
+    "Intro": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intro"
+          }
+        }
+      }
+    },
+    "Keep watched videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angesehene Videos behalten"
+          }
+        }
+      }
+    },
     "LIVE": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "LIVE"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache"
+          }
+        }
+      }
+    },
+    "Language of the profile": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profilsprache"
           }
         }
       }
@@ -451,6 +981,26 @@
         }
       }
     },
+    "Load when opened": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Antippen laden"
+          }
+        }
+      }
+    },
+    "Load with the video": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dem Video laden"
+          }
+        }
+      }
+    },
     "Mark as unwatched": {
       "localizations": {
         "de": {
@@ -471,6 +1021,16 @@
         }
       }
     },
+    "Match": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleich"
+          }
+        }
+      }
+    },
     "Minimize": {
       "localizations": {
         "de": {
@@ -481,12 +1041,32 @@
         }
       }
     },
+    "Months": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monate"
+          }
+        }
+      }
+    },
     "More": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Mehr"
+          }
+        }
+      }
+    },
+    "New filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Filter"
           }
         }
       }
@@ -511,6 +1091,26 @@
         }
       }
     },
+    "Next chapter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächstes Kapitel"
+          }
+        }
+      }
+    },
+    "Next frame": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächstes Bild"
+          }
+        }
+      }
+    },
     "No Shorts here": {
       "localizations": {
         "de": {
@@ -521,12 +1121,32 @@
         }
       }
     },
+    "No captions available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Untertitel verfügbar"
+          }
+        }
+      }
+    },
     "No comments": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Keine Kommentare"
+          }
+        }
+      }
+    },
+    "No limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Limit"
           }
         }
       }
@@ -551,6 +1171,56 @@
         }
       }
     },
+    "Not in the feed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht im Feed"
+          }
+        }
+      }
+    },
+    "Not music": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht-musikalisch"
+          }
+        }
+      }
+    },
+    "Not saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gespeichert"
+          }
+        }
+      }
+    },
+    "Number": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzahl"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
     "Off": {
       "localizations": {
         "de": {
@@ -561,12 +1231,52 @@
         }
       }
     },
-    "On": {
+    "Oldest videos": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "An"
+            "value": "Älteste Videos"
+          }
+        }
+      }
+    },
+    "On Wi-Fi": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im WLAN"
+          }
+        }
+      }
+    },
+    "On mobile data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobil"
+          }
+        }
+      }
+    },
+    "Only an administrator can switch plugins.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur ein Administrator kann Plugins ein- und ausschalten."
+          }
+        }
+      }
+    },
+    "Only on the channel page": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf der Kanalseite"
           }
         }
       }
@@ -577,6 +1287,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bestätigungsseite öffnen"
+          }
+        }
+      }
+    },
+    "Order": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihenfolge"
+          }
+        }
+      }
+    },
+    "Original": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
+          }
+        }
+      }
+    },
+    "Original sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Originalton"
+          }
+        }
+      }
+    },
+    "Outro": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outro"
+          }
+        }
+      }
+    },
+    "Own speed, 0.1 to 4": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenes Tempo, 0,1 bis 4"
           }
         }
       }
@@ -601,12 +1361,52 @@
         }
       }
     },
+    "Picture": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild"
+          }
+        }
+      }
+    },
     "Picture in Picture": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bild in Bild"
+          }
+        }
+      }
+    },
+    "Picture in Picture when leaving": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild in Bild beim Verlassen"
+          }
+        }
+      }
+    },
+    "Pictures from videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder aus Videos"
+          }
+        }
+      }
+    },
+    "Pictures without clickbait": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschaubilder ohne Clickbait"
           }
         }
       }
@@ -641,12 +1441,32 @@
         }
       }
     },
+    "Playing in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft in %@"
+          }
+        }
+      }
+    },
     "Playlists": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Playlists"
+          }
+        }
+      }
+    },
+    "Plugins": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugins"
           }
         }
       }
@@ -661,12 +1481,52 @@
         }
       }
     },
+    "Preferred quality": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bevorzugte Qualität"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau"
+          }
+        }
+      }
+    },
     "Previous": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Vorheriges"
+          }
+        }
+      }
+    },
+    "Previous chapter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voriges Kapitel"
+          }
+        }
+      }
+    },
+    "Previous frame": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voriges Bild"
           }
         }
       }
@@ -681,6 +1541,36 @@
         }
       }
     },
+    "Progress only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Fortschritt"
+          }
+        }
+      }
+    },
+    "Quality": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualität"
+          }
+        }
+      }
+    },
+    "Quality not available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualität nicht verfügbar"
+          }
+        }
+      }
+    },
     "Recently watched": {
       "localizations": {
         "de": {
@@ -691,12 +1581,42 @@
         }
       }
     },
+    "Regular expression": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regulärer Ausdruck"
+          }
+        }
+      }
+    },
+    "Repeat video": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video wiederholen"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Speichern"
+          }
+        }
+      }
+    },
+    "Save picture": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild sichern"
           }
         }
       }
@@ -741,12 +1661,32 @@
         }
       }
     },
-    "Segment skipped": {
+    "Search in": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abschnitt übersprungen"
+            "value": "Suchen in"
+          }
+        }
+      }
+    },
+    "Selected channels": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählte Kanäle"
+          }
+        }
+      }
+    },
+    "Self promotion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenwerbung"
           }
         }
       }
@@ -801,12 +1741,142 @@
         }
       }
     },
+    "Shorts fill the screen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shorts bildschirmfüllend"
+          }
+        }
+      }
+    },
+    "Show all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle anzeigen"
+          }
+        }
+      }
+    },
+    "Show captions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untertitel anzeigen"
+          }
+        }
+      }
+    },
+    "Show everywhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überall anzeigen"
+          }
+        }
+      }
+    },
+    "Show only matches": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Treffer anzeigen"
+          }
+        }
+      }
+    },
+    "Show the first one": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersten anzeigen"
+          }
+        }
+      }
+    },
     "Size": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Größe"
+          }
+        }
+      }
+    },
+    "Skip in this video": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In diesem Video überspringen"
+          }
+        }
+      }
+    },
+    "Skip segments": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segmente überspringen"
+          }
+        }
+      }
+    },
+    "Skip these parts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Teile überspringen"
+          }
+        }
+      }
+    },
+    "Skipped: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersprungen: %@"
+          }
+        }
+      }
+    },
+    "Sleep timer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlaftimer"
+          }
+        }
+      }
+    },
+    "Slower": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langsamer"
+          }
+        }
+      }
+    },
+    "Sound in the background": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton im Hintergrund"
           }
         }
       }
@@ -821,6 +1891,16 @@
         }
       }
     },
+    "Sponsor": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sponsor"
+          }
+        }
+      }
+    },
     "SponsorBlock": {
       "localizations": {
         "de": {
@@ -831,12 +1911,32 @@
         }
       }
     },
-    "SponsorBlock follows the setting of your profile on the server.": {
+    "Standard speed": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "SponsorBlock folgt der Einstellung deines Profils auf dem Server."
+            "value": "Standardtempo"
+          }
+        }
+      }
+    },
+    "Start when opened": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Öffnen abspielen"
+          }
+        }
+      }
+    },
+    "Style": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stil"
           }
         }
       }
@@ -851,12 +1951,52 @@
         }
       }
     },
+    "Suggested videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgeschlagene Videos"
+          }
+        }
+      }
+    },
+    "Swipe between tabs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwischen Tabs wischen"
+          }
+        }
+      }
+    },
     "Switch": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wechseln"
+          }
+        }
+      }
+    },
+    "Switch off entirely": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganz abschalten"
+          }
+        }
+      }
+    },
+    "Switching Shorts off entirely also removes their tab.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganz abschalten entfernt auch den Shorts-Tab."
           }
         }
       }
@@ -871,12 +2011,32 @@
         }
       }
     },
+    "The app asks SponsorBlock with a shortened hash, so the service does not learn which video you watch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App fragt SponsorBlock mit einem gekürzten Hash, der Dienst erfährt also nicht, welches Video du schaust."
+          }
+        }
+      }
+    },
     "The pairing code has expired.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Der Kopplungscode ist abgelaufen."
+          }
+        }
+      }
+    },
+    "The picture could not be saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Bild konnte nicht gesichert werden"
           }
         }
       }
@@ -891,12 +2051,52 @@
         }
       }
     },
+    "These settings belong to your profile and also change the web interface.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Einstellungen gehören zu deinem Profil und ändern auch die Weboberfläche."
+          }
+        }
+      }
+    },
     "This address is not valid.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Diese Adresse ist ungültig."
+          }
+        }
+      }
+    },
+    "This device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät"
+          }
+        }
+      }
+    },
+    "This is how captions look": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So sehen Untertitel aus"
+          }
+        }
+      }
+    },
+    "This plugin has no settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Plugin hat keine Einstellungen."
           }
         }
       }
@@ -921,6 +2121,76 @@
         }
       }
     },
+    "Title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel"
+          }
+        }
+      }
+    },
+    "Title and description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel und Beschreibung"
+          }
+        }
+      }
+    },
+    "Title language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache der Titel"
+          }
+        }
+      }
+    },
+    "Titles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel"
+          }
+        }
+      }
+    },
+    "Titles without clickbait": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel ohne Clickbait"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute"
+          }
+        }
+      }
+    },
+    "Translated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzt"
+          }
+        }
+      }
+    },
     "Try again": {
       "localizations": {
         "de": {
@@ -937,6 +2207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "GEPLANT"
+          }
+        }
+      }
+    },
+    "Unit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einheit"
           }
         }
       }
@@ -961,6 +2241,46 @@
         }
       }
     },
+    "Version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
+    "Video page": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videoseite"
+          }
+        }
+      }
+    },
+    "Video titles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videotitel"
+          }
+        }
+      }
+    },
+    "Videos for members only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos nur für Mitglieder"
+          }
+        }
+      }
+    },
     "Watch later": {
       "localizations": {
         "de": {
@@ -971,12 +2291,92 @@
         }
       }
     },
+    "Watched videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angesehene Videos"
+          }
+        }
+      }
+    },
+    "Weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wochen"
+          }
+        }
+      }
+    },
+    "White": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiß"
+          }
+        }
+      }
+    },
+    "Word or expression": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wort oder Ausdruck"
+          }
+        }
+      }
+    },
+    "Years": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahre"
+          }
+        }
+      }
+    },
+    "Yellow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelb"
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestern"
+          }
+        }
+      }
+    },
     "You are all caught up": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Du bist auf dem neuesten Stand"
+          }
+        }
+      }
+    },
+    "Your server asks DeArrow for titles and pictures chosen by its community.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server fragt DeArrow nach Titeln und Bildern, die dessen Community ausgewählt hat."
           }
         }
       }

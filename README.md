@@ -12,10 +12,14 @@ The app talks only to your server. The server finds the videos, relays the strea
 - Swiping sideways switches the tabs
 - Floating small player that rests in any corner and changes its size
 - Player with full screen, double tap to jump, holding for double speed, countdown to the next video, chapters, speed, AirPlay, Picture in Picture, sound in the background, autoplay
+- Quality up to 2160p, with separate defaults for Wi-Fi and mobile data, and a choice of the sound track
+- Captions in the style of the profile, single frames, pictures from videos, repeat, sleep timer, SponsorBlock for each segment
+- Settings of the profile: playback, captions, SponsorBlock, feed, appearance, DeArrow, filters and plugins
+- Opens pasted video links in the search and links such as `ytzero://watch?v=VIDEO_ID`
 - Position and watched state are stored on the server
 - English and German
 
-Requires iOS 26.1 and a server of version 2026.12.13 or newer. Streams are H.264, which on YouTube means up to 1080p. Known gaps are in [OPEN.md](OPEN.md).
+Requires iOS 26.1 and a server of version 2026.12.13 or newer. Up to 1080p the app plays H.264. YouTube offers more only as AV1, which needs an iPhone 15 Pro or newer. Known gaps are in [OPEN.md](OPEN.md).
 
 ## Development
 

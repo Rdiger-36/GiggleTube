@@ -14,14 +14,19 @@ struct PlayerControls: View {
     @State private var jumpReset: Task<Void, Never>?
     @State private var showsSettings = false
     @State private var showsChapters = false
+    @AppStorage(DeviceSetting.jumpSeconds) private var jumpSeconds = 10
     @State private var lastBoost = Date.distantPast
     @GestureState private var isHolding = false
 
     var body: some View {
         ZStack {
             HStack(spacing: 0) {
-                tapArea(-10)
-                tapArea(10)
+                tapArea(-Double(jumpSeconds))
+                tapArea(Double(jumpSeconds))
+            }
+            if player.captionsOn, let text = player.caption, player.countdown == nil {
+                CaptionText(text: text, preferences: player.preferences, isFullscreen: isFullscreen)
+                    .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, isShown ? 54 : 10)
             }
             if jump != 0 { ripple }
             if let next = player.next, let left = player.countdown { upNext(next, left) }
@@ -66,7 +71,7 @@ struct PlayerControls: View {
 
     /// Jumps and shows how far.
     private func collect(_ seconds: Double) {
-        guard !isLive else { return }
+        guard !isLive || player.liveWindow != nil else { return }
         jump = (jump * seconds > 0 ? jump : 0) + seconds
         player.skip(seconds)
         jumpReset?.cancel()
@@ -135,6 +140,9 @@ struct PlayerControls: View {
             Spacer()
             autoplaySwitch
             AirPlayButton().frame(width: 40, height: 40)
+            if !isLive {
+                icon(player.captionsOn ? "Hide captions" : "Show captions", player.captionsOn ? "captions.bubble.fill" : "captions.bubble") { player.toggleCaptions() }
+            }
             icon("Picture in Picture", "pip.enter") { player.startPictureInPicture() }
             icon("Settings", "gearshape.fill") { showsSettings = true }
         }
@@ -177,7 +185,11 @@ struct PlayerControls: View {
     private var bottomBar: some View {
         HStack(spacing: 6) {
             if isLive {
-                Label("LIVE", systemImage: "circle.fill").font(.caption.weight(.bold)).imageScale(.small).foregroundStyle(.red)
+                Button { player.jumpToLive() } label: {
+                    Label("LIVE", systemImage: "circle.fill").font(.caption.weight(.bold)).imageScale(.small)
+                        .foregroundStyle(player.isAtLiveEdge ? .red : .gray).frame(height: 40).contentShape(.rect)
+                }
+                .buttonStyle(.plain).disabled(player.isAtLiveEdge)
             } else {
                 Text(clock(player.time)).font(.caption.weight(.medium)).monospacedDigit()
                 if let chapter = chapter(at: player.time) {
@@ -300,7 +312,7 @@ struct Scrubber: View {
                 Rectangle().fill(.white.opacity(0.35)).frame(width: width * min(1, player.buffered / length), height: height)
                 Rectangle().fill(.tint).frame(width: width * share, height: height)
                 ForEach(player.segments, id: \.self) { segment in
-                    Rectangle().fill(.green).frame(width: max(2, width * (segment.end - segment.start) / length), height: height).offset(x: width * segment.start / length)
+                    Rectangle().fill(segment.color).frame(width: max(2, width * (segment.end - segment.start) / length), height: height).offset(x: width * segment.start / length)
                 }
                 if showsKnob {
                     ForEach(player.chapters.filter { $0.start > 0 }, id: \.self) { chapter in
@@ -322,37 +334,6 @@ struct Scrubber: View {
         .accessibilityLabel("Position")
         .accessibilityValue(Format.clock(player.time))
         .accessibilityAdjustableAction { player.skip($0 == .increment ? 10 : -10) }
-    }
-}
-
-/// Speed and autoplay, opened by the gear.
-struct PlaybackSettings: View {
-    @Environment(PlayerModel.self) private var player
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        @Bindable var player = player
-        NavigationStack {
-            Form {
-                Section("Speed") {
-                    HStack {
-                        Text(verbatim: "\(player.speed.formatted())×").monospacedDigit().fontWeight(.semibold).frame(width: 56, alignment: .leading)
-                        Slider(value: $player.speed, in: 0.25...2, step: 0.05)
-                    }
-                    HStack {
-                        ForEach([0.75, 1, 1.25, 1.5, 2] as [Float], id: \.self) { value in
-                            Button { player.speed = value } label: { Text(verbatim: "\(value.formatted())×").font(.footnote.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 8) }
-                                .buttonStyle(.plain).background(player.speed == value ? AnyShapeStyle(.white) : AnyShapeStyle(.fill.tertiary), in: .capsule)
-                                .foregroundStyle(player.speed == value ? .black : .white)
-                        }
-                    }
-                }
-                Toggle("Autoplay next video", isOn: $player.autoplay)
-            }
-            .navigationTitle("Playback").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
-        .presentationDetents([.medium])
     }
 }
 

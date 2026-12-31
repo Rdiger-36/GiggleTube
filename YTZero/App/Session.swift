@@ -15,6 +15,16 @@ final class Session {
     private(set) var profile: Profile?
     /// Changes with the profile, so views can throw away what they loaded before.
     private(set) var generation = 0
+    /// Changes when a stored setting may have changed what the lists contain.
+    private(set) var listRevision = 0
+    private(set) var isAdmin = false
+    /// The areas the profile may change, nil while unknown.
+    private(set) var permissions: Set<String>?
+    /// Why the last change was not stored.
+    var settingsFailure: String?
+    @ObservationIgnored private var writing: Task<Void, Never>?
+
+    var preferences: Preferences { Preferences(values: settings) }
 
     /// Restores the paired session. Debug builds also take one from the launch arguments.
     init() {
@@ -44,6 +54,8 @@ final class Session {
         api = nil
         profile = nil
         settings = [:]
+        permissions = nil
+        isAdmin = false
         generation += 1
         Task { try? await old?.logout() }
     }
@@ -53,20 +65,50 @@ final class Session {
         guard let api else { return }
         async let profiles = api.profiles()
         async let values = api.settings()
+        async let admin = api.isAdmin()
+        async let allowed = api.permissions()
         if let list = try? await profiles { profile = list.first(where: \.active) }
         if let values = try? await values { settings = values }
+        isAdmin = (try? await admin) ?? false
+        permissions = (try? await allowed).map(Set.init)
     }
 
     /// Switches to another profile and reloads everything.
     func switchProfile(_ target: Profile, pin: String?) async throws {
+        // A change that is still on its way belongs to the profile it was made in.
+        await writing?.value
         try await api?.switchProfile(target.id, pin: pin)
         await refresh()
         generation += 1
     }
 
-    /// The SponsorBlock categories the profile wants skipped, empty when switched off.
-    var skipCategories: [String] {
-        guard settings["sponsorblock_enabled"] == "1", let list = settings["sponsorblock_categories"] else { return [] }
-        return (try? JSONDecoder().decode([String].self, from: Data(list.utf8))) ?? []
+    /// Tells whether the profile may change an area. Unknown rights are left to the server.
+    func allows(_ area: String) -> Bool { permissions?.contains(area) ?? true }
+
+    /// Changes settings at once and stores them on the server, one request after the other.
+    func set(_ changes: [String: String]) {
+        guard let api else { return }
+        let before = settings
+        settings.merge(changes) { $1 }
+        let previous = writing
+        writing = Task {
+            await previous?.value
+            do {
+                try await api.updateSettings(changes)
+                if changes.keys.contains(where: Self.changesLists) { listRevision += 1 }
+            } catch {
+                // Only what still shows the refused value goes back.
+                for (key, value) in changes where settings[key] == value { settings[key] = before[key] }
+                settingsFailure = error.localizedDescription
+            }
+        }
     }
+
+    /// Tells whether a setting has an influence on what the feed contains.
+    private static func changesLists(_ key: String) -> Bool {
+        ["feed_", "hide_", "show_shorts", "keep_watched", "video_title", "youtube_title"].contains { key.hasPrefix($0) }
+    }
+
+    /// Notes that something outside of the settings changed the lists, for example a filter rule.
+    func listsChanged() { listRevision += 1 }
 }

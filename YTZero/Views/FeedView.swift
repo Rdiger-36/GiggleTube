@@ -15,12 +15,12 @@ struct FeedView: View {
             LazyVStack(alignment: .leading, spacing: 20) {
                 if !tags.isEmpty { chips }
                 if !started.isEmpty, selected == nil { shelf }
-                CardGrid {
-                    ForEach(pager.videos) { video in
-                        VideoCard(video: video) { pager.remove(video.id) }
-                            .task { await pager.loadMore(after: video, api: session.api) }
+                if session.preferences.isOn("feed_day_dividers") {
+                    ForEach(DayGroup.split(pager.videos, byArrival: session.preferences.sortsByArrival)) { day in
+                        Text(day.title).font(.title3.weight(.bold)).padding(.horizontal, 14).accessibilityAddTraits(.isHeader)
+                        cards(day.videos)
                     }
-                }
+                } else { cards(pager.videos) }
                 ListStatus(pager: pager, empty: "You are all caught up") { Task { await reload() } }
             }
             .padding(.vertical, 8)
@@ -32,8 +32,18 @@ struct FeedView: View {
             ToolbarItem(placement: .topBarTrailing) { Button("Settings", systemImage: "person.crop.circle") { showsSettings = true } }
         }
         .sheet(isPresented: $showsSettings) { SettingsView() }
-        .task(id: selected) { await reload() }
+        .task(id: [selected ?? -1, session.listRevision]) { await reload() }
         .onChange(of: player.isExpanded) { _, expanded in if !expanded { Task { await loadStarted() } } }
+    }
+
+    /// The cards of a part of the feed.
+    private func cards(_ videos: [Video]) -> some View {
+        CardGrid {
+            ForEach(videos) { video in
+                VideoCard(video: video) { pager.remove(video.id) }
+                    .task { await pager.loadMore(after: video, api: session.api) }
+            }
+        }
     }
 
     private var chips: some View {
@@ -64,7 +74,7 @@ struct FeedView: View {
                         Button { player.open(video) } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 Thumbnail(video: video)
-                                Text(video.title).font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
+                                VideoTitle(video: video).font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
                             }
                             .frame(width: 200)
                         }
@@ -78,7 +88,7 @@ struct FeedView: View {
 
     /// Reloads every part of the page.
     private func reload() async {
-        async let feed: Void = pager.load(.feed(tags: selected.map { [$0] } ?? []), api: session.api)
+        async let feed: Void = pager.load(.feed(tags: selected.map { [$0] } ?? [], byArrival: session.preferences.sortsByArrival), api: session.api)
         async let shelf: Void = loadStarted()
         if let list = try? await session.api?.tags() { tags = list }
         _ = await (feed, shelf)

@@ -13,12 +13,12 @@ final class ImageLoader {
     func cached(_ source: String) -> UIImage? { cache.object(forKey: source as NSString) }
 
     /// Returns a picture, sharing one request between all views that want it.
-    func image(_ source: String, api: APIClient) async -> UIImage? {
+    func image(_ source: String, api: APIClient, strict: Bool = false) async -> UIImage? {
         if let hit = cached(source) { return hit }
         if let task = running[source] { return await task.value }
         let task = Task { () -> UIImage? in
             for candidate in Self.candidates(source) {
-                guard let request = api.imageRequest(candidate, strict: candidate != source),
+                guard let request = api.imageRequest(candidate, strict: strict || candidate != source),
                       let (data, response) = try? await APIClient.session.data(for: request),
                       (response as? HTTPURLResponse)?.statusCode == 200,
                       let image = await UIImage(data: data)?.byPreparingForDisplay() else { continue }

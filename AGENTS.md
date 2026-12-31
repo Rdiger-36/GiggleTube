@@ -13,6 +13,8 @@ SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and 
 ## Invariants
 
 - One `PlayerLayerView` exists for the main player and moves between mini and full player. Picture in Picture is bound to its layer.
+- Settings of a profile change through `Session.set` only. It shows them at once, sends one request after the other and takes refused ones back.
+- `Preferences` reads settings, views never compare raw values themselves. Settings of the device live in `DeviceSetting` and `QualityPreference`.
 - `SidewaysPan` may only run together with scroll views. Next to other gestures a swipe would also press the card under it.
 - `APIClient.streamURL` accepts streams from the paired origin only.
 - Pictures always go through `/api/img`. Never load from Google directly.

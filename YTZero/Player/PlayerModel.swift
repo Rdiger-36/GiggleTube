@@ -39,6 +39,42 @@ final class PlayerModel: NSObject {
         didSet { UserDefaults.standard.set(autoplay, forKey: "autoplay") }
     }
 
+    // MARK: Tools
+
+    /// Starts the video again when it ends.
+    var loops = false
+    /// Whether marked segments of this video are skipped.
+    var skipsSegments = true
+    /// Segments the user wants to see in this video.
+    var keptSegments: Set<SkipSegment> = []
+    /// When playback pauses by itself.
+    private(set) var sleepsAt: Date?
+    private(set) var sleepsAtEnd = false
+    /// What the server can stream for this video, nil until it has answered.
+    private(set) var options: StreamOptions?
+    /// The chosen quality, nil for the one the server picks.
+    private(set) var quality: String?
+    /// The chosen sound track, nil for the one of the profile.
+    private(set) var audioTrack: String?
+    /// The lines of the picture that is playing now.
+    private(set) var resolution: Int?
+    private(set) var captionTracks: [CaptionTrack] = []
+    private(set) var captionLanguage: String?
+    private(set) var captionsOn = false
+    private(set) var isLoadingCaptions = false
+    /// The caption at the current position.
+    private(set) var caption: String?
+    /// A picture taken from the video, ready to be shared.
+    var capture: Capture?
+    private(set) var preferences = Preferences()
+    /// The part of a live stream that can be played, in seconds of the stream.
+    private(set) var liveWindow: ClosedRange<Double>?
+
+    /// Whether a live stream plays its newest part.
+    var isAtLiveEdge: Bool { liveWindow.map { time > $0.upperBound - 20 } ?? true }
+
+    struct Capture: Identifiable { let id = UUID(); let url: URL }
+
     var hasPrevious: Bool { !history.isEmpty }
     var next: Video? { related.first { !$0.isLive && !$0.isUpcoming } }
 
@@ -48,7 +84,10 @@ final class PlayerModel: NSObject {
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private var pip: AVPictureInPictureController?
     @ObservationIgnored private var api: APIClient?
-    @ObservationIgnored private var categories: [String] = []
+    @ObservationIgnored private var passed: Set<SkipSegment> = []
+    @ObservationIgnored private var cues: [Cue] = []
+    @ObservationIgnored private var captionTask: Task<Void, Never>?
+    @ObservationIgnored private var sleepTask: Task<Void, Never>?
     @ObservationIgnored private var history: [Video] = []
     @ObservationIgnored private var ticket: PlaybackTicket?
     @ObservationIgnored private var loading: Task<Void, Never>?
@@ -68,6 +107,7 @@ final class PlayerModel: NSObject {
     /// Connects the player with its layer, Picture in Picture and the lock screen.
     override init() {
         super.init()
+        QualityPreference.prepare()
         surface.playerLayer.player = player
         surface.playerLayer.videoGravity = .resizeAspect
         player.allowsExternalPlayback = true
@@ -91,7 +131,7 @@ final class PlayerModel: NSObject {
             guard let self else { return }
             saveProgress()
             // A layer that still owns the player pauses video in the background. Without it the sound goes on.
-            if !isPictureInPicture { surface.playerLayer.player = nil }
+            if !isPictureInPicture, DeviceSetting.isOn(DeviceSetting.playsInBackground) { surface.playerLayer.player = nil }
         }.store(in: &observers)
         center.publisher(for: UIApplication.willEnterForegroundNotification).sink { [weak self] _ in
             guard let self else { return }
@@ -100,11 +140,15 @@ final class PlayerModel: NSObject {
         registerRemoteCommands()
     }
 
-    /// Hands over the connection and the categories to skip.
-    func configure(api: APIClient?, categories: [String]) {
+    /// Hands over the connection and the settings of the profile. Choices made in the player last until the setting changes.
+    func configure(api: APIClient?, preferences: Preferences) {
         if self.api?.base != api?.base || self.api?.token != api?.token { close() }
         self.api = api
-        self.categories = categories
+        let old = self.preferences
+        self.preferences = preferences
+        if old.speed != preferences.speed { speed = preferences.speed }
+        if old.captionsOn != preferences.captionsOn, captionsOn != preferences.captionsOn { toggleCaptions() }
+        pip?.canStartPictureInPictureAutomaticallyFromInline = DeviceSetting.isOn(DeviceSetting.startsPictureInPicture)
     }
 
     // MARK: Opening and closing
@@ -118,17 +162,26 @@ final class PlayerModel: NSObject {
             return
         }
         if let video { history.append(video) }
-        start(target, at: position ?? target.resumePosition)
+        start(target, at: position ?? target.resumePosition, plays: preferences.startsOnOpen)
     }
 
     /// Replaces the running video without touching the history.
-    private func start(_ target: Video, at position: Double) {
+    private func start(_ target: Video, at position: Double, plays: Bool = true) {
         guard let api else { return }
         finishCurrent()
         video = target
         related = []
         chapters = []
         segments = []
+        passed = []
+        keptSegments = []
+        skipsSegments = true
+        liveWindow = nil
+        options = nil
+        quality = nil
+        audioTrack = nil
+        resolution = nil
+        resetCaptions()
         failure = nil
         ended = false
         recorded = false
@@ -139,8 +192,9 @@ final class PlayerModel: NSObject {
         buffered = 0
         lastSaved = position
         aspect = 16 / 9
-        load(target, at: position)
-        extras = Task { [categories] in
+        load(target, at: position, plays: plays, picksQuality: true)
+        if captionsOn { loadCaptions() }
+        extras = Task { [categories = preferences.skipCategories] in
             async let details = api.details(target.id)
             if let details = try? await details, !Task.isCancelled {
                 // The position on screen belongs to this session, everything else may be fresher on the server.
@@ -156,7 +210,7 @@ final class PlayerModel: NSObject {
     }
 
     /// Fetches a ticket and hands the stream to the player.
-    private func load(_ target: Video, at position: Double) {
+    private func load(_ target: Video, at position: Double, plays: Bool = true, picksQuality: Bool = false) {
         guard let api else { return }
         isBuffering = true
         activateAudio()
@@ -174,15 +228,22 @@ final class PlayerModel: NSObject {
                     try? await api.releaseTicket(target.id, ticket.ticket)
                     return
                 }
+                if let old = self.ticket { Task { try? await api.releaseTicket(target.id, old.ticket) } }
                 self.ticket = ticket
-                let item = AVPlayerItem(url: try api.streamURL(ticket))
+                if picksQuality, !target.isLive, let wanted = QualityPreference.resolution(preferences) {
+                    let options = try? await api.streamOptions(target.id)
+                    guard !Task.isCancelled else { return }
+                    self.options = options
+                    if let best = options?.best(upTo: wanted), best.id != options?.defaultQuality { quality = best.id }
+                }
+                let item = AVPlayerItem(url: try api.streamURL(ticket, choice: choice))
                 item.audioTimePitchAlgorithm = .timeDomain
                 observe(item)
                 player.replaceCurrentItem(with: item)
                 if position > 0 { await player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
                 guard !Task.isCancelled else { return }
-                player.defaultRate = speed
-                player.play()
+                player.defaultRate = target.isLive ? 1 : speed
+                if plays { player.play() } else { isBuffering = false }
                 keepTicketAlive(target.id, ticket.ticket)
             } catch {
                 guard !Task.isCancelled else { return }
@@ -201,6 +262,7 @@ final class PlayerModel: NSObject {
         item.publisher(for: \.presentationSize).receive(on: DispatchQueue.main).sink { [weak self] size in
             guard let self, size.width > 0, size.height > 0 else { return }
             aspect = size.width / size.height
+            resolution = Int(min(size.width, size.height))
         }.store(in: &itemObservers)
         NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification, object: item)
             .receive(on: DispatchQueue.main).sink { [weak self] _ in self?.reachedEnd() }.store(in: &itemObservers)
@@ -210,7 +272,34 @@ final class PlayerModel: NSObject {
     private func recover(from error: (any Error)?) {
         guard let video, !retried else { return show(error ?? URLError(.unknown)) }
         retried = true
+        if quality != nil || audioTrack != nil {
+            // The chosen stream may be gone, the standard one is the safest second try.
+            quality = nil
+            audioTrack = nil
+            announce(String(localized: "Quality not available"))
+        }
         load(video, at: time)
+    }
+
+    /// The chosen stream in the form the server expects, for example "1440-av01~de".
+    private var choice: String? {
+        let text = (quality ?? "") + (audioTrack.map { "~" + $0 } ?? "")
+        return text.isEmpty ? nil : text
+    }
+
+    /// Loads the list for the quality menu.
+    func loadOptions() async {
+        guard options == nil, let api, let video, !video.isLive, let loaded = try? await api.streamOptions(video.id), self.video?.id == video.id else { return }
+        options = loaded
+    }
+
+    /// Changes quality or sound track and goes on at the same position.
+    func select(quality: String?, audioTrack: String?) {
+        guard let video, quality != self.quality || audioTrack != self.audioTrack else { return }
+        self.quality = quality
+        self.audioTrack = audioTrack
+        retried = false
+        load(video, at: time, plays: isPlaying)
     }
 
     /// Shows an error in place of the video.
@@ -276,7 +365,7 @@ final class PlayerModel: NSObject {
     func play() {
         activateAudio()
         if ended { seek(to: 0) }
-        player.defaultRate = speed
+        player.defaultRate = video?.isLive == true ? 1 : speed
         player.play()
     }
 
@@ -289,7 +378,7 @@ final class PlayerModel: NSObject {
     /// Jumps to a position.
     func seek(to position: Double) {
         cancelCountdown()
-        let target = max(0, duration > 0 ? min(position, duration) : position)
+        let target = liveWindow.map { min(max(position, $0.lowerBound), $0.upperBound) } ?? max(0, duration > 0 ? min(position, duration) : position)
         time = target
         ended = false
         seeking = true
@@ -304,6 +393,129 @@ final class PlayerModel: NSObject {
 
     /// Jumps by a number of seconds.
     func skip(_ seconds: Double) { seek(to: time + seconds) }
+
+    /// Returns to the newest part of a live stream.
+    func jumpToLive() {
+        guard let liveWindow else { return }
+        seek(to: liveWindow.upperBound - 6)
+        play()
+    }
+
+    /// Jumps to the next chapter, or to the start of this one and then to the one before.
+    func jumpChapter(forward: Bool) {
+        let target = forward ? chapters.first { $0.start > time + 0.5 } : chapters.last { $0.start < time - 3 }
+        if let target { seek(to: target.start) } else if !forward { seek(to: 0) }
+    }
+
+    /// Moves by one picture and stays paused.
+    func stepFrame(forward: Bool) {
+        pause()
+        guard let item = player.currentItem else { return }
+        let step = CMTime(seconds: 1 / preferences.frameRate, preferredTimescale: 90_000)
+        let target = forward ? item.currentTime() + step : item.currentTime() - step
+        time = max(0, target.seconds)
+        Task { await player.seek(to: CMTimeMaximum(.zero, target), toleranceBefore: .zero, toleranceAfter: .zero) }
+    }
+
+    /// Takes the current picture out of the video and offers it for sharing.
+    func captureFrame() {
+        guard let item = player.currentItem, let video else { return }
+        let position = time, preferences = preferences
+        Task {
+            let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+            item.add(output)
+            defer { item.remove(output) }
+            // A paused player hands out nothing new until it is asked for the same picture again.
+            if player.timeControlStatus == .paused { await player.seek(to: item.currentTime(), toleranceBefore: .zero, toleranceAfter: .zero) }
+            for _ in 0..<40 {
+                if let buffer = output.copyPixelBuffer(forItemTime: item.currentTime(), itemTimeForDisplay: nil) {
+                    let image = CIImage(cvPixelBuffer: buffer)
+                    guard let picture = CIContext().createCGImage(image, from: image.extent),
+                          let url = try? Screenshot.write(UIImage(cgImage: picture), video: video, position: position, preferences: preferences) else { break }
+                    capture = Capture(url: url)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            announce(String(localized: "The picture could not be saved"))
+        }
+    }
+
+    // MARK: Sleep timer
+
+    /// Pauses after a number of minutes. Nil switches the timer off.
+    func sleep(after minutes: Int?) {
+        sleepTask?.cancel()
+        sleepsAtEnd = false
+        sleepsAt = minutes.map { Date.now.addingTimeInterval(Double($0) * 60) }
+        guard let sleepsAt else { return }
+        sleepTask = Task {
+            try? await Task.sleep(for: .seconds(sleepsAt.timeIntervalSinceNow))
+            guard !Task.isCancelled else { return }
+            self.sleepsAt = nil
+            cancelCountdown()
+            pause()
+        }
+    }
+
+    /// Stops after the running video.
+    func sleepAtEnd() {
+        sleep(after: nil)
+        sleepsAtEnd = true
+    }
+
+    // MARK: Captions
+
+    /// Shows or hides captions.
+    func toggleCaptions() {
+        captionsOn.toggle()
+        if captionsOn { loadCaptions() } else { caption = nil }
+    }
+
+    /// Shows another caption track.
+    func selectCaptions(_ language: String) {
+        captionLanguage = language
+        cues = []
+        caption = nil
+        captionsOn = true
+        loadCaptions()
+    }
+
+    /// Forgets the captions of the last video.
+    private func resetCaptions() {
+        captionTask?.cancel()
+        captionTracks = []
+        captionLanguage = nil
+        cues = []
+        caption = nil
+        isLoadingCaptions = false
+    }
+
+    /// Loads the list of tracks and then the chosen one.
+    private func loadCaptions() {
+        guard let api, let video, !video.isLive, cues.isEmpty else { return }
+        captionTask?.cancel()
+        isLoadingCaptions = true
+        captionTask = Task {
+            do {
+                if captionTracks.isEmpty {
+                    let tracks = try await api.captionTracks(video.id)
+                    guard !Task.isCancelled else { return }
+                    captionTracks = tracks
+                }
+                if captionLanguage == nil { captionLanguage = CaptionTrack.preferred(preferences.captionLanguage, in: captionTracks)?.lang }
+                if let captionLanguage {
+                    let loaded = try await api.captions(video.id, language: captionLanguage)
+                    guard !Task.isCancelled else { return }
+                    cues = loaded
+                } else { announce(String(localized: "No captions available")) }
+            } catch {
+                guard !Task.isCancelled else { return }
+                announce(String(localized: "No captions available"))
+            }
+            isLoadingCaptions = false
+        }
+    }
 
     /// Plays the next suggested video.
     func playNext() {
@@ -323,6 +535,7 @@ final class PlayerModel: NSObject {
 
     /// Applies the chosen speed to the running playback.
     private func applySpeed() {
+        guard video?.isLive != true else { return }
         player.defaultRate = speed
         if player.timeControlStatus != .paused { player.rate = speed }
         updateNowPlaying()
@@ -343,15 +556,23 @@ final class PlayerModel: NSObject {
         time = seconds
         if item.duration.isNumeric { duration = item.duration.seconds }
         if let range = item.loadedTimeRanges.last?.timeRangeValue { buffered = range.end.seconds }
+        if video?.isLive == true, let range = item.seekableTimeRanges.last?.timeRangeValue, range.duration.seconds > 30 {
+            liveWindow = range.start.seconds...range.end.seconds
+        }
+        if captionsOn {
+            let text = cues.last { $0.start <= seconds && seconds < $0.end }?.text
+            if text != caption { caption = text }
+        }
         guard player.timeControlStatus == .playing else { return }
         if !recorded, let api, let video {
             recorded = true
             Task { try? await api.recordPlayback(video.id) }
         }
-        if let segment = segments.first(where: { seconds >= $0.start && seconds < $0.end - 0.5 }) {
-            segments.removeAll { $0 == segment }
+        if skipsSegments, let segment = segments.first(where: { seconds >= $0.start && seconds < $0.end - 0.5 && !passed.contains($0) && !keptSegments.contains($0) }) {
+            // Going back into a skipped segment is a wish to see it.
+            passed.insert(segment)
             seek(to: segment.end)
-            announce(String(localized: "Segment skipped"))
+            announce(String(localized: "Skipped: \(segment.name)"))
         }
         if abs(seconds - lastSaved) >= 10 { saveProgress() }
     }
@@ -378,6 +599,14 @@ final class PlayerModel: NSObject {
             try? await api.setWatched(video.id, true)
         }
         update { $0.watched = true }
+        if sleepsAtEnd {
+            sleepsAtEnd = false
+            return
+        }
+        if loops {
+            play()
+            return
+        }
         guard autoplay, next != nil else { return }
         // Nobody sees a countdown in the background or in a small window.
         if isExpanded, !isPictureInPicture, UIApplication.shared.applicationState == .active { startCountdown() } else { playNext() }

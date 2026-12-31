@@ -23,12 +23,14 @@ struct YTZeroApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var session = Session()
     @State private var player = PlayerModel()
+    @State private var branding = Branding()
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(session)
                 .environment(player)
+                .environment(branding)
                 .preferredColorScheme(.dark)
                 .tint(.accentColor)
         }

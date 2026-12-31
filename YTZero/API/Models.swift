@@ -28,6 +28,8 @@ nonisolated struct Video: Identifiable, Hashable, Codable, Sendable {
     var channelThumbnail: String?
     var channelSubscribers: String?
     var publishedAt: Date?
+    /// When the server first saw the video.
+    var foundAt: Date?
     var duration: String?
     var liveStatus: String
     var isShort: Bool
@@ -60,7 +62,7 @@ nonisolated struct Video: Identifiable, Hashable, Codable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id = "video_id", channelId = "channel_id", title, description, thumbnail
         case channelTitle = "channel_title", channelThumbnail = "channel_thumbnail"
-        case channelSubscribers = "channel_subscriber_count", publishedAt = "published_at", duration
+        case channelSubscribers = "channel_subscriber_count", publishedAt = "published_at", foundAt = "found_at", duration
         case liveStatus = "live_status", isShort = "is_short", external, watched, liked, status, views, likes
         case watchPosition = "watch_position", watchDuration = "watch_duration"
     }
@@ -77,6 +79,7 @@ nonisolated struct Video: Identifiable, Hashable, Codable, Sendable {
         channelThumbnail = box.text(.channelThumbnail)
         channelSubscribers = box.text(.channelSubscribers)
         publishedAt = box.text(.publishedAt).flatMap(ServerDate.parse)
+        foundAt = box.text(.foundAt).flatMap(ServerDate.parse)
         duration = box.text(.duration)
         liveStatus = box.text(.liveStatus) ?? "none"
         isShort = box.flag(.isShort)
@@ -274,4 +277,69 @@ nonisolated enum ServerDate {
         if let date = try? Date(text, strategy: .iso8601) { return date }
         return try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))
     }
+}
+
+/// A rule that hides videos from the feed or keeps only matching ones.
+nonisolated struct FilterRule: Identifiable, Decodable, Sendable {
+    var id: Int
+    var pattern: String
+    var matchType: String
+    var field: String
+    var action: String
+    var channelTitle: String?
+
+    private enum CodingKeys: String, CodingKey { case id, pattern, matchType = "match_type", field, action, channelTitle = "channel_title" }
+
+    /// Decodes a rule. Some database backends return ids as text.
+    init(from decoder: any Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        id = Int(box.number(.id) ?? 0)
+        pattern = box.text(.pattern) ?? ""
+        matchType = box.text(.matchType) ?? "contains"
+        field = box.text(.field) ?? "title"
+        action = box.text(.action) ?? "reject"
+        channelTitle = box.text(.channelTitle)
+    }
+}
+
+/// A built in extension of the server.
+nonisolated struct Plugin: Identifiable, Decodable, Sendable {
+    var id: String
+    var name: String
+    var description: String
+    var enabled: Bool
+}
+
+/// A plugin setting is either a number or a text.
+nonisolated enum PluginValue: Hashable, Decodable, Sendable {
+    case number(Double)
+    case text(String)
+
+    /// Decodes whichever of the two is there.
+    init(from decoder: any Decoder) throws {
+        let box = try decoder.singleValueContainer()
+        if let number = try? box.decode(Double.self) { self = .number(number) } else { self = .text(try box.decode(String.self)) }
+    }
+
+    var number: Double { if case .number(let value) = self { value } else { 0 } }
+    var text: String { if case .text(let value) = self { value } else { "" } }
+    var json: any Sendable { if case .number(let value) = self { value } else { text } }
+}
+
+nonisolated struct PluginSettings: Decodable, Sendable {
+    struct Option: Hashable, Decodable, Sendable { var value: String; var label: String }
+    struct Definition: Identifiable, Decodable, Sendable {
+        var key: String
+        var type: String?
+        var label: String
+        var description: String?
+        var min: Double?
+        var max: Double?
+        var step: Double?
+        var options: [Option]?
+        var adminOnly: Bool?
+        var id: String { key }
+    }
+    var definitions: [Definition]
+    var settings: [String: PluginValue]
 }

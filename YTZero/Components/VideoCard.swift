@@ -2,12 +2,23 @@ import SwiftUI
 
 /// The still of a video with its length and the watched share.
 struct Thumbnail: View {
+    @Environment(Session.self) private var session
+    @Environment(Branding.self) private var branding
     let video: Video
     var radius: Double = 12
 
     var body: some View {
-        RemoteImage(source: video.thumbnail)
+        let style = video.watched ? session.preferences.watchedStyle : "progress"
+        let generation = branding.generation
+        RemoteImage(source: branding.entry(video.id).thumbnail ?? video.thumbnail)
+            .grayscale(style == "grayscale" ? 1 : 0)
+            .opacity(style == "dimmed" || style == "badge_dimmed" ? 0.45 : 1)
+            .background(.black)
+            .task(id: "\(video.id) \(generation)") { await branding.load(video.id, session: session) }
             .aspectRatio(16 / 9, contentMode: .fit)
+            .overlay {
+                if style == "badge_dimmed" { Image(systemName: "checkmark.circle.fill").font(.title).foregroundStyle(.white, .black.opacity(0.6)) }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if let badge {
                     Text(badge).font(.caption2.weight(.semibold)).monospacedDigit()
@@ -49,7 +60,7 @@ struct VideoCard: View {
                 if showsChannel { ChannelLink(video: video) { Avatar(source: video.channelThumbnail) } }
                 Button { player.open(video) } label: {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(video.title).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
+                        VideoTitle(video: video).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
                         Text(Format.subtitle(video, channel: showsChannel)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
@@ -74,7 +85,7 @@ struct VideoRow: View {
                 HStack(alignment: .top, spacing: 12) {
                     Thumbnail(video: video, radius: 9).frame(width: 150)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(video.title).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
+                        VideoTitle(video: video).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
                         Text(Format.subtitle(video)).font(.caption).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

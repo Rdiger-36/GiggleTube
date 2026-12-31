@@ -11,13 +11,18 @@ enum AppTab: Int, Hashable, CaseIterable {
     case home, shorts, subscriptions, library, search
 
     /// The tab next to this one, or nil at either end.
-    func neighbour(_ step: Int) -> AppTab? { AppTab(rawValue: rawValue + step) }
+    func neighbour(_ step: Int, skippingShorts: Bool = false) -> AppTab? {
+        let next = AppTab(rawValue: rawValue + step)
+        return skippingShorts && next == .shorts ? next?.neighbour(step) : next
+    }
 }
 
 /// Shows the pairing screen or the tabs, with the player on top of both.
 struct RootView: View {
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var player
+    @Environment(Branding.self) private var branding
+    @AppStorage(DeviceSetting.swipesTabs) private var swipesTabs = true
     @State private var tab = AppTab.home
     @State private var paths: [AppTab: [Route]] = [:]
     /// How far the content follows a sideways swipe.
@@ -40,13 +45,23 @@ struct RootView: View {
             }
         }
         .task(id: session.generation) {
-            player.configure(api: session.api, categories: [])
+            branding.reset()
+            player.configure(api: session.api, preferences: Preferences())
             await session.refresh()
-            player.configure(api: session.api, categories: session.skipCategories)
+            player.configure(api: session.api, preferences: session.preferences)
             #if DEBUG
             // Opens a video directly, which makes checking the player in the simulator repeatable.
             if let id = UserDefaults.standard.string(forKey: "open"), let video = try? await session.api?.details(id).video { player.open(video) }
             #endif
+        }
+        .onChange(of: session.preferences) { old, new in
+            player.configure(api: session.api, preferences: new)
+            if !new.showsShorts, tab == .shorts { tab = .home }
+            if ["dearrow_titles_enabled", "dearrow_thumbnails_enabled"].contains(where: { old.values[$0] != new.values[$0] }) { branding.reset() }
+        }
+        .onOpenURL { url in
+            guard let link = VideoLink(url.absoluteString) else { return }
+            Task { await open(link) }
         }
         .onChange(of: player.requestedChannel) { _, channel in
             guard let channel else { return }
@@ -61,12 +76,15 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $tab) {
             Tab("Home", systemImage: "house.fill", value: .home) { stack(.home) { FeedView() } }
-            Tab("Shorts", systemImage: "bolt.fill", value: .shorts) { ShortsView(isVisible: tab == .shorts && !player.isExpanded).modifier(swipe(.shorts)) }
+            if session.preferences.showsShorts {
+                Tab("Shorts", systemImage: "bolt.fill", value: .shorts) { ShortsView(isVisible: tab == .shorts && !player.isExpanded).modifier(swipe(.shorts)) }
+            }
             Tab("Subscriptions", systemImage: "rectangle.stack.fill", value: .subscriptions) { stack(.subscriptions) { SubscriptionsView() } }
             Tab("Library", systemImage: "books.vertical.fill", value: .library) { stack(.library) { LibraryView() } }
             Tab(value: .search, role: .search) { stack(.search) { SearchView() } }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // Shorts stand exactly above the bar, so it keeps its size there.
+        .tabBarMinimizeBehavior(tab == .shorts ? .never : .onScrollDown)
     }
 
     /// Wraps a tab in its own navigation stack.
@@ -85,13 +103,13 @@ struct RootView: View {
 
     /// Makes a tab follow a sideways swipe. Inside a stack the system uses the same swipe to go back.
     private func swipe(_ tab: AppTab) -> TabSwipe {
-        TabSwipe(slide: slide, isEnabled: (paths[tab] ?? []).isEmpty) { distance in
+        TabSwipe(slide: slide, isEnabled: swipesTabs && (paths[tab] ?? []).isEmpty) { distance in
             // At either end the content gives way less, to show that nothing follows.
-            slide = distance * (tab.neighbour(distance < 0 ? 1 : -1) == nil ? 0.12 : 0.5)
+            slide = distance * (tab.neighbour(distance < 0 ? 1 : -1, skippingShorts: !session.preferences.showsShorts) == nil ? 0.12 : 0.5)
         } ended: { distance, speed in
             let step = distance < 0 ? 1 : -1
             let isFlick = abs(speed) > 500 && speed * distance > 0
-            guard abs(distance) > 110 || (isFlick && abs(distance) > 30), let target = tab.neighbour(step) else {
+            guard abs(distance) > 110 || (isFlick && abs(distance) > 30), let target = tab.neighbour(step, skippingShorts: !session.preferences.showsShorts) else {
                 withAnimation(.snappy) { slide = 0 }
                 return
             }
@@ -99,6 +117,12 @@ struct RootView: View {
             slide = Double(step) * 160
             withAnimation(.snappy(duration: 0.28)) { slide = 0 }
         }
+    }
+
+    /// Opens the video behind a link.
+    private func open(_ link: VideoLink) async {
+        guard let video = try? await session.api?.details(link.id).video else { return }
+        player.open(video, at: link.start)
     }
 
     /// Leaves the player and shows a channel in the current tab.

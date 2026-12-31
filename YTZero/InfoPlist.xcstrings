@@ -16,6 +16,22 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichert Bilder, die du aus einem Video aufnimmst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves pictures you take from a video."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

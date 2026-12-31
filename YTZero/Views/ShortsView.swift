@@ -11,6 +11,7 @@ final class ShortPlayer {
     private(set) var failure: String?
     private(set) var share: Double = 0
     private(set) var isPaused = false
+    private(set) var aspect: Double = 9 / 16
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var observers: Set<AnyCancellable> = []
     @ObservationIgnored private var timer: Any?
@@ -43,6 +44,9 @@ final class ShortPlayer {
         item.publisher(for: \.status).receive(on: DispatchQueue.main).sink { [weak self, weak item] status in
             if status == .readyToPlay { self?.isReady = true }
             if status == .failed { self?.failure = item?.error?.localizedDescription ?? "" }
+        }.store(in: &observers)
+        item.publisher(for: \.presentationSize).receive(on: DispatchQueue.main).sink { [weak self] size in
+            if size.width > 0, size.height > 0 { self?.aspect = size.width / size.height }
         }.store(in: &observers)
         NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification, object: item).receive(on: DispatchQueue.main).sink { [weak self] _ in
             guard let self else { return }
@@ -101,14 +105,23 @@ struct ShortsView: View {
     @State private var current: String?
     @State private var players: [String: ShortPlayer] = [:]
     @State private var comments: BrowserID?
+    /// Whether the title is shown in full length.
+    @State private var showsTitle = false
+    @AppStorage(DeviceSetting.fillsShorts) private var fills = false
 
     private struct BrowserID: Identifiable { let id: String }
 
     var body: some View {
+        // The insets have to be read outside of the list, which itself covers the whole screen.
+        GeometryReader { box in list(box.safeAreaInsets) }
+    }
+
+    /// The pages, each as tall as the screen.
+    private func list(_ insets: EdgeInsets) -> some View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(pager.videos) { video in
-                    page(video).containerRelativeFrame([.horizontal, .vertical]).id(video.id)
+                    page(video, insets: insets).containerRelativeFrame([.horizontal, .vertical]).id(video.id)
                         .task { await pager.loadMore(after: video, api: session.api) }
                 }
             }
@@ -121,7 +134,8 @@ struct ShortsView: View {
         .background(.black)
         .overlay { if pager.videos.isEmpty { ListStatus(pager: pager, empty: "No Shorts here") { Task { await load() } } } }
         .task(id: isVisible) { if isVisible, pager.videos.isEmpty { await load() } }
-        .onChange(of: current) { sync() }
+        .onChange(of: current) { showsTitle = false; sync() }
+        .onChange(of: session.listRevision) { pager = VideoPager(); if isVisible { Task { await load() } } }
         .onChange(of: isVisible) { sync() }
         .onDisappear { players.values.forEach { $0.pause() } }
         .sheet(item: $comments) { CommentsSheet(videoId: $0.id) }
@@ -152,46 +166,74 @@ struct ShortsView: View {
         for (id, player) in players { if id == current { player.play() } else { player.pause() } }
     }
 
-    /// One full screen page.
-    private func page(_ video: Video) -> some View {
+    /// One page. The whole picture stands between the status bar and the tab bar, unless the user wants it to fill the screen.
+    private func page(_ video: Video, insets: EdgeInsets) -> some View {
         let short = players[video.id]
-        return ZStack(alignment: .bottom) {
+        return ZStack {
             Color.black
-            RemoteImage(source: video.thumbnail).blur(radius: 30).opacity(short?.isReady == true ? 0 : 0.5)
-            if let short { ShortSurface(player: short.player) }
-            if let failure = short?.failure { Text(failure).font(.footnote).padding(40).frame(maxHeight: .infinity) }
-            else if short?.isReady != true { ProgressView().controlSize(.large).tint(.white).frame(maxHeight: .infinity) }
-            if short?.isPaused == true { Image(systemName: "play.fill").font(.system(size: 60)).opacity(0.8).frame(maxHeight: .infinity) }
-            // Blurs the picture behind channel and title and fades out above them.
+            RemoteImage(source: video.thumbnail).blur(radius: 40).opacity(0.35)
             ZStack {
-                Rectangle().fill(.ultraThinMaterial)
-                Color.black.opacity(0.25)
+                if let short { ShortSurface(player: short.player, fills: fills) }
+                if let failure = short?.failure { Text(failure).font(.footnote).padding(40) }
+                else if short?.isReady != true { ProgressView().controlSize(.large).tint(.white) }
+                if short?.isPaused == true { Image(systemName: "play.fill").font(.system(size: 60)).opacity(0.8) }
             }
-            .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.42)], startPoint: .top, endPoint: .bottom) }
-            .frame(height: 290).allowsHitTesting(false)
-            HStack(alignment: .bottom, spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        Avatar(source: video.channelThumbnail, size: 34)
-                        Text(video.channelTitle).font(.subheadline.weight(.semibold))
-                    }
-                    Text(video.title).font(.subheadline).lineLimit(2)
+            .aspectRatio(fills ? nil : short?.aspect ?? 9 / 16, contentMode: .fit)
+            .clipShape(.rect(cornerRadius: fills ? 0 : 14))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.top, fills ? 0 : insets.top).padding(.bottom, fills ? 0 : insets.bottom)
+            VStack(spacing: 10) {
+                HStack(alignment: .bottom, spacing: 12) {
+                    caption(video)
+                    Spacer(minLength: 0)
+                    buttons(video)
                 }
-                Spacer(minLength: 0)
-                VStack(spacing: 20) {
-                    LikeButton(video: video)
-                    Button { comments = BrowserID(id: video.id) } label: { Image(systemName: "text.bubble.fill").font(.title2) }.accessibilityLabel("Comments")
-                    ShareLink(item: URL(string: "https://youtube.com/shorts/\(video.id)")!) { Image(systemName: "square.and.arrow.up").font(.title2) }.accessibilityLabel("Share")
+                .padding(.horizontal, 10)
+                GeometryReader { box in
+                    Rectangle().fill(.white.opacity(0.3))
+                    Rectangle().fill(.tint).frame(width: box.size.width * (short?.share ?? 0))
                 }
-                .buttonStyle(.plain)
+                .frame(height: 2)
             }
-            .padding(.horizontal, 16).padding(.bottom, 108)
-            GeometryReader { box in Rectangle().fill(.tint).frame(width: box.size.width * (short?.share ?? 0)) }
-                .frame(height: 2).padding(.bottom, 92)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, insets.bottom + 2)
         }
         .foregroundStyle(.white)
         .contentShape(.rect)
         .onTapGesture { if short?.isPaused == true { short?.play() } else { short?.pause(byUser: true) } }
+    }
+
+    /// Channel and title on a small blurred card, which covers no more of the picture than the text needs.
+    private func caption(_ video: Video) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                if let id = video.channelId { main.requestedChannel = Channel(id: id, title: video.channelTitle, thumbnail: video.channelThumbnail) }
+            } label: {
+                HStack(spacing: 8) {
+                    Avatar(source: video.channelThumbnail, size: 28)
+                    Text(video.channelTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
+                }
+                .contentShape(.rect)
+            }
+            Button { withAnimation(.snappy) { showsTitle.toggle() } } label: {
+                VideoTitle(video: video).font(.footnote).lineLimit(showsTitle ? nil : 1).multilineTextAlignment(.leading).contentShape(.rect)
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(10)
+        .background(.ultraThinMaterial, in: .rect(cornerRadius: 14))
+    }
+
+    /// Like, comments and share.
+    private func buttons(_ video: Video) -> some View {
+        VStack(spacing: 18) {
+            LikeButton(video: video)
+            Button { comments = BrowserID(id: video.id) } label: { Image(systemName: "text.bubble.fill").font(.title2) }.accessibilityLabel("Comments")
+            ShareLink(item: URL(string: "https://youtube.com/shorts/\(video.id)")!) { Image(systemName: "square.and.arrow.up").font(.title2) }.accessibilityLabel("Share")
+        }
+        .buttonStyle(.plain)
+        .shadow(color: .black.opacity(0.6), radius: 5)
+        .padding(.bottom, 8)
     }
 }
 
@@ -219,15 +261,18 @@ private struct LikeButton: View {
 /// Shows the player of one Short.
 private struct ShortSurface: UIViewRepresentable {
     let player: AVPlayer
+    let fills: Bool
 
     /// Creates the layer view.
     func makeUIView(context: Context) -> PlayerLayerView {
         let view = PlayerLayerView()
         view.isUserInteractionEnabled = false
-        view.playerLayer.videoGravity = .resizeAspectFill
         return view
     }
 
     /// Connects the player.
-    func updateUIView(_ view: PlayerLayerView, context: Context) { view.playerLayer.player = player }
+    func updateUIView(_ view: PlayerLayerView, context: Context) {
+        view.playerLayer.player = player
+        view.playerLayer.videoGravity = fills ? .resizeAspectFill : .resizeAspect
+    }
 }

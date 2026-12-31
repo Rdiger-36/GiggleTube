@@ -83,7 +83,13 @@ nonisolated struct APIClient: Sendable {
 
     // MARK: Connection
 
-    private struct Health: Decodable { var status: String }
+    private struct Health: Decodable { var status: String; var version: String? }
+
+    /// Reads the version of the server.
+    func version() async throws -> String? {
+        let health: Health = try await send("/health")
+        return health.version
+    }
 
     /// Checks that the address really is a healthy YT Zero instance.
     func checkHealth() async throws {
@@ -135,13 +141,70 @@ nonisolated struct APIClient: Sendable {
         return values.compactMapValues { $0 as? String }
     }
 
+    /// Stores changed settings of the profile.
+    func updateSettings(_ changes: [String: String]) async throws { try await perform("/settings", method: "PUT", body: changes) }
+
+    /// Tells whether the active profile administrates the server.
+    func isAdmin() async throws -> Bool {
+        struct Status: Decodable { var is_admin: Bool? }
+        let status: Status = try await send("/auth/status")
+        return status.is_admin ?? false
+    }
+
+    /// Lists the areas the active profile may change.
+    func permissions() async throws -> [String] {
+        struct Answer: Decodable { struct Access: Decodable { var effective: [String] }; var permissions: Access }
+        let answer: Answer = try await send("/profile-permissions")
+        return answer.permissions.effective
+    }
+
+    // MARK: Filters and plugins
+
+    private struct Rules: Decodable { var rules: [FilterRule] }
+
+    /// Lists the filter rules of the profile.
+    func filterRules() async throws -> [FilterRule] {
+        let result: Rules = try await send("/filter-rules")
+        return result.rules
+    }
+
+    /// Adds a filter rule, which the server applies to the stored videos right away.
+    func addFilterRule(pattern: String, matchType: String, field: String, action: String) async throws {
+        try await perform("/filter-rules", method: "POST", body: ["pattern": pattern, "match_type": matchType, "field": field, "action": action])
+    }
+
+    /// Deletes a filter rule.
+    func deleteFilterRule(_ id: Int) async throws { try await perform("/filter-rules/\(id)", method: "DELETE") }
+
+    private struct Plugins: Decodable { var plugins: [Plugin] }
+
+    /// Lists the plugins of the server.
+    func plugins() async throws -> [Plugin] {
+        let result: Plugins = try await send("/plugins")
+        return result.plugins
+    }
+
+    /// Switches a plugin for the whole server and returns the new list.
+    func setPlugin(_ id: String, enabled: Bool) async throws -> [Plugin] {
+        let result: Plugins = try await send("/plugins/\(segment(id))", method: "PUT", body: ["enabled": enabled])
+        return result.plugins
+    }
+
+    /// Reads the settings of a plugin.
+    func pluginSettings(_ id: String) async throws -> PluginSettings { try await send("/plugins/\(segment(id))/settings") }
+
+    /// Changes one setting of a plugin.
+    func updatePlugin(_ id: String, key: String, value: PluginValue) async throws {
+        try await perform("/plugins/\(segment(id))/settings", method: "PUT", body: [key: value.json])
+    }
+
     // MARK: Lists
 
     private struct VideoPage: Decodable { var videos: [Video] }
 
     /// The endpoints that return a list of videos.
     enum Listing: Hashable, Sendable {
-        case feed(tags: [Int])
+        case feed(tags: [Int], byArrival: Bool)
         case shorts
         case channel(String)
         case library(String)
@@ -156,7 +219,8 @@ nonisolated struct APIClient: Sendable {
         var query = ["page": String(page), "limit": String(Self.pageSize)]
         var path = "/feed"
         switch listing {
-        case .feed(let tags):
+        case .feed(let tags, let byArrival):
+            if byArrival { query["sort"] = "arrival" }
             if !tags.isEmpty { query["tags"] = tags.map(String.init).joined(separator: ",") }
         case .shorts:
             query.merge(["shorts": "1", "only_shorts": "1"]) { $1 }
@@ -257,6 +321,30 @@ nonisolated struct APIClient: Sendable {
         }
     }
 
+    /// What DeArrow suggests for a video, as far as the profile wants it.
+    struct Brand: Decodable, Sendable { var title: String?; var thumbnail: String? }
+
+    /// Looks up title and picture without clickbait.
+    func branding(_ id: String) async throws -> Brand { try await send("/videos/\(segment(id))/dearrow") }
+
+    /// Lists the qualities and sound tracks of a video.
+    func streamOptions(_ id: String) async throws -> StreamOptions { try await send("/videos/\(segment(id))/direct-hls/options.json") }
+
+    private struct Tracks: Decodable { var subtitles: [CaptionTrack] }
+
+    /// Lists the caption tracks of a video.
+    func captionTracks(_ id: String) async throws -> [CaptionTrack] {
+        let result: Tracks = try await send("/videos/\(segment(id))/subtitles")
+        return result.subtitles
+    }
+
+    /// Loads one caption track.
+    func captions(_ id: String, language: String) async throws -> [Cue] {
+        let (status, data) = try await raw("/videos/\(segment(id))/subtitles/\(segment(language))")
+        guard status == 200 else { throw APIError(status: status, message: "HTTP \(status)") }
+        return WebVTT.parse(String(decoding: data, as: UTF8.self))
+    }
+
     private struct Comments: Decodable { var comments: [Comment] }
 
     /// Loads the top comments.
@@ -342,12 +430,14 @@ nonisolated struct APIClient: Sendable {
     }
 
     /// Resolves the stream address and refuses any other origin than the paired server.
-    func streamURL(_ ticket: PlaybackTicket) throws -> URL {
+    func streamURL(_ ticket: PlaybackTicket, choice: String? = nil) throws -> URL {
         guard let url = URL(string: ticket.url, relativeTo: base)?.absoluteURL,
               url.host == base.host, url.port == base.port, url.scheme == base.scheme,
               url.path.hasPrefix("/api/videos/"), url.user == nil
         else { throw APIError(status: 502, message: "invalid playback source") }
-        return url
+        // Live streams and downloads come in one form only.
+        guard let choice, url.path.contains("/direct-hls/") else { return url }
+        return url.appending(queryItems: [URLQueryItem(name: "q", value: choice)])
     }
 
     // MARK: Pictures

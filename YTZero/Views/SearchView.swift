@@ -5,6 +5,7 @@ struct SearchView: View {
     enum Scope: Hashable { case youtube, library }
 
     @Environment(Session.self) private var session
+    @Environment(PlayerModel.self) private var player
     @State private var text = ""
     @State private var scope = Scope.youtube
     @State private var submitted = ""
@@ -75,6 +76,17 @@ struct SearchView: View {
     private func submit(_ query: String) {
         let query = query.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return }
+        // A pasted link leads straight to its video.
+        if let link = VideoLink(query) {
+            Task {
+                do {
+                    guard let video = try await session.api?.details(link.id).video else { return }
+                    player.open(video, at: link.start)
+                    text = ""
+                } catch { failure = error.localizedDescription }
+            }
+            return
+        }
         text = query
         submitted = query
         recent = Array(([query] + recent.filter { $0 != query }).prefix(12))
