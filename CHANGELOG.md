@@ -1,0 +1,16 @@
+# Changelog
+
+Every 0.x version is a pre-release. The first stable version will be 1.0.0.
+
+Version 0.1.0
+
+The first version, in development.
+
+- Feed, Shorts, subscriptions, channels, search, playlists, history and likes of a YT Zero server
+- Player with quality up to 2160p, captions, chapters, SponsorBlock, sleep timer, AirPlay, Picture in Picture and sound in the background
+- Small player that rests in any corner, changes its size and closes with a quick swipe down
+- Downloads that play without a connection
+- Videos put off to a later time, with optional reminders
+- YouTube links from the share sheet, the clipboard and Safari
+- Tab bar, accent color and app icon to choose
+- English and German

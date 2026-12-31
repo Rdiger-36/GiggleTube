@@ -1,48 +1,122 @@
-# YT Zero for iPhone
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+    <img src="docs/images/banner-light.png" alt="YT Zero for iPhone" width="800">
+  </picture>
+</p>
 
-A native SwiftUI client for a self hosted [YT Zero](https://github.com/Pelski/ytzero) server. Prototype, not affiliated with the YT Zero project or with YouTube.
+<p align="center">
+  A native iPhone app for your self-hosted <a href="https://github.com/Pelski/ytzero">YT Zero</a> server.<br/>
+  Subscriptions, Shorts, downloads and a full player, all from your own server and without a Google account.
+</p>
 
-The app talks only to your server. The server finds the videos, relays the streams and proxies the pictures. The one exception is SponsorBlock: when your profile has it switched on, the app asks `sponsor.ajay.app` with a shortened hash of the video id.
+<p align="center">
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat-square" alt="version 0.1.0" /></a>
+  <img src="https://img.shields.io/badge/iOS-26.1%2B-000000?style=flat-square&logo=apple&logoColor=white" alt="iOS 26.1 or newer" />
+  <img src="https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6" />
+  <img src="https://img.shields.io/badge/YT_Zero-2026.12.13%2B-f2293a?style=flat-square" alt="YT Zero server 2026.12.13 or newer" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-green?style=flat-square" alt="license GPL-3.0" /></a>
+  <img src="https://img.shields.io/badge/maintained-yes-brightgreen?style=flat-square" alt="maintained" />
+</p>
 
-## What works
+---
 
-- Pairing with the usual login of the server, the confirmation page opens inside the app
-- Feed with tags and Continue watching, Shorts, subscriptions with live streams, channels, history, playlists, Watch later, likes
-- Search on YouTube and in the own library
-- Swiping sideways switches the tabs
-- Floating small player that rests in any corner and changes its size
-- Player with full screen, double tap to jump, holding for double speed, countdown to the next video, chapters, speed, AirPlay, Picture in Picture, sound in the background, autoplay
-- Quality up to 2160p, with separate defaults for Wi-Fi and mobile data, and a choice of the sound track
-- Captions in the style of the profile, single frames, pictures from videos, repeat, sleep timer, SponsorBlock for each segment
-- Settings of the profile: playback, captions, SponsorBlock, feed, appearance, DeArrow, filters and plugins
-- Feed and Shorts newest first, oldest first or random, limited to a period, the feed also to a length
-- Picture in Picture, sound only or a pause when leaving the app
-- Tab bar with own choice and order, for example without Shorts or with a page for started videos
-- Comments appear in steps while the longer list is still on its way
-- Puts videos off to noon, evening, tomorrow, the weekend or any time, with optional reminders
-- Opens YouTube links through the share sheet, the clipboard, a Safari extension, the search and `ytzero://watch?v=VIDEO_ID`
-- Channel pages with overview, videos, Shorts, live streams, playlists, posts and description
-- Downloads that play without a connection. The watched position reaches the server later
-- Position and watched state are stored on the server
+## What it does
+
+YT Zero collects the videos of the channels you follow on a server of your own. This app brings them to the iPhone the way you know it from other video apps: a feed, Shorts to swipe through, a player that shrinks into a corner while you go on browsing.
+
+What you watch, like or put off is stored on your server. Start a video on the iPhone and go on in the browser.
+
+<p align="center">
+  <img src="docs/images/home.png" alt="Feed with tags" width="30%" />
+  &nbsp;
+  <img src="docs/images/player.png" alt="Player with the next videos" width="30%" />
+  &nbsp;
+  <img src="docs/images/appearance.png" alt="Accent color and app icon" width="30%" />
+</p>
+
+> [!NOTE]
+> This is a private project and not affiliated with YT Zero or YouTube. Every 0.x version is a pre-release. The app does nothing without a YT Zero server.
+
+## Features
+
+- **Feed:** tags, Continue watching, sorted by date or at random, limited to a period or a length
+- **Shorts** in full screen, or hidden everywhere
+- **Channels** with videos, Shorts, live streams, playlists, posts and description
+- **Search** on YouTube and in your own library
+- **Player:** quality up to 2160p with separate defaults for Wi-Fi and mobile data, captions, chapters, sound tracks, speed, single frames, repeat and sleep timer
+- **Small player** that rests in any corner, changes its size and closes with a quick swipe down
+- **In the background:** Picture in Picture, sound only or a pause, as you like, with AirPlay and controls on the lock screen
+- **SponsorBlock and DeArrow** with the settings of your profile
+- **Downloads** that play without a connection. The watched position reaches the server later
+- **Show later:** puts a video off to noon, the evening, the weekend or any time, with an optional reminder
+- **Links:** opens YouTube links from the share sheet, the clipboard and Safari
+- **Your look:** order of the tab bar, accent color and app icon
 - English and German
 
-Requires iOS 26.1 and a server of version 2026.12.13 or newer. Up to 1080p the app plays H.264. YouTube offers more only as AV1, which needs an iPhone 15 Pro or newer. Known gaps are in [OPEN.md](OPEN.md).
+## Requirements
 
-## Development
+- iPhone with iOS 26.1 or newer. It also runs on an iPad, but the layout there is not finished
+- A [YT Zero](https://github.com/Pelski/ytzero) server of version 2026.12.13 or newer that the iPhone can reach
+- For 1440p and 2160p an iPhone 15 Pro or newer, because YouTube offers them only as AV1
 
-```sh
-dev/instance.sh start   # local server on 127.0.0.1:3901, needs Docker or colima
-dev/instance.sh seed    # follows a few public channels
-dev/run.sh              # builds and starts the app in the simulator
+## Getting started
+
+There is no version in the App Store. You build the app yourself, which needs a Mac with Xcode:
+
+```bash
+git clone https://github.com/Rdiger-36/ytzero-ios.git
+cd ytzero-ios
+open YTZero.xcodeproj
 ```
 
-Enter `localhost:3901` as the server address in the app. `dev/pair.sh CODE` confirms a code from the terminal. Debug builds take `-instance URL -token TOKEN` to skip pairing and `-open VIDEO_ID` to start a video.
+1. Name your team in `Config/Signing.xcconfig`, see [Running it on an iPhone](docs/development.md#running-it-on-an-iphone).
+2. Choose your iPhone in Xcode and run the app.
+3. Enter the address of your server. The usual login of the server opens inside the app, confirm the code there.
 
-For a real iPhone, create `Config/Signing.xcconfig` (ignored by git):
+## Opening YouTube links
 
-```
-DEVELOPMENT_TEAM = YOUR_TEAM_ID
-PRODUCT_BUNDLE_IDENTIFIER = com.example.ytzero
-```
+iOS hands links to youtube.com only to the app of YouTube itself. These ways lead into YT Zero:
 
-Tests: `xcodebuild -scheme YTZero -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test`
+| From | How |
+|---|---|
+| Any app or browser | share the link and choose YT Zero |
+| Any app or browser | copy the link and open YT Zero, which then offers to open it |
+| Safari | switch on the extension under Settings, YouTube links |
+| Shortcuts and other apps | `ytzero://watch?v=VIDEO_ID` |
+
+## What leaves the iPhone
+
+The app collects no data. It connects only to these:
+
+| Target | When |
+|---|---|
+| Your server | always. It finds the videos and passes on streams and pictures, so the iPhone never talks to YouTube |
+| `sponsor.ajay.app` | only with SponsorBlock switched on, with a shortened hash of the video id |
+
+The access token lies in the keychain of the iPhone. Pages you open yourself, such as links in a description, are not covered by this.
+
+## Documentation
+
+| Page | Content |
+|---|---|
+| [Development](docs/development.md) | local server, simulator, own iPhone, tests |
+| [Open points](OPEN.md) | known gaps, what is not verified yet, intended behaviour |
+| [Changelog](CHANGELOG.md) | what changed |
+| [AGENTS.md](AGENTS.md) | structure and rules of the code |
+
+## Feedback
+
+Found a bug or missing something? [Let me know](https://github.com/Rdiger-36/ytzero-ios/issues). The [open points](OPEN.md) list what is known.
+
+## License
+
+[GPL-3.0](LICENSE)
+
+The pictures show videos of NASA and *Big Buck Bunny*, © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+## Support me
+
+<a href="https://ko-fi.com/rdiger36"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" alt="Buy Me a Coffee at ko-fi.com" height="36" /></a>
+
+A big thank you to all my [supporters](https://github.com/Rdiger-36/Rdiger-36/blob/main/SUPPORTERS.md)!

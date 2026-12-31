@@ -1,0 +1,18 @@
+# Weekly update pull requests for the workflow actions. The app has no third party packages.
+#
+# Every pull request is labelled "maintenance" so the release notes file it
+# where .github/release.yml expects it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels:
+      - maintenance
+    commit-message:
+      prefix: chore
+    groups:
+      actions:
+        patterns:
+          - "*"

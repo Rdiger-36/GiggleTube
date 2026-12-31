@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in the app does not work as described, looks wrong or crashes.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. The fields below are what almost every report ends up needing.
+
+        Before you start, the [open points](https://github.com/Rdiger-36/ytzero-ios/blob/main/OPEN.md) list what is known. Never post the address of your server or a token.
+
+  - type: input
+    id: version
+    attributes:
+      label: Version of the app
+      placeholder: 0.1.0, or the commit it was built from
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device and iOS version
+      placeholder: iPhone 18 Pro, iOS 27.1
+    validations:
+      required: true
+
+  - type: input
+    id: server
+    attributes:
+      label: Version of the YT Zero server
+      placeholder: 2026.12.13
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you expected and what happened instead. For a problem with one video, its link.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: web
+    attributes:
+      label: Does it also happen in the web interface of the server?
+      options:
+        - "No"
+        - "Yes"
+        - Not tried
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Pictures or a screen recording
+      description: They help most with anything about looks and gestures.

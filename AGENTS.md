@@ -8,7 +8,10 @@ SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and 
 | `YTZero/API` | Client, models, address handling, keychain, SponsorBlock |
 | `YTZero/Player` | `PlayerModel` owns the only main `AVPlayer`; views never touch it |
 | `YTZero/Views`, `YTZero/Components` | Screens and shared parts |
-| `dev` | Local server and simulator scripts |
+| `ShareExtension`, `SafariExtension`, `Shared` | Ways for links into the app and what they have in common |
+| `dev` | Local server, simulator and icon scripts |
+| `docs` | Development, pictures and their sources |
+| `.github` | Tests, release note categories, Dependabot, issue templates |
 
 ## Invariants
 
@@ -37,8 +40,37 @@ SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and 
 - The token lives in the keychain only. Never log it.
 - Types default to the main actor. Closures the system calls on other queues must be `nonisolated` or `@Sendable`.
 
-## Rules
+## Coding rules
 
-- Code, comments and commits in English, Conventional Commits, a doc comment on every function.
-- No dash as punctuation. Every visible text goes into `Localizable.xcstrings` with German.
-- Branch before changing `main`. Known gaps go to `OPEN.md`.
+### Language
+
+- Identifiers, comments, commit messages and PR descriptions are written in English.
+- Every visible text goes into `Localizable.xcstrings` with a German translation. `dev/check-strings.py` names what is missing.
+
+### Doc comments
+
+- Every function gets a doc comment (`///`) that says what it does, one line where that is enough.
+- Inline comments only when the why is not obvious: a hidden constraint, a workaround, a quirk of iOS.
+
+### Punctuation
+
+Never use a dash as punctuation, neither the em dash nor the en dash nor a standalone hyphen. This covers visible texts, comments, documents, commit messages and pull requests. Rephrase, or use a comma, colon or full stop. Ranges are written with "to". Hyphens inside words and as list markers are fine.
+
+### Git
+
+- Create a new branch before making changes when the current branch is `main`. Name it after everything it ends up holding.
+- Commit messages follow Conventional Commits. Commits carry the repository owner as the only author: no `Co-Authored-By` lines and no generated-by notes, in commits and in pull requests.
+- Never open a pull request on your own. Each one needs an explicit go-ahead.
+- Every pull request carries a label before it is merged, because the release notes are grouped by it: `enhancement`, `bug`, `deprecation`, `documentation` or `maintenance`. `ignore-for-release` leaves one out. `breaking` goes on top when users have to act.
+
+### Scope
+
+- Changes to the look of the app, and larger changes that touch many places, are discussed before they are made.
+- Known gaps go to `OPEN.md`, changes a user notices to `CHANGELOG.md`.
+
+## Working on this repo
+
+- Set up, build and test: [docs/development.md](docs/development.md).
+- The version is `MARKETING_VERSION` in the project, the same for the app, both extensions and the tests.
+- Pictures for the README show only freely usable videos, such as those of Blender and NASA. `docs/brand/build.sh` draws the banners.
+- Never commit the address of a real server, a token or a team id.
