@@ -19,7 +19,8 @@ struct SettingsView: View {
                 Section("Profile") {
                     ForEach(profiles) { profile in
                         Button { select(profile) } label: {
-                            HStack {
+                            HStack(spacing: 12) {
+                                ProfileAvatar(profile: profile, size: 32)
                                 Text(profile.name)
                                 if profile.hasPin == true { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary) }
                                 Spacer()

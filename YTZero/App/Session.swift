@@ -42,8 +42,11 @@ final class Session {
         }
     }
 
-    /// Takes the settings of the last start until the server has answered, or for good without a connection.
-    private func restore() { settings = LocalStore.load([String: String].self, "settings") ?? [:] }
+    /// Takes the profile and settings of the last start until the server has answered, or for good without a connection.
+    private func restore() {
+        settings = LocalStore.load([String: String].self, "settings") ?? [:]
+        profile = LocalStore.load(Profile.self, "profile")
+    }
 
     /// Stores a freshly paired session and starts using it.
     func connect(url: URL, token: String) {
@@ -74,7 +77,10 @@ final class Session {
         async let values = api.settings()
         async let admin = api.isAdmin()
         async let allowed = api.permissions()
-        if let list = try? await profiles { profile = list.first(where: \.active) }
+        if let list = try? await profiles {
+            profile = list.first(where: \.active)
+            if let profile { LocalStore.save(profile, "profile") }
+        }
         if let values = try? await values {
             settings = values
             LocalStore.save(values, "settings")

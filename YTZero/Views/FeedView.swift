@@ -43,7 +43,9 @@ struct FeedView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 ArrangementMenu(scope: .feed, arrangement: $arrangement) { pager.reshuffle(); Task { await loadFeed() } }
             }
-            ToolbarItem(placement: .topBarTrailing) { Button("Settings", systemImage: "person.crop.circle") { showsSettings = true } }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showsSettings = true } label: { ProfileAvatar(profile: session.profile, size: 28) }.accessibilityLabel("Settings")
+            }
         }
         .sheet(isPresented: $showsSettings) { SettingsView() }
         .task(id: [selected ?? -1, session.listRevision]) { await reload() }

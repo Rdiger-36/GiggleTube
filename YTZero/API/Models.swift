@@ -283,11 +283,20 @@ nonisolated struct ServerDownload: Decodable, Sendable {
     }
 }
 
-nonisolated struct Profile: Identifiable, Hashable, Decodable, Sendable {
+nonisolated struct Profile: Identifiable, Hashable, Codable, Sendable {
     var id: Int
     var name: String
     var active: Bool
     var hasPin: Bool?
+    /// Path of the uploaded picture, empty without one.
+    var avatar: String?
+    /// Stands behind the first letter when there is no picture.
+    var avatarColor: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, active, avatar
+        case hasPin = "has_pin", avatarColor = "avatar_color"
+    }
 }
 
 nonisolated struct SearchHit: Decodable, Sendable {

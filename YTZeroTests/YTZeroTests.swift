@@ -383,3 +383,13 @@ struct FlightTests {
         }
     }
 }
+
+struct ProfileTests {
+    /// The server writes the names of these fields with underscores.
+    @Test func readsProfile() throws {
+        let text = ##"{"id":1,"name":"Default","active":true,"has_pin":true,"avatar":"","avatar_color":"#f2293a"}"##
+        let profile = try JSONDecoder().decode(Profile.self, from: Data(text.utf8))
+        #expect(profile.hasPin == true && profile.avatarColor == "#f2293a")
+        #expect(try JSONDecoder().decode(Profile.self, from: JSONEncoder().encode(profile)) == profile)
+    }
+}

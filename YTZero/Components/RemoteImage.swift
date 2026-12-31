@@ -80,3 +80,32 @@ struct Avatar: View {
         RemoteImage(source: source ?? "").frame(width: size, height: size).clipShape(.circle)
     }
 }
+
+/// The picture of a profile, or its first letter on the color the server chose, like on the web page.
+struct ProfileAvatar: View {
+    @Environment(Session.self) private var session
+    let profile: Profile?
+    let size: Double
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).renderingMode(.original).resizable().scaledToFill()
+            } else if let profile {
+                Circle().fill(profile.avatarColor.map { Color(hex: $0) } ?? .gray).overlay {
+                    Text(profile.name.prefix(1).uppercased()).font(.system(size: size * 0.44, weight: .semibold)).foregroundStyle(.white)
+                }
+            } else {
+                Image(systemName: "person.crop.circle").resizable()
+            }
+        }
+        .frame(width: size, height: size).clipShape(.circle).accessibilityHidden(true)
+        .task(id: profile?.avatar) {
+            guard let source = profile?.avatar, !source.isEmpty, let api = session.api else { image = nil; return }
+            let loaded = await ImageLoader.shared.image(source, api: api)
+            // The picture may have been changed or removed in the meantime.
+            if !Task.isCancelled { image = loaded }
+        }
+    }
+}
