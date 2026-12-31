@@ -19,6 +19,7 @@ struct FeedView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
+                if pager.isOffline { OfflineNote { Task { await reload() } } }
                 if !tags.isEmpty { chips }
                 if showsPlanned, !due.isEmpty, selected == nil { shelf("Planned for now", due, link: .scheduled) { showsPlanned = false } }
                 if showsStarted, !started.isEmpty, selected == nil { shelf("Continue watching", started, link: .videos(String(localized: "Continue watching"), .inProgress)) { showsStarted = false } }
@@ -45,7 +46,7 @@ struct FeedView: View {
         .task(id: [selected ?? -1, session.listRevision]) { await reload() }
         .onChange(of: arrangement) { Task { await loadFeed() } }
         .onChange(of: later.revision) { Task { await loadDue() } }
-        .onChange(of: phase) { if phase == .active { Task { await loadDue() } } }
+        .onChange(of: phase) { if phase == .active { Task { if pager.isOffline { await reload() } else { await loadDue() } } } }
         .onChange(of: player.isExpanded) { _, expanded in if !expanded { Task { await loadStarted(); await loadDue() } } }
     }
 
@@ -135,5 +136,27 @@ struct FeedView: View {
     /// Reloads the started videos.
     private func loadStarted() async {
         if let list = try? await session.api?.videos(.inProgress) { withAnimation { started = list.filter { !$0.isShort } } }
+    }
+}
+
+/// Says that the server is out of reach and leads to what can be watched anyway.
+struct OfflineNote: View {
+    @Environment(Downloads.self) private var downloads
+    let retry: () -> Void
+
+    var body: some View {
+        let count = downloads.items.count { $0.stage == .done }
+        VStack(alignment: .leading, spacing: 12) {
+            Label("No connection to your server", systemImage: "wifi.slash").font(.subheadline.weight(.semibold))
+            HStack(spacing: 10) {
+                if count > 0 {
+                    NavigationLink(value: Route.downloads) { Label("Downloads (\(count))", systemImage: "arrow.down.circle.fill") }.buttonStyle(.glassProminent)
+                }
+                Button("Try again", action: retry).buttonStyle(.glass)
+            }
+            .font(.subheadline)
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(.fill.tertiary, in: .rect(cornerRadius: 14)).padding(.horizontal, 14)
     }
 }

@@ -114,6 +114,7 @@ struct DownloadSettings: View {
 
     var body: some View {
         SettingsPage(title: "Downloads", area: "playback") {
+            Section { NavigationLink { DownloadsView() } label: { Label("Downloaded videos", systemImage: "arrow.down.circle").badge(downloads.items.count) } }
             Section {
                 Toggle("Also use mobile data", isOn: $usesCellular)
                 Toggle("Delete the copy on the server afterwards", isOn: $leavesServer)

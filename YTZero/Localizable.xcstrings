@@ -871,12 +871,32 @@
         }
       }
     },
+    "Downloaded videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heruntergeladene Videos"
+          }
+        }
+      }
+    },
     "Downloads": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Downloads"
+          }
+        }
+      }
+    },
+    "Downloads (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads (%lld)"
           }
         }
       }
@@ -1647,6 +1667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Kommentare"
+          }
+        }
+      }
+    },
+    "No connection to your server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung zu deinem Server"
           }
         }
       }

@@ -7,6 +7,8 @@ final class VideoPager {
     private(set) var videos: [Video] = []
     private(set) var isLoading = false
     private(set) var failure: String?
+    /// Whether the last request did not reach the server.
+    private(set) var isOffline = false
     private(set) var isComplete = false
     /// Whether anything was asked for yet. Before that an empty list says nothing.
     var hasAsked: Bool { listing != nil }
@@ -78,10 +80,14 @@ final class VideoPager {
             }
             videos = arrangement.sorted(replacing ? fresh : videos + fresh, seed: seed)
             isComplete = ended || arrangement.needsAll
+            isOffline = false
         } catch {
             guard current == turn else { return }
             if !replacing { page = first - 1 }
-            if !Task.isCancelled { failure = error.localizedDescription }
+            if !Task.isCancelled {
+                failure = error.localizedDescription
+                isOffline = (error as? URLError)?.isOffline == true
+            }
         }
         isLoading = false
     }

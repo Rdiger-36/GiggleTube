@@ -60,6 +60,8 @@ struct SettingsView: View {
                     Button("Disconnect", role: .destructive) { confirmsLogout = true }
                 }
             }
+            // A video from the list of downloads would play behind this sheet.
+            .onChange(of: player.isExpanded) { _, expanded in if expanded { dismiss() } }
             .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .task {
