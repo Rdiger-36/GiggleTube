@@ -15,7 +15,7 @@ struct ConnectView: View {
             Spacer()
             Image(systemName: "play.circle.fill").font(.system(size: 76)).foregroundStyle(.tint)
             VStack(spacing: 8) {
-                Text(verbatim: "YT Zero").font(.largeTitle.bold())
+                Text(verbatim: "GiggleTube").font(.largeTitle.bold())
                 Text("Connect the app with your own server.").foregroundStyle(.secondary)
             }
             if let pairing { waiting(pairing) } else { form }

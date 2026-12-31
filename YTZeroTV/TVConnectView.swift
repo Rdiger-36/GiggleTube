@@ -14,7 +14,7 @@ struct TVConnectView: View {
             HStack(spacing: 36) {
                 Image(systemName: "play.fill").font(.system(size: 44)).padding(.leading, 6).frame(width: 104, height: 126)
                     .overlay { RoundedRectangle(cornerRadius: 52).strokeBorder(.tint, lineWidth: 16) }.accessibilityHidden(true)
-                Text(verbatim: "YT Zero").font(.system(size: 84, weight: .heavy))
+                Text(verbatim: "GiggleTube").font(.system(size: 84, weight: .heavy))
             }
             if let pairing { waiting(pairing) } else { form }
             if let failure { Text(failure).foregroundStyle(.red).multilineTextAlignment(.center) }

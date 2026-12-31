@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for taking the time. The fields below are what almost every report ends up needing.
 
-        Before you start, the [open points](https://github.com/Rdiger-36/ytzero-ios/blob/main/OPEN.md) list what is known. Never post the address of your server or a token.
+        Before you start, the [open points](https://github.com/Rdiger-36/GiggleTube/blob/main/OPEN.md) list what is known. Never post the address of your server or a token.
 
   - type: input
     id: version

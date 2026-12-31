@@ -1361,12 +1361,12 @@
         }
       }
     },
-    "Hold a link or open the share menu on the page of the video, then choose YT Zero. In the row of apps, More and Edit move YT Zero to the front.": {
+    "Hold a link or open the share menu on the page of the video, then choose GiggleTube. In the row of apps, More and Edit move GiggleTube to the front.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Link gedrückt halten oder auf der Videoseite „Teilen“ öffnen, dann YT Zero wählen. Über „Mehr“ und „Bearbeiten“ in der App-Reihe rückt YT Zero nach vorn."
+            "value": "Link gedrückt halten oder auf der Videoseite „Teilen“ öffnen, dann GiggleTube wählen. Über „Mehr“ und „Bearbeiten“ in der App-Reihe rückt GiggleTube nach vorn."
           }
         }
       }

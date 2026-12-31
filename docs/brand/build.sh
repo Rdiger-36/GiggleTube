@@ -8,11 +8,11 @@ draw() {
   cat <<SVG
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $1 $2" width="$1" height="$2" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
   <rect width="$1" height="$2" fill="$4"/>
-  <g transform="translate($(($1 / 2 + 30)) $(($2 / 2))) scale($3)">
+  <g transform="translate($(($1 / 2 - 23)) $(($2 / 2))) scale($3)">
     <rect x="-478" y="-83" width="136" height="166" rx="66" fill="none" stroke="#f2293a" stroke-width="23"/>
     <path d="M-428 -29 V29 L-379 0 Z" fill="$5" stroke="$5" stroke-width="10" stroke-linejoin="round"/>
-    <text x="-272" y="32" font-size="150" font-weight="700" letter-spacing="-3" fill="$5">Y<tspan dx="7">T</tspan> <tspan fill="#f2293a">Zero</tspan></text>
-    <text x="-268" y="88" font-size="37" font-weight="500" fill="$6">Your YT Zero server, native on your devices</text>
+    <text x="-272" y="20" font-size="150" font-weight="700" letter-spacing="-3" fill="$5">Giggle<tspan fill="#f2293a">Tube</tspan></text>
+    <text x="-268" y="98" font-size="37" font-weight="500" fill="$6">Your YT Zero server, native on your devices</text>
   </g>
 </svg>
 SVG

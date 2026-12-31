@@ -1,4 +1,6 @@
-# YT Zero for iPhone, iPad and Apple TV
+# GiggleTube for iPhone, iPad and Apple TV
+
+The app is called GiggleTube, YT Zero is the server it talks to. Targets, folders, bundle id and the scheme `ytzero://` keep the old name, so that installed apps, stored sign-ins and shortcuts go on working.
 
 SwiftUI app, no third party packages. Xcode picks up new files in the folders of the table by itself.
 

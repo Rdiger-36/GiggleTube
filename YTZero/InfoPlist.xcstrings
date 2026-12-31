@@ -6,13 +6,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "YT Zero verbindet sich mit deinem eigenen Server im lokalen Netz."
+            "value": "GiggleTube verbindet sich mit deinem eigenen Server im lokalen Netz."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "YT Zero connects to your own server in the local network."
+            "value": "GiggleTube connects to your own server in the local network."
           }
         }
       }

@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: Open points
-    url: https://github.com/Rdiger-36/ytzero-ios/blob/main/OPEN.md
+    url: https://github.com/Rdiger-36/GiggleTube/blob/main/OPEN.md
     about: Known gaps, what is not verified yet, and behaviour that is meant to be this way.
   - name: YT Zero server
     url: https://github.com/Pelski/ytzero/issues

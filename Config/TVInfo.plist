@@ -14,7 +14,7 @@
 		<key>CFBundleURLSchemes</key><array><string>ytzero</string></array>
 	</dict></array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>YT Zero connects to your own server in the local network.</string>
+	<string>GiggleTube connects to your own server in the local network.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

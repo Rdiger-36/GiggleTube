@@ -396,7 +396,7 @@ struct LinkSettings: View {
     var body: some View {
         Form {
             Section {
-                Text("Hold a link or open the share menu on the page of the video, then choose YT Zero. In the row of apps, More and Edit move YT Zero to the front.")
+                Text("Hold a link or open the share menu on the page of the video, then choose GiggleTube. In the row of apps, More and Edit move GiggleTube to the front.")
             } header: { DeviceHeader(title: "From Brave, Chrome and other apps") }
             Section {
                 Toggle("Offer copied links", isOn: $offersCopied)

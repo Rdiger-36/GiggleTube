@@ -1,4 +1,4 @@
-// Opens the video of this page in YT Zero. Safari asks the user before it leaves the page.
+// Opens the video of this page in GiggleTube. Safari asks the user before it leaves the page.
 (() => {
   if (window.top !== window) return;
   const url = new URL(location.href);

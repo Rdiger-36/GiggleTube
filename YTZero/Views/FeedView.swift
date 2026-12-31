@@ -40,7 +40,7 @@ struct FeedView: View {
             .padding(.vertical, 8)
         }
         .refreshable { pager.reshuffle(); await reload() }
-        .navigationTitle(Text(verbatim: "YT Zero"))
+        .navigationTitle(Text(verbatim: "GiggleTube"))
         .navigationBarTitleDisplayMode(.inline)
         // The name stays for the back button, on the page itself the logo stands for it.
         .toolbar(removing: .title)
@@ -202,7 +202,7 @@ struct Logo: View {
         .aspectRatio(1, contentMode: .fit)
         // The same corners as on the web page of the server.
         .clipShape(.rect(cornerRadius: 7.5))
-        .accessibilityElement().accessibilityLabel(Text(verbatim: "YT Zero")).accessibilityAddTraits(.isHeader)
+        .accessibilityElement().accessibilityLabel(Text(verbatim: "GiggleTube")).accessibilityAddTraits(.isHeader)
         .task {
             guard let request = session.api?.imageRequest("/icon-192.png"),
                   let (data, response) = try? await APIClient.session.data(for: request),

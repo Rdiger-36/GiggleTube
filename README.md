@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
-    <img src="docs/images/banner-light.png" alt="YT Zero for iPhone, iPad and Apple TV" width="800">
+    <img src="docs/images/banner-light.png" alt="GiggleTube for iPhone, iPad and Apple TV" width="800">
   </picture>
 </p>
 
@@ -24,7 +24,7 @@
 
 ## What it does
 
-YT Zero collects the videos of the channels you follow on a server of your own. This app brings them to the iPhone the way you know it from other video apps: a feed, Shorts to swipe through, a player that shrinks into a corner while you go on browsing.
+YT Zero collects the videos of the channels you follow on a server of your own. GiggleTube brings them to the iPhone the way you know it from other video apps: a feed, Shorts to swipe through, a player that shrinks into a corner while you go on browsing.
 
 What you watch, like or put off is stored on your server. Start a video on the iPhone and go on at the television or in the browser.
 
@@ -79,8 +79,8 @@ To sign in, scan the picture on the television with your phone. Videos can be do
 There is no version in the App Store. You build the app yourself, which needs a Mac with Xcode:
 
 ```bash
-git clone https://github.com/Rdiger-36/ytzero-ios.git
-cd ytzero-ios
+git clone https://github.com/Rdiger-36/GiggleTube.git
+cd GiggleTube
 open YTZero.xcodeproj
 ```
 
@@ -90,12 +90,12 @@ open YTZero.xcodeproj
 
 ## Opening YouTube links
 
-iOS hands links to youtube.com only to the app of YouTube itself. These ways lead into YT Zero:
+iOS hands links to youtube.com only to the app of YouTube itself. These ways lead into GiggleTube:
 
 | From | How |
 |---|---|
-| Any app or browser | share the link and choose YT Zero |
-| Any app or browser | copy the link and open YT Zero, which then offers to open it |
+| Any app or browser | share the link and choose GiggleTube |
+| Any app or browser | copy the link and open GiggleTube, which then offers to open it |
 | Safari | switch on the extension under Settings, YouTube links |
 | Shortcuts and other apps | `ytzero://watch?v=VIDEO_ID` |
 
@@ -122,7 +122,7 @@ The access token lies in the keychain of the iPhone. Pages you open yourself, su
 
 ## Feedback
 
-Found a bug or missing something? [Let me know](https://github.com/Rdiger-36/ytzero-ios/issues). The [open points](OPEN.md) list what is known.
+Found a bug or missing something? [Let me know](https://github.com/Rdiger-36/GiggleTube/issues). The [open points](OPEN.md) list what is known.
 
 ## License
 
