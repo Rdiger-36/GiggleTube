@@ -12,7 +12,7 @@ draw() {
     <rect x="-478" y="-83" width="136" height="166" rx="66" fill="none" stroke="#f2293a" stroke-width="23"/>
     <path d="M-428 -29 V29 L-379 0 Z" fill="$5" stroke="$5" stroke-width="10" stroke-linejoin="round"/>
     <text x="-272" y="20" font-size="150" font-weight="700" letter-spacing="-3" fill="$5">Giggle<tspan fill="#f2293a">Tube</tspan></text>
-    <text x="-267" y="99" font-size="38.7" font-weight="500" fill="$6">Your YT Zero server, native on your devices</text>
+    <text x="-267" y="99" font-size="36.7" font-weight="500" fill="$6">Your subscriptions. Your server. Your screens.</text>
   </g>
 </svg>
 SVG
