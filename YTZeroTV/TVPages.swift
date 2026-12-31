@@ -47,6 +47,8 @@ struct TVHomeView: View {
                     ForEach(tags) { chip(Text($0.name), id: $0.id) }
                 }
             }
+            // The accent color would be hard to read on the dark buttons.
+            .tint(.white)
         }
         .scrollClipDisabled().focusSection()
     }

@@ -13,5 +13,6 @@ The first version, in development.
 - Videos put off to a later time, with optional reminders
 - YouTube links from the share sheet, the clipboard and Safari
 - Layout of its own for the iPad
+- App for the Apple TV
 - Tab bar, accent color and app icon to choose
 - English and German

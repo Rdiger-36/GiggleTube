@@ -17,6 +17,8 @@ dev/run.sh              # builds the app and starts it in the simulator
 
 Enter `localhost:3901` as the address in the app. `dev/pair.sh CODE` confirms the code it shows. `dev/instance.sh remove` deletes the server with its data.
 
+The app for the Apple TV needs the tvOS simulator, which `xcodebuild -downloadPlatform tvOS` loads. `dev/run-tv.sh` builds and starts it.
+
 Debug builds take arguments, which `dev/run.sh` passes on:
 
 | Argument | Effect |
@@ -33,7 +35,7 @@ DEVELOPMENT_TEAM = YOUR_TEAM_ID
 PRODUCT_BUNDLE_IDENTIFIER = com.example.ytzero
 ```
 
-Connect the iPhone, choose it in Xcode and run the scheme `YTZero`. The identifiers of both extensions follow from the one of the app.
+Connect the iPhone or iPad, choose it in Xcode and run the scheme `YTZero`. An Apple TV is paired in Xcode under Devices and Simulators and runs the scheme `YTZeroTV`. The identifiers of both extensions follow from the one of the app.
 
 How long the app keeps working depends on your Apple account: 7 days with a free one, up to a year with a membership in the developer program. Install a new build over the old one and everything stays.
 
@@ -51,4 +53,5 @@ On GitHub the same checks run for pull requests and by hand under Actions, Tests
 | Script | Draws |
 |---|---|
 | `swift dev/icons.swift` | the app icons in every color |
+| `swift dev/tv-icons.swift` | the layered icon of the Apple TV |
 | `docs/brand/build.sh` | the banners and the preview picture, needs `rsvg-convert` |

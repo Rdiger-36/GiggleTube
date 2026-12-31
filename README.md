@@ -1,18 +1,19 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
-    <img src="docs/images/banner-light.png" alt="YT Zero for iPhone" width="800">
+    <img src="docs/images/banner-light.png" alt="YT Zero for iPhone, iPad and Apple TV" width="800">
   </picture>
 </p>
 
 <p align="center">
-  A native iPhone app for your self-hosted <a href="https://github.com/Pelski/ytzero">YT Zero</a> server.<br/>
+  A native app for iPhone, iPad and Apple TV that connects to your self-hosted <a href="https://github.com/Pelski/ytzero">YT Zero</a> server.<br/>
   Subscriptions, Shorts, downloads and a full player, all from your own server and without a Google account.
 </p>
 
 <p align="center">
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat-square" alt="version 0.1.0" /></a>
   <img src="https://img.shields.io/badge/iOS-26.1%2B-000000?style=flat-square&logo=apple&logoColor=white" alt="iOS 26.1 or newer" />
+  <img src="https://img.shields.io/badge/tvOS-26.1%2B-000000?style=flat-square&logo=appletv&logoColor=white" alt="tvOS 26.1 or newer" />
   <img src="https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6" />
   <img src="https://img.shields.io/badge/YT_Zero-2026.12.13%2B-f2293a?style=flat-square" alt="YT Zero server 2026.12.13 or newer" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-green?style=flat-square" alt="license GPL-3.0" /></a>
@@ -25,7 +26,7 @@
 
 YT Zero collects the videos of the channels you follow on a server of your own. This app brings them to the iPhone the way you know it from other video apps: a feed, Shorts to swipe through, a player that shrinks into a corner while you go on browsing.
 
-What you watch, like or put off is stored on your server. Start a video on the iPhone and go on in the browser.
+What you watch, like or put off is stored on your server. Start a video on the iPhone and go on at the television or in the browser.
 
 <p align="center">
   <img src="docs/images/home.png" alt="Feed with tags" width="30%" />
@@ -53,11 +54,21 @@ What you watch, like or put off is stored on your server. Start a video on the i
 - **Links:** opens YouTube links from the share sheet, the clipboard and Safari
 - **iPad:** sidebar with every page, suggestions beside the video, lists in columns and keys for a keyboard
 - **Your look:** order of the tab bar, accent color and app icon
+- **Apple TV:** an app of its own for the remote, see below
 - English and German
+
+## Apple TV
+
+> [!WARNING]
+> The app for the Apple TV builds and shows its start page, but was not tested any further yet.
+
+Feed with tags, search, subscriptions, channels, history, playlists and planned videos, made for the remote. A long press on a video opens its menu. The player is the one of the system, with quality, sound track, captions, chapters, suggestions, SponsorBlock and the next video.
+
+To sign in, scan the picture on the television with your phone. Downloads, comments and most settings stay on the phone, and Shorts play like other videos.
 
 ## Requirements
 
-- iPhone or iPad with iOS 26.1 or newer
+- iPhone or iPad with iOS 26.1, or Apple TV with tvOS 26.1, or newer
 - A [YT Zero](https://github.com/Pelski/ytzero) server of version 2026.12.13 or newer that the iPhone can reach
 - For 1440p and 2160p an iPhone 15 Pro or newer, because YouTube offers them only as AV1
 
@@ -72,7 +83,7 @@ open YTZero.xcodeproj
 ```
 
 1. Name your team in `Config/Signing.xcconfig`, see [Running it on an iPhone](docs/development.md#running-it-on-an-iphone).
-2. Choose your iPhone in Xcode and run the app.
+2. Choose your device in Xcode and run the scheme `YTZero`, or `YTZeroTV` for an Apple TV.
 3. Enter the address of your server. The usual login of the server opens inside the app, confirm the code there.
 
 ## Opening YouTube links
