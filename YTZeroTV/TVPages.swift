@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// The start page: tags, planned and started videos and the feed.
+/// The start page: planned and started videos, the last days as rows and everything older as a grid.
 struct TVHomeView: View {
     @Environment(Session.self) private var session
     @Environment(TVPlayer.self) private var player
     @Environment(Later.self) private var later
+    /// Grows when the user asks for a fresh feed.
+    let reloads: Int
     @State private var pager = VideoPager(keptAs: "feed")
+    @State private var stage = TVStageModel()
     @State private var started: [Video] = []
     @State private var due: [Video] = []
     @State private var tags: [Tag] = []
@@ -14,19 +17,29 @@ struct TVHomeView: View {
     @StoredArrangement(.feed) private var arrangement
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 56) {
-                filters
-                if !due.isEmpty, selected == nil { TVShelf(title: "Planned for now", videos: due) }
-                if !started.isEmpty, selected == nil { TVShelf(title: "Continue watching", videos: started) }
-                TVPagerGrid(pager: pager, hides: true)
-                ListStatus(pager: pager, empty: "You are all caught up") { Task { await reload() } }
+        TVStagePage(stage: stage) {
+            if selected == nil {
+                if !started.isEmpty { TVShelf(title: Text("Continue watching"), videos: started, all: .videos(String(localized: "Continue watching"), .inProgress)) }
+                if !due.isEmpty { TVShelf(title: Text("Planned for now"), videos: due) }
             }
+            filters
+            if arrangement.order == .newest {
+                let days = Self.joined(DayGroup.split(pager.videos, byArrival: session.preferences.sortsByArrival))
+                ForEach(days.filter { !Self.isOld($0) }) { day in
+                    TVShelf(title: Text(day.title), videos: day.videos, onHide: { pager.remove($0.id) }, onAppear: { await pager.loadMore(after: $0, api: session.api) })
+                }
+                if let old = days.first(where: Self.isOld) {
+                    Text(old.title).font(.headline)
+                    grid(old.videos)
+                }
+            } else { grid(pager.videos) }
+            ListStatus(pager: pager, empty: "You are all caught up") { Task { await reload() } }
+            // The end of a row lies out of sight, so reaching the end of the page loads more as well.
+            Color.clear.frame(height: 1).task(id: pager.videos.count) { if let last = pager.videos.last, pager.hasAsked { await pager.loadMore(after: last, api: session.api) } }
         }
-        .scrollClipDisabled()
         // Coming back keeps the list, as in the app for the iPhone.
-        .task(id: [selected ?? -1, session.listRevision]) {
-            let wanted = [selected ?? -1, session.listRevision]
+        .task(id: [selected ?? -1, session.listRevision, reloads]) {
+            let wanted = [selected ?? -1, session.listRevision, reloads]
             guard loaded != wanted else { return }
             await reload()
             if !Task.isCancelled, pager.failure == nil { loaded = wanted }
@@ -36,27 +49,43 @@ struct TVHomeView: View {
         .onChange(of: player.isOpen) { _, open in if !open { Task { await loadStarted(); await loadDue() } } }
     }
 
-    /// Tags, order and a way to load the page again.
+    /// Tells whether a group holds everything beyond the last week.
+    private static func isOld(_ day: DayGroup) -> Bool { day.title == String(localized: "Earlier") }
+
+    /// Joins the days before yesterday into one row when most of them have only a few videos.
+    private static func joined(_ days: [DayGroup]) -> [DayGroup] {
+        let recent = [String(localized: "Today"), String(localized: "Yesterday")]
+        let middle = days.filter { !recent.contains($0.title) && !isOld($0) }
+        guard middle.count > 1, middle.reduce(0, { $0 + $1.videos.count }) < middle.count * 5 else { return days }
+        return days.filter { recent.contains($0.title) } + [DayGroup(title: String(localized: "This week"), videos: middle.flatMap(\.videos))] + days.filter(isOld)
+    }
+
+    /// Videos in columns.
+    private func grid(_ videos: [Video]) -> some View {
+        TVGrid {
+            ForEach(videos) { video in
+                TVCard(video: video, onHide: { pager.remove(video.id) }).task { await pager.loadMore(after: video, api: session.api) }
+            }
+        }
+    }
+
+    /// Order and tags of the feed.
     private var filters: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 24) {
-                Button("Reload", systemImage: "arrow.clockwise") { pager.reshuffle(); Task { await reload() } }.labelStyle(.iconOnly)
-                ArrangementMenu(scope: .feed, arrangement: $arrangement) { pager.reshuffle(); Task { await loadFeed() } }.labelStyle(.iconOnly)
+        TVRow {
+            HStack(spacing: 18) {
+                ArrangementMenu(scope: .feed, arrangement: $arrangement) { pager.reshuffle(); Task { await loadFeed() } }
+                    .labelStyle(.iconOnly).buttonStyle(TVPillStyle(isSelected: arrangement != Arrangement()))
                 if !tags.isEmpty {
                     chip(Text("All"), id: nil)
                     ForEach(tags) { chip(Text($0.name), id: $0.id) }
                 }
             }
-            // The accent color would be hard to read on the dark buttons.
-            .tint(.white)
         }
-        .scrollClipDisabled().focusSection()
     }
 
     /// One tag to choose.
     private func chip(_ title: Text, id: Int?) -> some View {
-        Button { selected = id } label: { if selected == id { Label { title } icon: { Image(systemName: "checkmark") } } else { title } }
-            .accessibilityAddTraits(selected == id ? .isSelected : [])
+        Button { selected = id } label: { title }.buttonStyle(TVPillStyle(isSelected: selected == id)).accessibilityAddTraits(selected == id ? .isSelected : [])
     }
 
     /// Reloads every part of the page.
@@ -66,12 +95,14 @@ struct TVHomeView: View {
         async let planned: Void = loadDue()
         if let list = try? await session.api?.tags() { tags = list }
         _ = await (feed, shelf, planned)
+        stage.propose((started.first ?? due.first ?? pager.videos.first).map { TVStageItem($0) })
     }
 
     /// Reloads the feed in the chosen order.
     private func loadFeed() async {
         var arrangement = arrangement
         arrangement.byArrival = session.preferences.sortsByArrival
+        if arrangement.order == .random { pager.reshuffle() }
         await pager.load(.feed(tags: selected.map { [$0] } ?? [], byArrival: arrangement.byArrival), arrangement: arrangement, api: session.api, keeps: selected == nil)
     }
 
@@ -87,128 +118,155 @@ struct TVHomeView: View {
     }
 }
 
-/// Searches YouTube through the server.
+/// Searches YouTube through the server. Every search costs a request there, so it starts only when the text is confirmed.
 struct TVSearchView: View {
     @Environment(Session.self) private var session
+    @Environment(\.railExits) private var railExits
+    @State private var stage = TVStageModel()
     @State private var text = ""
     @State private var videos: [Video] = []
     @State private var channels: [Channel] = []
     @State private var isLoading = false
     @State private var failure: String?
+    @State private var running: Task<Void, Never>?
+    @FocusState private var isTyping: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 50) {
-                if isLoading { ProgressView().frame(maxWidth: .infinity) }
-                if let failure { ContentUnavailableView("Could not load", systemImage: "wifi.exclamationmark", description: Text(failure)) }
-                if !channels.isEmpty { TVChannelRow(channels: channels) }
-                TVGrid { ForEach(videos) { TVCard(video: $0) } }
+        TVStagePage(stage: stage) {
+            TextField("Search YouTube", text: $text).focused($isTyping).autocorrectionDisabled().frame(maxWidth: 900).focusSection()
+                .onSubmit { search() }
+            if isLoading { ProgressView().frame(maxWidth: .infinity) }
+            if let failure { ContentUnavailableView("Could not load", systemImage: "wifi.exclamationmark", description: Text(failure)) }
+            if !channels.isEmpty { TVChannelRow(channels: channels) }
+            TVGrid { ForEach(videos) { TVCard(video: $0) } }
+        }
+        .onAppear {
+            stage.propose(TVStageItem(title: String(localized: "Search")))
+            #if DEBUG
+            // The simulator cannot type on the keyboard of the television.
+            if text.isEmpty, let query = UserDefaults.standard.string(forKey: "search") {
+                text = query
+                search()
             }
+            #endif
         }
-        .scrollClipDisabled()
-        .searchable(text: $text, prompt: "Search YouTube")
-        // Every search costs the server a request to YouTube, so it waits until the typing pauses.
-        .task(id: text) {
-            let query = text.trimmingCharacters(in: .whitespaces)
-            guard query.count > 2 else { videos = []; channels = []; return }
-            try? await Task.sleep(for: .seconds(1.2))
-            if !Task.isCancelled { await search(query) }
-        }
+        // Without results the field is the only thing to go to.
+        .onChange(of: railExits, initial: true) { if railExits > 0, videos.isEmpty { Task { isTyping = true } } }
     }
 
     /// Loads the results.
-    private func search(_ query: String) async {
-        guard let api = session.api else { return }
-        isLoading = true
-        failure = nil
-        do {
-            let found = try await api.search(query)
-            guard !Task.isCancelled else { return }
-            videos = found.videos
-            channels = Array(found.channels.prefix(8))
-        } catch { if !Task.isCancelled { failure = error.localizedDescription } }
-        isLoading = false
+    private func search() {
+        let query = text.trimmingCharacters(in: .whitespaces)
+        guard let api = session.api, !query.isEmpty else { return }
+        running?.cancel()
+        running = Task {
+            isLoading = true
+            failure = nil
+            do {
+                let found = try await api.search(query)
+                guard !Task.isCancelled else { return }
+                videos = found.videos
+                channels = Array(found.channels.prefix(8))
+            } catch {
+                guard !Task.isCancelled else { return }
+                failure = error.localizedDescription
+            }
+            isLoading = false
+        }
     }
 }
 
-/// Channels as round pictures in one row.
+/// Channels in one row.
 struct TVChannelRow: View {
     let channels: [Channel]
 
     var body: some View {
-        ScrollView(.horizontal) { HStack(alignment: .top, spacing: 40) { ForEach(channels) { TVChannelButton(channel: $0) } } }.scrollClipDisabled().focusSection()
+        TVRow { HStack(alignment: .top, spacing: 36) { ForEach(channels) { TVChannelButton(channel: $0) } } }
     }
 }
 
-/// One channel to open.
+/// One channel, framed by the upright ring of the app icon.
 struct TVChannelButton: View {
     let channel: Channel
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        NavigationLink(value: TVRoute.channel(channel)) {
-            VStack(spacing: 16) {
-                Avatar(source: channel.thumbnail, size: 170).hoverEffect(.highlight)
-                Text(channel.title).font(.caption).lineLimit(1)
-            }
-            .frame(width: 220)
+        VStack(spacing: 22) {
+            NavigationLink(value: TVRoute.channel(channel)) { RemoteImage(source: channel.thumbnail).frame(width: 170, height: 210) }
+                .buttonStyle(TVRingStyle(shape: .rect(cornerRadius: 85), scale: 1.08)).focused($isFocused).accessibilityLabel(channel.title)
+            Text(channel.title).font(.caption2.weight(.semibold)).lineLimit(1).opacity(isFocused ? 1 : 0.7).accessibilityHidden(true)
         }
-        .buttonStyle(.borderless).buttonBorderShape(.circle)
+        .frame(width: 200)
+        .modifier(TVStaged(item: TVStageItem(channel), focus: $isFocused))
     }
 }
 
-/// The followed channels and what is live right now.
+/// What is live right now and the followed channels.
 struct TVSubscriptionsView: View {
     @Environment(Session.self) private var session
+    @State private var stage = TVStageModel()
     @State private var channels: [Channel] = []
     @State private var live: [Video] = []
     @State private var failure: String?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 50) {
-                if !live.isEmpty { TVShelf(title: "Live now", videos: live) }
-                if let failure { ContentUnavailableView("Could not load", systemImage: "wifi.exclamationmark", description: Text(failure)) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 40, alignment: .top)], spacing: 50) { ForEach(channels) { TVChannelButton(channel: $0) } }.focusSection()
-            }
+        TVStagePage(stage: stage) {
+            if !live.isEmpty { TVShelf(title: Text("Live now"), videos: live) }
+            if let failure { ContentUnavailableView("Could not load", systemImage: "wifi.exclamationmark", description: Text(failure)) }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 30, alignment: .top)], spacing: 44) { ForEach(channels) { TVChannelButton(channel: $0) } }.padding(.trailing, TVStyle.trailing).focusSection()
         }
-        .scrollClipDisabled()
         .task {
             guard let api = session.api else { return }
             do { channels = try await api.channels(); failure = nil } catch { if !Task.isCancelled { failure = error.localizedDescription } }
             live = (try? await api.videos(.live))?.filter(\.isLive) ?? []
+            stage.propose(live.first.map { TVStageItem($0) } ?? TVStageItem(title: String(localized: "Subscriptions")))
         }
     }
 }
 
-/// Everything the profile saved or already watched.
+/// Everything the profile saved or already watched, one row for each list.
 struct TVLibraryView: View {
     @Environment(Session.self) private var session
+    @Environment(TVPlayer.self) private var player
+    @State private var stage = TVStageModel()
+    @State private var lists: [String: [Video]] = [:]
     @State private var playlists: [Playlist] = []
 
+    private static let listings: [(title: LocalizedStringResource, listing: APIClient.Listing)] = [
+        ("Continue watching", .inProgress), ("Planned", .watchLater), ("History", .history), ("Liked videos", .liked), ("Shorts", .shorts),
+    ]
+
     var body: some View {
-        List {
-            Section {
-                link("Continue watching", "play.circle", .inProgress)
-                link("Planned", "clock", .watchLater)
-                link("History", "clock.arrow.circlepath", .history)
-                link("Liked videos", "hand.thumbsup", .liked)
-                if session.preferences.showsShorts { link("Shorts", "bolt", .shorts) }
-            }
+        TVStagePage(stage: stage) {
             if !playlists.isEmpty {
-                Section("Playlists") {
-                    ForEach(playlists) { playlist in
-                        NavigationLink(value: TVRoute.videos(playlist.name, .playlist(playlist.id))) { LabeledContent(playlist.name, value: "\(playlist.videoCount)") }
+                Text("Playlists").font(.headline)
+                TVRow {
+                    HStack(spacing: 18) {
+                        ForEach(playlists) { playlist in
+                            NavigationLink(value: TVRoute.videos(playlist.name, .playlist(playlist.id))) { HStack(spacing: 14) { Text(playlist.name); Text(verbatim: "\(playlist.videoCount)").opacity(0.6) } }.buttonStyle(TVPillStyle())
+                        }
                     }
                 }
             }
+            ForEach(Self.listings, id: \.title.key) { entry in
+                if let videos = lists[entry.title.key], !videos.isEmpty {
+                    TVShelf(title: Text(entry.title), videos: Array(videos.prefix(12)), all: .videos(String(localized: entry.title), entry.listing))
+                }
+            }
         }
-        .frame(maxWidth: 1100)
-        .task { playlists = (try? await session.api?.playlists()) ?? [] }
+        .task { await load() }
+        .onChange(of: player.isOpen) { _, open in if !open { Task { await load() } } }
     }
 
-    /// One entry that opens a listing.
-    private func link(_ title: LocalizedStringResource, _ symbol: String, _ listing: APIClient.Listing) -> some View {
-        NavigationLink(value: TVRoute.videos(String(localized: title), listing)) { Label { Text(title) } icon: { Image(systemName: symbol) } }
+    /// Loads all rows from the server.
+    private func load() async {
+        guard let api = session.api else { return }
+        if let found = try? await api.playlists() { playlists = found }
+        for entry in Self.listings where entry.listing != .shorts || session.preferences.showsShorts {
+            if let videos = try? await api.videos(entry.listing) { lists[entry.title.key] = videos }
+            stage.propose(lists[entry.title.key]?.first.map { TVStageItem($0) })
+        }
+        stage.propose(TVStageItem(title: String(localized: "Library")))
     }
 }
 
@@ -218,54 +276,50 @@ struct TVChannelView: View {
 
     @Environment(Session.self) private var session
     @State var channel: Channel
+    @State private var stage = TVStageModel()
     @State private var part = Part.videos
     @State private var videos = VideoPager()
     @State private var live = VideoPager()
     @State private var playlists: [ChannelPlaylist] = []
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 44) {
-                HStack(spacing: 36) {
-                    Avatar(source: channel.thumbnail, size: 150)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(channel.title).font(.title2.bold())
-                        if let subscribers = channel.subscribers, !subscribers.isEmpty { Text("\(subscribers) subscribers").foregroundStyle(.secondary) }
-                    }
-                    Spacer()
-                    Button(channel.followed ? "Following" : "Follow", action: follow)
-                }
-                .focusSection()
-                Picker("Content", selection: $part) {
-                    Text("Videos").tag(Part.videos)
-                    Text("Live").tag(Part.live)
-                    if !playlists.isEmpty { Text("Playlists").tag(Part.playlists) }
-                }
-                .pickerStyle(.segmented)
-                switch part {
-                case .videos: grid(videos, .channel(channel.id))
-                case .live: grid(live, .channelLive(channel.id))
-                case .playlists:
-                    TVGrid {
-                        ForEach(playlists) { list in
-                            NavigationLink(value: TVRoute.videos(list.title, .channelPlaylist(list.id))) {
-                                VStack(alignment: .leading, spacing: 14) {
-                                    RemoteImage(source: list.thumbnail ?? "").aspectRatio(16 / 9, contentMode: .fit).clipShape(.rect(cornerRadius: 16))
-                                    Text(list.title).font(.callout).lineLimit(2, reservesSpace: true)
-                                }
-                            }
-                            .buttonStyle(.borderless)
+        TVStagePage(stage: stage) {
+            HStack(spacing: 18) {
+                Avatar(source: channel.thumbnail, size: 60)
+                choice("Videos", .videos)
+                choice("Live", .live)
+                if !playlists.isEmpty { choice("Playlists", .playlists) }
+                Spacer().frame(width: 30)
+                // The first button gets the focus, so this one must not be the first.
+                Button(channel.followed ? "Following" : "Follow") { follow() }.buttonStyle(TVPillStyle())
+            }
+            .focusSection()
+            switch part {
+            case .videos: grid(videos, .channel(channel.id))
+            case .live: grid(live, .channelLive(channel.id))
+            case .playlists:
+                TVGrid {
+                    ForEach(playlists) { list in
+                        VStack(alignment: .leading, spacing: 22) {
+                            NavigationLink(value: TVRoute.videos(list.title, .channelPlaylist(list.id))) { RemoteImage(source: list.thumbnail ?? "").aspectRatio(16 / 9, contentMode: .fit) }
+                                .buttonStyle(TVRingStyle(shape: .rect(cornerRadius: TVStyle.radius))).accessibilityLabel(list.title)
+                            Text(list.title).font(.caption.weight(.semibold)).lineLimit(1).accessibilityHidden(true)
                         }
                     }
                 }
             }
         }
-        .scrollClipDisabled()
         .task {
+            stage.propose(TVStageItem(channel))
             guard let api = session.api else { return }
             if let known = try? await api.channel(channel.id) { channel = known }
             playlists = (try? await api.channelPlaylists(channel.id)) ?? []
         }
+    }
+
+    /// One part to choose.
+    private func choice(_ title: LocalizedStringKey, _ target: Part) -> some View {
+        Button(title) { part = target }.buttonStyle(TVPillStyle(isSelected: part == target)).accessibilityAddTraits(part == target ? .isSelected : [])
     }
 
     /// The videos of one part.

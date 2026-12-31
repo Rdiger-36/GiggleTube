@@ -8,7 +8,7 @@
 - Choice of the sound track, for lack of a test video with several
 - Downloads on a real iPhone while the app is closed, and over mobile data
 - iPad: small windows beside other apps, and the keys on a real keyboard
-- Apple TV: only the start page was seen in the simulator. Moving with the remote, the player, search, settings and pairing are untested, as is everything on a real device
+- Apple TV: everything on a real device, such as swiping on the remote, 2160p and sound over a receiver. In the simulator the menu of a long press, captions, the choice of quality and sound track, and the change to the next video at the end were not tried
 - Database backends other than SQLite
 
 ## Missing

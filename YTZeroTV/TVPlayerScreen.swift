@@ -38,12 +38,15 @@ private struct TVOverlay: View {
 private struct TVUpNext: View {
     let model: TVPlayer
     let session: Session
+    @AppStorage(DeviceSetting.accent) private var accent = Accent.server
 
     var body: some View {
         ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: 40) { ForEach(model.related) { TVCard(video: $0).frame(width: 340) } }.padding(.horizontal, 80)
+            LazyHStack(alignment: .top, spacing: 40) { ForEach(model.related) { TVCard(video: $0).frame(width: 340) } }.padding(.vertical, 24)
         }
         .scrollClipDisabled()
+        // The panel of the system does not pass the color on.
+        .tint(Accent.color(accent, server: session.settings["app_icon_color"]))
     }
 }
 

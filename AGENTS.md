@@ -9,7 +9,7 @@ SwiftUI app, no third party packages. Xcode picks up new files in the folders of
 | `Core/API` | Client, models, address handling, keychain, SponsorBlock |
 | `YTZero/Player` | `PlayerModel` owns the only main `AVPlayer`; views never touch it |
 | `YTZero/Views`, `YTZero/Components` | Screens and their parts |
-| `YTZeroTV` | Apple TV: pages for the remote, `TVPlayer` on top of the player of the system |
+| `YTZeroTV` | Apple TV: pages for the remote, `TVPlayer` on top of the player of the system. `TVStage.swift` holds the look: stage, ring and pills |
 | `ShareExtension`, `SafariExtension`, `Shared` | Ways for links into the app and what they have in common |
 | `dev` | Local server, simulator and icon scripts |
 | `docs` | Development, pictures and their sources |
@@ -27,6 +27,7 @@ SwiftUI app, no third party packages. Xcode picks up new files in the folders of
 - `ScrollDirection` moves both bars. Only the root page of a tab hides its navigation bar, because without one the swipe back stops working.
 - Colors of buttons and progress come from `.tint`, never from `Color.accentColor`, because the user chooses them (`Accent`).
 - The start page loads once and then only on request: a pull, a second tap on its entry, or a changed filter. Coming back to it must not load it again.
+- Apple TV: the open rail covers the first cards, so the system finds no way out of it. `railExits` and `TVStageModel.enter()` hand the focus over. New cards need the modifier `TVStaged`.
 - App icons are drawn by `dev/icons.swift`, those of the Apple TV by `dev/tv-icons.swift`. A new color belongs there and into `AppIcon.colors`.
 - Settings of a profile change through `Session.set` only. It shows them at once, sends one request after the other and takes refused ones back.
 - Settings are ordered by topic. In a `SettingsPage` the settings of the device come first under a `DeviceHeader`, those of the profile follow.

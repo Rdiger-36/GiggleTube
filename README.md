@@ -59,10 +59,12 @@ What you watch, like or put off is stored on your server. Start a video on the i
 
 ## Apple TV
 
-> [!WARNING]
-> The app for the Apple TV builds and shows its start page, but was not tested any further yet.
+<p align="center"><img src="docs/images/apple-tv.jpg" alt="A channel on the Apple TV" width="85%" /></p>
 
-Feed with tags, search, subscriptions, channels, history, playlists and planned videos, made for the remote. A long press on a video opens its menu. The player is the one of the system, with quality, sound track, captions, chapters, suggestions, SponsorBlock and the next video.
+The video in focus fills the upper part of the screen, with its title and the time that is left. Below it are rows for started and planned videos and the last days, and a slim rail on the left leads to search, subscriptions, library and settings. A long press on a video opens its menu. The player is the one of the system, with quality, sound track, captions, chapters, suggestions, SponsorBlock and the next video.
+
+> [!NOTE]
+> The app was tried in the simulator, but not on a real Apple TV yet.
 
 To sign in, scan the picture on the television with your phone. Downloads, comments and most settings stay on the phone, and Shorts play like other videos.
 

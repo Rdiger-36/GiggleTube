@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "noch %@"
+          }
+        }
+      }
+    },
     "%@ on this device": {
       "localizations": {
         "de": {
@@ -3357,6 +3367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Video kann in der App nicht abgespielt werden."
+          }
+        }
+      }
+    },
+    "This week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Woche"
           }
         }
       }

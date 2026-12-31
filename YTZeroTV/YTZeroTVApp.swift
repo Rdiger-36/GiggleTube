@@ -26,19 +26,24 @@ enum TVRoute: Hashable {
 
 /// Shows the pairing screen or the pages, and the player on top of them.
 struct TVRootView: View {
-    enum Page: Hashable { case home, search, subscriptions, library, settings }
-
     @Environment(Session.self) private var session
     @Environment(TVPlayer.self) private var player
     @Environment(Branding.self) private var branding
     @Environment(Later.self) private var later
-    @State private var page = Page.home
-    @State private var paths: [Page: [TVRoute]] = [:]
+    @State private var page = TVPage.home
+    /// Pages that were open once keep their place.
+    @State private var visited: Set<TVPage> = [.home]
+    @State private var paths: [TVPage: [TVRoute]] = [:]
+    @State private var reloads = 0
+    @State private var isRailReady = false
+    @State private var railExits = 0
+    @FocusState private var railFocus: TVPage?
 
     var body: some View {
         Group {
             if session.api == nil { TVConnectView() } else { pages.id(session.generation) }
         }
+        .background(Color.black.ignoresSafeArea())
         .task(id: session.generation) {
             branding.reset()
             await session.refresh()
@@ -59,24 +64,58 @@ struct TVRootView: View {
     }
 
     private var pages: some View {
-        TabView(selection: $page) {
-            Tab("Home", systemImage: "house.fill", value: Page.home) { stack(.home) { TVHomeView() } }
-            Tab("Search", systemImage: "magnifyingglass", value: Page.search) { stack(.search) { TVSearchView() } }
-            Tab("Subscriptions", systemImage: "rectangle.stack.fill", value: Page.subscriptions) { stack(.subscriptions) { TVSubscriptionsView() } }
-            Tab("Library", systemImage: "books.vertical.fill", value: Page.library) { stack(.library) { TVLibraryView() } }
-            Tab("Settings", systemImage: "gearshape.fill", value: Page.settings) { stack(.settings) { TVSettingsView() } }
+        HStack(spacing: 0) {
+            // The first focus belongs to the videos, so the rail joins in a moment later.
+            TVRail(page: page, focus: $railFocus, select: { select($0) }, leave: { railExits += 1 }).disabled(!isRailReady).zIndex(1)
+            ZStack {
+                ForEach(TVPage.allCases, id: \.self) { entry in
+                    if visited.contains(entry) {
+                        // A disabled page cannot take the focus.
+                        stack(entry).environment(\.railExits, entry == page ? railExits : 0).opacity(entry == page ? 1 : 0).disabled(entry != page).accessibilityHidden(entry != page)
+                    }
+                }
+            }
+        }
+        .ignoresSafeArea(edges: .horizontal)
+        .task {
+            try? await Task.sleep(for: .seconds(1.5))
+            isRailReady = true
         }
     }
 
+    /// Opens a page. Choosing the open one again goes back to its start, and there it loads the feed again.
+    private func select(_ target: TVPage) {
+        if target != page {
+            visited.insert(target)
+            page = target
+        } else if paths[target]?.isEmpty == false { paths[target] = [] } else if target == .home { reloads += 1 }
+        railExits += 1
+    }
+
     /// Wraps a page in its own navigation stack.
-    private func stack(_ page: Page, @ViewBuilder content: () -> some View) -> some View {
-        NavigationStack(path: Binding(get: { paths[page] ?? [] }, set: { paths[page] = $0 })) {
-            content().navigationDestination(for: TVRoute.self) { route in
-                switch route {
-                case .channel(let channel): TVChannelView(channel: channel)
-                case .videos(let title, let listing): TVListView(title: title, listing: listing)
+    private func stack(_ entry: TVPage) -> some View {
+        NavigationStack(path: Binding(get: { paths[entry] ?? [] }, set: { paths[entry] = $0 })) {
+            start(entry)
+                // The back button leads to the rail first, and from there out of the app.
+                .onExitCommand { railFocus = entry }
+                .navigationDestination(for: TVRoute.self) { route in
+                    switch route {
+                    case .channel(let channel): TVChannelView(channel: channel)
+                    case .videos(let title, let listing): TVListView(title: title, listing: listing)
+                    }
                 }
-            }
+        }
+    }
+
+    /// The first view of a page.
+    @ViewBuilder
+    private func start(_ entry: TVPage) -> some View {
+        switch entry {
+        case .home: TVHomeView(reloads: reloads)
+        case .search: TVSearchView()
+        case .subscriptions: TVSubscriptionsView()
+        case .library: TVLibraryView()
+        case .settings: TVSettingsView()
         }
     }
 

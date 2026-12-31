@@ -11,11 +11,15 @@ struct TVConnectView: View {
 
     var body: some View {
         VStack(spacing: 40) {
-            Text(verbatim: "YT Zero").font(.largeTitle.bold())
+            HStack(spacing: 36) {
+                Image(systemName: "play.fill").font(.system(size: 44)).padding(.leading, 6).frame(width: 104, height: 126)
+                    .overlay { RoundedRectangle(cornerRadius: 52).strokeBorder(.tint, lineWidth: 16) }.accessibilityHidden(true)
+                Text(verbatim: "YT Zero").font(.system(size: 84, weight: .heavy))
+            }
             if let pairing { waiting(pairing) } else { form }
             if let failure { Text(failure).foregroundStyle(.red).multilineTextAlignment(.center) }
         }
-        .frame(maxWidth: 1000)
+        .frame(maxWidth: 1100).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var form: some View {
@@ -24,7 +28,7 @@ struct TVConnectView: View {
             TextField("Server address", text: $address, prompt: Text(verbatim: "yt.example.com"))
                 .textContentType(.URL).keyboardType(.URL).autocorrectionDisabled().onSubmit(connect)
                 .accessibilityIdentifier("serverAddress")
-            Button(action: connect) { if working == nil { Text("Connect") } else { ProgressView() } }.disabled(address.isEmpty || working != nil)
+            Button(action: connect) { if working == nil { Text("Connect") } else { ProgressView() } }.buttonStyle(TVPillStyle(isSelected: true)).disabled(address.isEmpty || working != nil)
         }
     }
 
@@ -38,7 +42,7 @@ struct TVConnectView: View {
             VStack(alignment: .leading, spacing: 30) {
                 Text("Scan the picture with your phone and confirm this code.").font(.headline)
                 Text(pairing.userCode).font(.system(size: 80, weight: .bold, design: .monospaced)).accessibilityIdentifier("pairingCode")
-                Button("Cancel", role: .cancel) { cancel() }
+                Button("Cancel", role: .cancel) { cancel() }.buttonStyle(TVPillStyle())
             }
         }
     }

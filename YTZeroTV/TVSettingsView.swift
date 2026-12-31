@@ -35,9 +35,9 @@ struct TVSettingsView: View {
                     Text("As in the profile").tag("profile")
                     ForEach(QualityPreference.resolutions, id: \.self) { Text(verbatim: "\($0)p").tag(String($0)) }
                 }
-                Toggle("Autoplay", isOn: $autoplay)
-                Toggle("Captions", isOn: Binding(get: { session.preferences.captionsOn }, set: { session.set(["player_cc": $0 ? "1" : "0"]) }))
-                Toggle("SponsorBlock", isOn: Binding(get: { session.preferences.isOn("sponsorblock_enabled") }, set: { session.set(["sponsorblock_enabled": $0 ? "1" : "0"]) }))
+                Toggle(isOn: $autoplay) { Text("Autoplay").foregroundStyle(Color.primary) }
+                Toggle(isOn: Binding(get: { session.preferences.captionsOn }, set: { session.set(["player_cc": $0 ? "1" : "0"]) })) { Text("Captions").foregroundStyle(Color.primary) }
+                Toggle(isOn: Binding(get: { session.preferences.isOn("sponsorblock_enabled") }, set: { session.set(["sponsorblock_enabled": $0 ? "1" : "0"]) })) { Text("SponsorBlock").foregroundStyle(Color.primary) }
             }
             Section("Display") {
                 Picker("Accent color", selection: $accent) {

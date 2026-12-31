@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One video as a card that rises when the remote reaches it.
+/// One video. The stage above tells the rest, so the card itself stays plain.
 struct TVCard: View {
     @Environment(Session.self) private var session
     @Environment(TVPlayer.self) private var player
@@ -11,19 +11,18 @@ struct TVCard: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Button { player.open(video, session: session) } label: { Thumbnail(video: video, radius: 16) }
-                .buttonStyle(.card).focused($isFocused)
+        VStack(alignment: .leading, spacing: 22) {
+            Button { player.open(video, session: session) } label: { Thumbnail(video: video, radius: 0) }
+                .buttonStyle(TVRingStyle(shape: .rect(cornerRadius: TVStyle.radius))).focused($isFocused)
                 .contextMenu { TVVideoMenu(video: video, showsChannel: showsChannel, onHide: onHide) }
                 .accessibilityLabel(video.title)
-            VStack(alignment: .leading, spacing: 4) {
-                VideoTitle(video: video).font(.callout.weight(.medium)).lineLimit(2, reservesSpace: true).foregroundStyle(isFocused ? .primary : .secondary)
-                Text(Format.subtitle(video, channel: showsChannel)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                VideoTitle(video: video).font(.caption.weight(.semibold)).lineLimit(1)
+                if showsChannel { Text(video.channelTitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
             }
-            // The card grows over its frame, so the text makes room.
-            .offset(y: isFocused ? 10 : 0).animation(.easeOut(duration: 0.15), value: isFocused)
-            .accessibilityHidden(true)
+            .opacity(isFocused ? 1 : 0.7).accessibilityHidden(true)
         }
+        .modifier(TVStaged(item: TVStageItem(video), focus: $isFocused))
     }
 }
 
@@ -60,23 +59,33 @@ struct TVGrid<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 48, alignment: .top), count: 4), spacing: 56) { content }
-            .focusSection()
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 40, alignment: .top), count: 4), spacing: 44) { content }.padding(.trailing, TVStyle.trailing).focusSection()
     }
 }
 
 /// A row of videos that scrolls sideways.
 struct TVShelf: View {
-    let title: LocalizedStringKey
+    let title: Text
     let videos: [Video]
+    /// Leads to the complete list.
+    var all: TVRoute?
+    var onHide: ((Video) -> Void)?
+    var onAppear: ((Video) async -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text(title).font(.headline)
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 48) { ForEach(videos) { TVCard(video: $0).frame(width: 400) } }
+        VStack(alignment: .leading, spacing: 26) {
+            title.font(.headline)
+            TVRow {
+                LazyHStack(alignment: .top, spacing: 40) {
+                    ForEach(videos) { video in
+                        TVCard(video: video, onHide: onHide.map { hide in { hide(video) } }).frame(width: 370).task { await onAppear?(video) }
+                    }
+                    if let all {
+                        NavigationLink(value: all) { Label("Show all", systemImage: "arrow.right").font(.callout.weight(.semibold)).frame(width: 260, height: 208).background(.white.opacity(0.1)) }
+                            .buttonStyle(TVRingStyle(shape: .rect(cornerRadius: TVStyle.radius)))
+                    }
+                }
             }
-            .scrollClipDisabled().focusSection()
         }
     }
 }
@@ -88,22 +97,23 @@ struct TVListView: View {
     let title: String
     let listing: APIClient.Listing
     @State private var pager = VideoPager()
+    @State private var stage = TVStageModel()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 40) {
-                Text(title).font(.title2.bold())
-                TVPagerGrid(pager: pager)
-                ListStatus(pager: pager) { Task { await load() } }
-            }
+        TVStagePage(stage: stage) {
+            Text(title).font(.headline)
+            TVPagerGrid(pager: pager)
+            ListStatus(pager: pager) { Task { await load() } }
         }
-        .scrollClipDisabled()
-        .task { if pager.videos.isEmpty { await load() } }
+        .task { if !pager.hasAsked { await load() } }
         .onChange(of: player.isOpen) { _, open in if !open, listing == .inProgress || listing == .history { Task { await load() } } }
     }
 
     /// Loads the first page.
-    private func load() async { await pager.load(listing, api: session.api) }
+    private func load() async {
+        await pager.load(listing, api: session.api)
+        stage.propose(pager.videos.first.map { TVStageItem($0) } ?? TVStageItem(title: title))
+    }
 }
 
 /// The videos of a pager, which loads more towards the end.
