@@ -306,3 +306,62 @@ struct LeavingTests {
         #expect(LeavingAction.current(defaults) == .sound)
     }
 }
+
+struct StoredVideoTests {
+    /// A stored video must read like a fresh one, because the feed and the downloads depend on it.
+    @Test func survivesStorage() throws {
+        let original = try video(#"{"video_id":"abc","title":"T","published_at":"2026-12-31 18:00:31","duration":"1:04","is_short":1,"watched":1,"status":"queued","bucket":"tonight","views":12,"watch_position":30.5,"watch_duration":64}"#)
+        let copy = try JSONDecoder().decode(Video.self, from: JSONEncoder().encode(original))
+        #expect(copy == original)
+    }
+
+    /// What was stored comes back, and clearing the folder forgets it.
+    @Test func keepsFiles() {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        LocalStore.save(["a": "1"], "settings", in: folder)
+        #expect(LocalStore.load([String: String].self, "settings", in: folder) == ["a": "1"])
+        #expect(LocalStore.load([Int].self, "settings", in: folder) == nil)
+        try? FileManager.default.removeItem(at: folder)
+    }
+}
+
+struct DownloadTests {
+    /// Reads one answer of the server.
+    private func state(_ json: String) throws -> ServerDownload { try JSONDecoder().decode(ServerDownload.self, from: Data(json.utf8)) }
+
+    /// Only a state that is neither waiting, loading nor finished is a failure.
+    @Test func readsServerState() throws {
+        #expect(try state(#"{"download":null,"progress":null}"#).failure == nil)
+        #expect(try state(#"{"download":{"status":"downloading"},"progress":{"percent":6.7}}"#).failure == nil)
+        #expect(try state(#"{"download":{"status":"done"}}"#).isDone)
+        #expect(try state(#"{"download":{"status":"error","error":"blocked"}}"#).failure == "blocked")
+    }
+
+    /// An entry without its file is dropped, an unfinished one stays.
+    @Test @MainActor func dropsLostFiles() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        var done = Download(video: try video(#"{"video_id":"lost"}"#))
+        done.stage = .done
+        LocalStore.save([done, Download(video: try video(#"{"video_id":"open"}"#))], "index", in: folder)
+        let downloads = Downloads(folder: folder)
+        #expect(downloads.items.map(\.id) == ["open"])
+        #expect(downloads.playable("open") == nil)
+        try? FileManager.default.removeItem(at: folder)
+    }
+}
+
+struct ChannelTests {
+    /// Empty parts are left out. Posts stay, because they may only be switched off.
+    @Test func listsParts() {
+        #expect(ChannelTab.visible(shorts: false, live: false, playlists: false, about: false) == [.overview, .videos, .posts])
+        #expect(ChannelTab.visible(shorts: true, live: true, playlists: true, about: true) == ChannelTab.allCases)
+    }
+
+    /// Posts carry pictures, polls or videos.
+    @Test func readsPosts() throws {
+        let json = #"{"id":"p","text":"Hi https://youtu.be/aqz-KE-bpKQ","publishedText":"now","likeCount":"5","images":[],"attachment":{"type":"poll","id":null,"title":"","thumbnail":null,"choices":[{"text":"Yes","votes":null}]},"url":"https://www.youtube.com/post/p","localVideo":null}"#
+        let post = try JSONDecoder().decode(ChannelPost.self, from: Data(json.utf8))
+        #expect(post.attachment?.choices?.first?.text == "Yes")
+        #expect(PostCard.linked(post.text).runs.compactMap(\.link).first?.absoluteString == "ytzero://watch?v=aqz-KE-bpKQ")
+    }
+}

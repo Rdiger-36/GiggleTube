@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var player
+    @Environment(Downloads.self) private var downloads
     @Environment(\.dismiss) private var dismiss
     @State private var profiles: [Profile] = []
     @State private var locked: Profile?
@@ -43,7 +44,9 @@ struct SettingsView: View {
                     page("Video page and comments", "text.bubble") { VideoPageSettings() }
                 }
                 Section {
+                    page("Search", "magnifyingglass") { SearchSettings() }
                     page("Filters", "line.3.horizontal.decrease.circle") { FilterSettings() }
+                    page("Downloads", "arrow.down.circle") { DownloadSettings() }
                     page("Reminders", "bell") { ReminderSettings() }
                     page("YouTube links", "link") { LinkSettings() }
                     page("Plugins", "puzzlepiece.extension") { PluginList() }
@@ -69,8 +72,11 @@ struct SettingsView: View {
             .confirmationDialog("Disconnect from this server?", isPresented: $confirmsLogout, titleVisibility: .visible) {
                 Button("Disconnect", role: .destructive) {
                     player.close()
+                    downloads.removeAll()
                     session.disconnect()
                 }
+            } message: {
+                if !downloads.items.isEmpty { Text("Your downloads on this device are deleted as well.") }
             }
             .alert("Enter PIN", isPresented: Binding(get: { locked != nil }, set: { if !$0 { locked = nil } })) {
                 SecureField("PIN", text: $pin).keyboardType(.numberPad)

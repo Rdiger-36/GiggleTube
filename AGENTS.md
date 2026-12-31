@@ -19,6 +19,9 @@ SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and 
 - `Preferences` reads settings, views never compare raw values themselves. Settings of the device live in `DeviceSetting` and `QualityPreference`.
 - `Arrangement` sorts and filters on the device, because the server only knows newest first.
 - `Later` holds free times beside the word the server stores. The free time only counts while both words match.
+- Never ask YouTube ahead for videos that may not be watched. `PlayerModel.warmNext` only prepares the one that follows by itself.
+- `Downloads` lets the server load first and then copies the file in a background session. Switching downloads on also switches off `download_scheduled`, otherwise the server loads every planned video.
+- `LocalStore` holds what the last start showed. It belongs to the profile and is cleared with it.
 - `Shared` belongs to the app and to `ShareExtension`. The bundle ids of both extensions derive from the one of the app.
 - Delegate calls for notifications must stay on the main actor, UIKit crashes otherwise.
 - `SidewaysPan` may only run together with scroll views. Next to other gestures a swipe would also press the card under it.

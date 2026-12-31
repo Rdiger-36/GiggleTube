@@ -207,6 +207,7 @@ nonisolated struct APIClient: Sendable {
         case feed(tags: [Int], byArrival: Bool)
         case shorts
         case channel(String)
+        case channelShorts(String), channelLive(String), channelPlaylist(String)
         case library(String)
         case liked, watchLater, history, live, inProgress
         case playlist(Int)
@@ -226,19 +227,23 @@ nonisolated struct APIClient: Sendable {
             query.merge(["shorts": "1", "only_shorts": "1"]) { $1 }
         case .channel(let id):
             query.merge(["channel": id, "status": "all", "shorts": "0"]) { $1 }
+        case .channelShorts(let id):
+            query.merge(["channel": id, "status": "all", "shorts": "1", "only_shorts": "1"]) { $1 }
         case .library(let text):
             query.merge(["q": text, "status": "all"]) { $1 }
         case .liked:
             query.merge(["liked": "1", "status": "all", "all_sources": "1", "shorts": "1"]) { $1 }
         case .history:
             path = "/history"
-        case .watchLater, .live, .inProgress, .playlist:
+        case .watchLater, .live, .inProgress, .playlist, .channelLive, .channelPlaylist:
             if page > 0 { return [] }
             query = [:]
             path = switch listing {
             case .watchLater: "/watchlist"
             case .live: "/live"
             case .playlist(let id): "/playlists/\(id)"
+            case .channelLive(let id): "/channels/\(segment(id))/live"
+            case .channelPlaylist(let id): "/channel-playlists/\(segment(id))/videos"
             default: "/in-progress"
             }
         }
@@ -269,6 +274,34 @@ nonisolated struct APIClient: Sendable {
             let result: OneChannel = try await send("/channels/\(segment(id))")
             return result.channel
         }
+    }
+
+    /// Lets the server look up the newest videos of a channel. It skips channels it has read recently.
+    /// Returns once the videos are there, or after half a minute.
+    func fetchNewest(ofChannel id: String) async throws {
+        struct Job: Decodable { var id: String; var status: String }
+        struct Answer: Decodable { var job: Job? }
+        let started: Answer = try await send("/channels/\(segment(id))/sync", method: "POST", body: ["mode": "recent", "automatic": true])
+        guard let job = started.job else { return }
+        for _ in 0..<30 {
+            try await Task.sleep(for: .seconds(1))
+            let now: Answer = try await send("/channels/sync")
+            guard let current = now.job, current.id == job.id, ["pending", "queued", "running"].contains(current.status) else { return }
+        }
+    }
+
+    /// Lists the playlists a channel has on YouTube.
+    func channelPlaylists(_ id: String) async throws -> [ChannelPlaylist] {
+        struct Answer: Decodable { var playlists: [ChannelPlaylist] }
+        let answer: Answer = try await send("/channels/\(segment(id))/playlists")
+        return answer.playlists
+    }
+
+    /// Lists the posts of a channel. The server refuses while the profile has them switched off.
+    func posts(_ id: String, refresh: Bool = false) async throws -> [ChannelPost] {
+        struct Answer: Decodable { var posts: [ChannelPost] }
+        let answer: Answer = try await send("/channels/\(segment(id))/posts", query: refresh ? ["refresh": "1"] : [:])
+        return answer.posts
     }
 
     /// Follows or unfollows a channel.
@@ -406,6 +439,52 @@ nonisolated struct APIClient: Sendable {
         if included { try await perform("/playlists/\(playlist)/videos", method: "POST", body: ["video_id": video]) }
         else { try await perform("/playlists/\(playlist)/videos/\(segment(video))", method: "DELETE") }
     }
+
+    // MARK: Downloads
+
+    private struct DownloadConfig: Decodable {
+        struct Settings: Decodable { var quality: String?; var compatible_format: Int? }
+        var enabled: Bool
+        var settings: Settings?
+    }
+
+    /// Tells whether the profile may keep videos on the server.
+    func downloadsEnabled() async throws -> Bool {
+        let config: DownloadConfig = try await send("/downloads/config")
+        return config.enabled
+    }
+
+    /// Allows downloads. The server would then load every planned video by itself, which nobody asked for here.
+    /// The compatible form plays on the phone as it is, any other one has to be converted for minutes.
+    func enableDownloads() async throws {
+        try await perform("/downloads/config", method: "PUT", body: ["enabled": true, "settings": ["download_scheduled": 0, "compatible_format": 1]])
+    }
+
+    /// What the server loads: the highest quality, and whether it asks for a form that needs no conversion.
+    struct DownloadForm: Equatable, Sendable { var quality: String; var isCompatible: Bool }
+
+    /// Reads what the server loads.
+    func downloadForm() async throws -> DownloadForm {
+        let config: DownloadConfig = try await send("/downloads/config")
+        return DownloadForm(quality: config.settings?.quality ?? "1080", isCompatible: config.settings?.compatible_format == 1)
+    }
+
+    /// Changes what the server loads.
+    func setDownloadForm(_ form: DownloadForm) async throws {
+        try await perform("/downloads/config", method: "PUT", body: ["settings": ["quality": form.quality, "compatible_format": form.isCompatible ? 1 : 0] as [String: any Sendable]])
+    }
+
+    /// Asks the server to keep a video before all others.
+    func requestDownload(_ id: String) async throws { try await perform("/videos/\(segment(id))/download", method: "POST", body: ["priority": true]) }
+
+    /// Reads how far the server is with a video.
+    func downloadState(_ id: String) async throws -> ServerDownload { try await send("/videos/\(segment(id))/download") }
+
+    /// Deletes the copy on the server.
+    func deleteDownload(_ id: String) async throws { try await perform("/videos/\(segment(id))/download", method: "DELETE") }
+
+    /// Builds the request for the file of a kept video, in a form the phone can play.
+    func fileRequest(_ id: String) throws -> URLRequest { try request("/videos/\(segment(id))/stream", method: "GET", query: ["compat": "1"], body: nil) }
 
     // MARK: Playback
 

@@ -5,7 +5,8 @@ enum Route: Hashable {
     case channel(Channel)
     case videos(String, APIClient.Listing)
     case playlist(Playlist)
-    case scheduled
+    case channelPlaylist(ChannelPlaylist)
+    case scheduled, downloads
 }
 
 /// Shows the pairing screen or the tabs, with the player on top of both.
@@ -14,6 +15,10 @@ struct RootView: View {
     @Environment(PlayerModel.self) private var player
     @Environment(Branding.self) private var branding
     @Environment(Later.self) private var later
+    @Environment(Downloads.self) private var downloads
+    @Environment(\.scenePhase) private var phase
+    /// Counts the taps on the search entry while it is open.
+    @State private var searchResets = 0
     @AppStorage(DeviceSetting.swipesTabs) private var swipesTabs = true
     @AppStorage(AppTab.storageKey) private var storedBar = AppTab.standard
     @State private var tab = AppTab.home
@@ -37,11 +42,15 @@ struct RootView: View {
                 }
             }
         }
+        .modifier(DownloadQuestions())
+        .onChange(of: phase) { if phase == .active { Task { await downloads.use(session.api) } } }
         .task(id: session.generation) {
             branding.reset()
+            player.downloads = downloads
             player.configure(api: session.api, preferences: Preferences())
             await session.refresh()
             later.use(session)
+            Task { await downloads.use(session.api) }
             if let api = session.api { Task { await later.refreshReminders(api) } }
             player.configure(api: session.api, preferences: session.preferences)
             #if DEBUG
@@ -72,7 +81,7 @@ struct RootView: View {
     private var bar: [AppTab] { AppTab.bar(storedBar, showsShorts: session.preferences.showsShorts) }
 
     private var tabs: some View {
-        TabView(selection: $tab) {
+        TabView(selection: Binding(get: { tab }, set: select)) {
             ForEach(bar.dropLast(), id: \.self) { entry in
                 Tab(value: entry) { page(entry) } label: { Label { Text(entry.title) } icon: { Image(systemName: entry.symbol) } }
             }
@@ -80,6 +89,15 @@ struct RootView: View {
         }
         // Shorts stand exactly above the bar, so it keeps its size there.
         .tabBarMinimizeBehavior(tab == .shorts ? .never : .onScrollDown)
+    }
+
+    /// Changes the tab. Another tap on the open search starts it over.
+    private func select(_ entry: AppTab) {
+        if entry == .search, tab == .search {
+            paths[.search] = []
+            searchResets += 1
+        }
+        tab = entry
     }
 
     /// The content of one tab.
@@ -93,7 +111,8 @@ struct RootView: View {
         case .history: stack(entry) { VideoListView(title: String(localized: entry.title), listing: .history) }
         case .liked: stack(entry) { VideoListView(title: String(localized: entry.title), listing: .liked) }
         case .library: stack(entry) { LibraryView() }
-        case .search: stack(entry) { SearchView() }
+        case .downloads: stack(entry) { DownloadsView() }
+        case .search: stack(entry) { SearchView(resets: searchResets) }
         }
     }
 
@@ -105,6 +124,8 @@ struct RootView: View {
                 case .channel(let channel): ChannelView(channel: channel)
                 case .videos(let title, let listing): VideoListView(title: title, listing: listing)
                 case .scheduled: ScheduledView()
+                case .downloads: DownloadsView()
+                case .channelPlaylist(let playlist): VideoListView(title: playlist.title, listing: .channelPlaylist(playlist.id))
                 case .playlist(let playlist): VideoListView(title: playlist.name, listing: .playlist(playlist.id), playlist: playlist)
                 }
             }

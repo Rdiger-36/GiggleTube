@@ -135,6 +135,7 @@ struct VideoMenu: View {
         Menu {
             Menu("Show later", systemImage: "clock") { LaterItems(video: video, pick: { picksTime = true }, done: scheduled) }
             Button("Save to playlist", systemImage: "text.badge.plus") { showsPlaylists = true }
+            DownloadButton(video: video)
             ShareLink(item: URL(string: "https://youtu.be/\(video.id)")!)
             if !video.external {
                 Button(video.watched ? "Mark as unwatched" : "Mark as watched", systemImage: video.watched ? "eye.slash" : "eye") {

@@ -128,7 +128,9 @@ struct PlaybackSettings: View {
 
     private var quality: some View {
         Section {
-            if let options = player.options {
+            if player.isLocal {
+                LabeledContent("Quality") { Text("Downloaded") }
+            } else if let options = player.options {
                 Picker("Quality", selection: Binding(get: { player.quality ?? "" }, set: { player.select(quality: $0.isEmpty ? nil : $0, audioTrack: player.audioTrack) })) {
                     Text("Automatic").tag("")
                     ForEach(options.playable()) { Text($0.name).tag($0.id) }

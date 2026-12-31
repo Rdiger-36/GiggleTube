@@ -203,6 +203,24 @@ struct QualitySettings: View {
     }
 }
 
+/// How the search treats channels the profile does not follow.
+struct SearchSettings: View {
+    @AppStorage(DeviceSetting.findsForeignChannels) private var finds = true
+    @AppStorage(DeviceSetting.readsForeignChannels) private var reads = true
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Show in search results", isOn: $finds)
+            } header: { DeviceHeader(title: "Channels you do not follow") } footer: { Text("When off, the search only lists channels you follow. Videos of other channels still appear.") }
+            Section {
+                Toggle("Load videos when opened", isOn: $reads)
+            } footer: { Text("Your server knows no videos of such a channel at first and has to ask YouTube once.") }
+        }
+        .navigationTitle("Search").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 /// What stands below a video.
 struct VideoPageSettings: View {
     var body: some View {

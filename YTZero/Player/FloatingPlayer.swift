@@ -56,6 +56,7 @@ struct FloatingPlayer: View {
         ZStack {
             Color.black
             PlayerSurface(surface: player.surface, active: !player.isExpanded)
+            PlayerStill()
             LinearGradient(colors: [.black.opacity(0.45), .clear, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom).allowsHitTesting(false)
             if player.isBuffering { ProgressView().tint(.white) }
         }

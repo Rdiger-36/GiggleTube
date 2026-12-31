@@ -5,9 +5,14 @@ final class ImageLoader {
     static let shared = ImageLoader()
     private let cache = NSCache<NSString, UIImage>()
     private var running: [String: Task<UIImage?, Never>] = [:]
+    /// Pictures that are kept on this device together with their video.
+    private var kept: [String: URL] = [:]
 
     /// Limits the memory the pictures may take.
     private init() { cache.totalCostLimit = 120 << 20 }
+
+    /// Notes where a picture lies on this device.
+    func keep(_ source: String, at file: URL) { kept[source] = file }
 
     /// Returns a picture that is already decoded.
     func cached(_ source: String) -> UIImage? { cache.object(forKey: source as NSString) }
@@ -16,7 +21,9 @@ final class ImageLoader {
     func image(_ source: String, api: APIClient, strict: Bool = false) async -> UIImage? {
         if let hit = cached(source) { return hit }
         if let task = running[source] { return await task.value }
+        let file = kept[source]
         let task = Task { () -> UIImage? in
+            if let file, let data = try? Data(contentsOf: file), let image = await UIImage(data: data)?.byPreparingForDisplay() { return image }
             for candidate in Self.candidates(source) {
                 guard let request = api.imageRequest(candidate, strict: strict || candidate != source),
                       let (data, response) = try? await APIClient.session.data(for: request),

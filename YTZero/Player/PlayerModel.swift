@@ -23,6 +23,10 @@ final class PlayerModel: NSObject {
     private(set) var ended = false
     private(set) var aspect: Double = 16 / 9
     private(set) var isPictureInPicture = false
+    /// Whether the video has shown its first frame. Until then its still stands in for it.
+    private(set) var hasPicture = false
+    /// Whether the video comes from this device.
+    private(set) var isLocal = false
     /// A short message above the controls, for example after a skipped segment.
     private(set) var notice: String?
     /// Seconds until the next video starts by itself, nil when nothing is waiting.
@@ -84,6 +88,12 @@ final class PlayerModel: NSObject {
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private var pip: AVPictureInPictureController?
     @ObservationIgnored private var api: APIClient?
+    /// The videos kept on this device.
+    @ObservationIgnored weak var downloads: Downloads?
+    /// True from the wish to play until the stream was handed over. The late pause of the old video must not end the waiting.
+    @ObservationIgnored private var isStarting = false
+    /// The next video the server was asked to prepare.
+    @ObservationIgnored private var warmed: String?
     @ObservationIgnored private var passed: Set<SkipSegment> = []
     @ObservationIgnored private var cues: [Cue] = []
     @ObservationIgnored private var captionTask: Task<Void, Never>?
@@ -114,9 +124,12 @@ final class PlayerModel: NSObject {
         player.publisher(for: \.timeControlStatus).receive(on: DispatchQueue.main).sink { [weak self] status in
             guard let self else { return }
             isPlaying = status != .paused
-            isBuffering = status == .waitingToPlayAtSpecifiedRate
+            isBuffering = isStarting || status == .waitingToPlayAtSpecifiedRate
             if status == .paused { saveProgress() }
             updateNowPlaying()
+        }.store(in: &observers)
+        surface.playerLayer.publisher(for: \.isReadyForDisplay).receive(on: DispatchQueue.main).sink { [weak self] isReady in
+            if isReady, self?.player.currentItem != nil { withAnimation(.easeOut(duration: 0.15)) { self?.hasPicture = true } }
         }.store(in: &observers)
         player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 4), queue: .main) { [weak self] time in
             MainActor.assumeIsolated { self?.tick(time.seconds) }
@@ -181,6 +194,7 @@ final class PlayerModel: NSObject {
         guard let api else { return }
         finishCurrent()
         video = target
+        hasPicture = false
         related = []
         chapters = []
         segments = []
@@ -212,6 +226,7 @@ final class PlayerModel: NSObject {
                 video = details.video
                 related = details.related.filter { $0.id != target.id }
             }
+            if let kept = downloads?[target.id]?.chapters, !kept.isEmpty { self.chapters = kept }
             async let chapters = api.chapters(target.id)
             async let segments = categories.isEmpty || target.isLive ? [] : SponsorBlock.segments(for: target.id, categories: categories)
             if let chapters = try? await chapters, !Task.isCancelled { self.chapters = chapters }
@@ -223,11 +238,15 @@ final class PlayerModel: NSObject {
     /// Fetches a ticket and hands the stream to the player.
     private func load(_ target: Video, at position: Double, plays: Bool = true, picksQuality: Bool = false) {
         guard let api else { return }
+        isStarting = true
         isBuffering = true
         activateAudio()
         loading?.cancel()
+        let file = downloads?.playable(target.id)
+        isLocal = file != nil
         loading = Task {
             do {
+                if let file { return await begin(AVPlayerItem(url: file), of: target, at: position, plays: plays) }
                 // The server only issues tickets for videos in its library.
                 if target.external { _ = try await api.details(target.id) }
                 let ticket: PlaybackTicket
@@ -247,20 +266,32 @@ final class PlayerModel: NSObject {
                     self.options = options
                     if let best = options?.best(upTo: wanted), best.id != options?.defaultQuality { quality = best.id }
                 }
-                let item = AVPlayerItem(url: try api.streamURL(ticket, choice: choice))
-                item.audioTimePitchAlgorithm = .timeDomain
-                observe(item)
-                player.replaceCurrentItem(with: item)
-                if position > 0 { await player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
-                guard !Task.isCancelled else { return }
-                player.defaultRate = target.isLive ? 1 : speed
-                if plays { player.play() } else { isBuffering = false }
                 keepTicketAlive(target.id, ticket.ticket)
+                await begin(AVPlayerItem(url: try api.streamURL(ticket, choice: choice)), of: target, at: position, plays: plays)
             } catch {
                 guard !Task.isCancelled else { return }
                 show(error)
             }
         }
+    }
+
+    /// Hands a stream or a file to the player and starts it.
+    private func begin(_ item: AVPlayerItem, of target: Video, at position: Double, plays: Bool) async {
+        item.audioTimePitchAlgorithm = .timeDomain
+        observe(item)
+        player.replaceCurrentItem(with: item)
+        if position > 0 { await player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) }
+        guard !Task.isCancelled else { return }
+        player.defaultRate = target.isLive ? 1 : speed
+        isStarting = false
+        if plays { player.play() } else { isBuffering = false }
+    }
+
+    /// Lets the server look up the next video shortly before it starts. It is asked for anyway, so YouTube sees no extra request.
+    private func warmNext() {
+        guard autoplay, !loops, !sleepsAtEnd, duration > 60, duration - time < 25, let api, let next, warmed != next.id, downloads?.playable(next.id) == nil else { return }
+        warmed = next.id
+        Task { _ = try? await api.streamOptions(next.id) }
     }
 
     /// Watches one item for its size, its end and its failure.
@@ -300,7 +331,7 @@ final class PlayerModel: NSObject {
 
     /// Loads the list for the quality menu.
     func loadOptions() async {
-        guard options == nil, let api, let video, !video.isLive, let loaded = try? await api.streamOptions(video.id), self.video?.id == video.id else { return }
+        guard options == nil, !isLocal, let api, let video, !video.isLive, let loaded = try? await api.streamOptions(video.id), self.video?.id == video.id else { return }
         options = loaded
     }
 
@@ -315,6 +346,7 @@ final class PlayerModel: NSObject {
 
     /// Shows an error in place of the video.
     private func show(_ error: any Error) {
+        isStarting = false
         isBuffering = false
         failure = error.localizedDescription
         player.replaceCurrentItem(with: nil)
@@ -506,6 +538,7 @@ final class PlayerModel: NSObject {
     private func loadCaptions() {
         guard let api, let video, !video.isLive, cues.isEmpty else { return }
         captionTask?.cancel()
+        if captionLanguage == nil, let kept = downloads?[video.id]?.cues, !kept.isEmpty { return cues = kept }
         isLoadingCaptions = true
         captionTask = Task {
             do {
@@ -597,6 +630,7 @@ final class PlayerModel: NSObject {
             announce(String(localized: "Skipped: \(segment.name)"))
         }
         if abs(seconds - lastSaved) >= 10 { saveProgress() }
+        warmNext()
     }
 
     /// Sends the position to the server, one request at a time.
@@ -607,7 +641,8 @@ final class PlayerModel: NSObject {
         update { $0.watchPosition = position; $0.watchDuration = length }
         saving = Task {
             await previous?.value
-            try? await api.saveProgress(video.id, position: position, duration: length)
+            let sent = (try? await api.saveProgress(video.id, position: position, duration: length)) != nil
+            downloads?.record(video.id, sent: sent) { $0.watchPosition = position; $0.watchDuration = length }
         }
     }
 
@@ -618,7 +653,8 @@ final class PlayerModel: NSObject {
         let previous = saving
         saving = Task {
             await previous?.value
-            try? await api.setWatched(video.id, true)
+            let sent = (try? await api.setWatched(video.id, true)) != nil
+            downloads?.record(video.id, sent: sent) { $0.watched = true }
         }
         update { $0.watched = true }
         if sleepsAtEnd {

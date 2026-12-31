@@ -8,6 +8,8 @@ final class VideoPager {
     private(set) var isLoading = false
     private(set) var failure: String?
     private(set) var isComplete = false
+    /// Whether anything was asked for yet. Before that an empty list says nothing.
+    var hasAsked: Bool { listing != nil }
     private var page = 0
     private var listing: APIClient.Listing?
     private var arrangement = Arrangement()
@@ -17,14 +19,24 @@ final class VideoPager {
     /// Marks the newest request. Answers to older ones are dropped.
     private var turn = 0
 
+    private let name: String?
+
+    /// With a name the first entries are kept on the device and shown at once the next time.
+    init(keptAs name: String? = nil) {
+        self.name = name
+        if let name { videos = LocalStore.load([Video].self, name) ?? [] }
+    }
+
     /// Starts over with a listing. Existing entries stay visible until the answer arrives.
-    func load(_ listing: APIClient.Listing, arrangement: Arrangement = Arrangement(), api: APIClient?) async {
-        if self.listing != listing || self.arrangement != arrangement { videos = [] }
+    /// Only a load that says so replaces what is kept for the next start.
+    func load(_ listing: APIClient.Listing, arrangement: Arrangement = Arrangement(), api: APIClient?, keeps: Bool = false) async {
+        if self.listing != nil, self.listing != listing || self.arrangement != arrangement { videos = [] }
         self.listing = listing
         self.arrangement = arrangement
         page = 0
         isComplete = false
         await fetch(api, replacing: true)
+        if keeps, let name, failure == nil, self.listing == listing { LocalStore.save(Array(videos.prefix(APIClient.pageSize)), name) }
     }
 
     /// Gives a random list another order at the next load.
@@ -86,7 +98,7 @@ struct ListStatus: View {
             ContentUnavailableView {
                 Label("Could not load", systemImage: "wifi.exclamationmark")
             } description: { Text(failure) } actions: { Button("Try again", action: retry).buttonStyle(.glass) }
-        } else if pager.isLoading {
+        } else if pager.isLoading || !pager.hasAsked {
             ProgressView().controlSize(.large).frame(maxWidth: .infinity).padding(40)
         } else if pager.videos.isEmpty {
             ContentUnavailableView(empty, systemImage: "play.rectangle").padding(.top, 60)

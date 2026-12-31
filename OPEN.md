@@ -6,22 +6,12 @@
 - Pairing through Authelia and playback through a reverse proxy
 - 1440p and 2160p. The simulator has no AV1 decoder
 - Choice of the sound track, for lack of a test video with several
+- Downloads on a real iPhone while the app is closed, and over mobile data
 - iPad layout, also with the floating player
 - Database backends other than SQLite
 
-## Collected ideas, not started
-
-- Channel page with tabs: overview, videos, Shorts, live, playlists, posts, about. The server has all of them, posts only while `channel_posts_tab` is 1. The overview has to be put together by the app
-- Tapping the active search tab goes back to the start of the search, empties it and opens the keyboard
-- Faster start of videos. The first opening takes the server two to three seconds, the second one milliseconds, so asking for `direct-hls/index.m3u8` ahead of time helps more than a cache on the phone. Every request ahead costs one at YouTube
-- Picture of the video and a loading sign right after the tap. Now the area stays black, and a late pause of the old video can set `isBuffering` back too early
-- Last known feed shown at once at the start, then refreshed
-- Offline downloads
-- Backup of the repository on a server
-
 ## Missing
 
-- Offline downloads
 - YouTube links cannot open the app directly. iOS reserves youtube.com for the app of its owner, so other apps need the share sheet or Safari with the extension
 - Times the server has no word for, such as noon, are only known to the device that set them. The web interface shows the closest earlier word
 - The server reads comments with yt-dlp, which takes two to three seconds before the first one. It cannot continue a list, so every further step reads all of it again
@@ -32,11 +22,16 @@
 - Captions in Picture in Picture and in the small player
 - Settings of the server for login, logs, backups, notifications, tags and single channels. The app links to the web interface
 - Live chat, recommendations and the social area, although their plugins can be switched on
-- Notifications, playlists from channels, posts
+- Notifications
+- Votes in polls and comments of posts, which need an account at YouTube
 - Bonjour discovery of the server
 
 ## Known behaviour
 
+- The first opening of a video takes the server two to three seconds, because it has to ask YouTube. Only the video that follows by itself is prepared ahead, so there are no extra requests.
+- The server part of a download only goes on in the app while it is open. The copy to the phone also runs while it is closed.
+- Downloads belong to the device, not to the profile. All profiles on it see them, and disconnecting deletes them.
+- Downloads without H.264 have to be converted by the server first, which can take longer than the download itself.
 - The first start of a live stream can take more than ten seconds while the server prepares it. The app retries once.
 - Search suggestions stay empty until the plugin for them is enabled, which the settings of the app can do.
 - The endpoints are internal to YT Zero and can change with a server update.

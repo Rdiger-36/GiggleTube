@@ -98,7 +98,7 @@ nonisolated struct Video: Identifiable, Hashable, Codable, Sendable {
         watchDuration = box.number(.watchDuration)
     }
 
-    /// Encodes the fields a session restore needs.
+    /// Encodes everything in the form the server uses, so a stored video reads like a fresh one.
     func encode(to encoder: any Encoder) throws {
         var box = encoder.container(keyedBy: CodingKeys.self)
         try box.encode(id, forKey: .id)
@@ -106,6 +106,21 @@ nonisolated struct Video: Identifiable, Hashable, Codable, Sendable {
         try box.encode(thumbnail, forKey: .thumbnail)
         try box.encode(channelTitle, forKey: .channelTitle)
         try box.encodeIfPresent(channelId, forKey: .channelId)
+        try box.encode(description, forKey: .description)
+        try box.encodeIfPresent(channelThumbnail, forKey: .channelThumbnail)
+        try box.encodeIfPresent(channelSubscribers, forKey: .channelSubscribers)
+        try box.encodeIfPresent(publishedAt?.formatted(.iso8601), forKey: .publishedAt)
+        try box.encodeIfPresent(foundAt?.formatted(.iso8601), forKey: .foundAt)
+        try box.encodeIfPresent(duration, forKey: .duration)
+        try box.encode(liveStatus, forKey: .liveStatus)
+        for (flag, key) in [(isShort, CodingKeys.isShort), (external, .external), (watched, .watched), (liked, .liked)] { try box.encode(flag ? 1 : 0, forKey: key) }
+        if queued { try box.encode("queued", forKey: .status) }
+        try box.encodeIfPresent(bucket, forKey: .bucket)
+        try box.encodeIfPresent(showFrom?.formatted(.iso8601), forKey: .showFrom)
+        try box.encodeIfPresent(views, forKey: .views)
+        try box.encodeIfPresent(likes, forKey: .likes)
+        try box.encodeIfPresent(watchPosition, forKey: .watchPosition)
+        try box.encodeIfPresent(watchDuration, forKey: .watchDuration)
     }
 
     /// Builds a video from a YouTube search hit, which uses its own field names.
@@ -195,7 +210,7 @@ nonisolated struct Comment: Identifiable, Hashable, Decodable, Sendable {
     var authorIsUploader: Bool?
 }
 
-nonisolated struct Chapter: Hashable, Decodable, Sendable {
+nonisolated struct Chapter: Hashable, Codable, Sendable {
     var title: String
     var start: Double
 }
@@ -219,6 +234,52 @@ nonisolated struct Playlist: Identifiable, Hashable, Decodable, Sendable {
         icon = box.text(.icon)
         videoCount = Int(box.number(.videoCount) ?? 0)
         hasVideo = box.flag(.hasVideo)
+    }
+}
+
+/// A playlist a channel has on YouTube.
+nonisolated struct ChannelPlaylist: Identifiable, Hashable, Decodable, Sendable {
+    var playlistId: String
+    var title: String
+    var thumbnail: String?
+    var videoCount: String?
+    var id: String { playlistId }
+}
+
+/// A text a channel has posted.
+nonisolated struct ChannelPost: Identifiable, Decodable, Sendable {
+    struct Picture: Hashable, Decodable, Sendable { var url: String; var width: Double?; var height: Double? }
+    struct Choice: Hashable, Decodable, Sendable { var text: String; var votes: String? }
+    struct Attachment: Decodable, Sendable {
+        var type: String
+        var id: String?
+        var title: String
+        var thumbnail: String?
+        var choices: [Choice]?
+    }
+    var id: String
+    var text: String
+    var publishedText: String
+    var likeCount: String
+    var images: [Picture]
+    var attachment: Attachment?
+    var url: String
+    /// The attached video when the server knows it.
+    var localVideo: Video?
+}
+
+/// How far the server is with keeping a video.
+nonisolated struct ServerDownload: Decodable, Sendable {
+    struct Entry: Decodable, Sendable { var status: String; var error: String? }
+    struct Progress: Decodable, Sendable { var percent: Double }
+    var download: Entry?
+    var progress: Progress?
+
+    var isDone: Bool { download?.status == "done" }
+    /// Why the server gave up, nil while it still works.
+    var failure: String? {
+        guard let download, !["queued", "downloading", "done"].contains(download.status) else { return nil }
+        return download.error ?? download.status
     }
 }
 

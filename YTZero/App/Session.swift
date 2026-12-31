@@ -32,17 +32,23 @@ final class Session {
         let defaults = UserDefaults.standard
         if let text = defaults.string(forKey: "instance"), let url = InstanceURL.normalize(text), let token = defaults.string(forKey: "token") {
             api = APIClient(base: url, token: token)
+            restore()
             return
         }
         #endif
         if let data = Keychain.load(), let stored = try? JSONDecoder().decode(StoredSession.self, from: data) {
             api = APIClient(base: stored.url, token: stored.token)
+            restore()
         }
     }
+
+    /// Takes the settings of the last start until the server has answered, or for good without a connection.
+    private func restore() { settings = LocalStore.load([String: String].self, "settings") ?? [:] }
 
     /// Stores a freshly paired session and starts using it.
     func connect(url: URL, token: String) {
         Keychain.save(try? JSONEncoder().encode(StoredSession(url: url, token: token)))
+        LocalStore.clear()
         api = APIClient(base: url, token: token)
         generation += 1
     }
@@ -51,6 +57,7 @@ final class Session {
     func disconnect() {
         let old = api
         Keychain.save(nil)
+        LocalStore.clear()
         api = nil
         profile = nil
         settings = [:]
@@ -68,7 +75,10 @@ final class Session {
         async let admin = api.isAdmin()
         async let allowed = api.permissions()
         if let list = try? await profiles { profile = list.first(where: \.active) }
-        if let values = try? await values { settings = values }
+        if let values = try? await values {
+            settings = values
+            LocalStore.save(values, "settings")
+        }
         isAdmin = (try? await admin) ?? false
         permissions = (try? await allowed).map(Set.init)
     }
@@ -78,6 +88,7 @@ final class Session {
         // A change that is still on its way belongs to the profile it was made in.
         await writing?.value
         try await api?.switchProfile(target.id, pin: pin)
+        LocalStore.clear()
         await refresh()
         generation += 1
     }

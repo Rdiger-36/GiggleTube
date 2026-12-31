@@ -44,6 +44,7 @@ struct PlayerScreen: View {
         ZStack {
             Color.black.ignoresSafeArea(edges: isFullscreen ? .all : .top)
             PlayerSurface(surface: player.surface, active: player.isExpanded).ignoresSafeArea(edges: isFullscreen ? .all : [])
+            PlayerStill()
             PlayerControls(isFullscreen: isFullscreen) {
                 if isFullscreen { leaveFullscreen(isPad: isPad) } else { collapse() }
             } toggleFullscreen: {
@@ -88,9 +89,23 @@ struct PlayerScreen: View {
     }
 }
 
+/// The still of the video until its first frame is there, so a tap shows something at once.
+struct PlayerStill: View {
+    @Environment(PlayerModel.self) private var player
+    @Environment(Branding.self) private var branding
+
+    var body: some View {
+        if let video = player.video, !player.hasPicture, player.failure == nil {
+            RemoteImage(source: branding.entry(video.id).thumbnail ?? video.thumbnail).aspectRatio(16 / 9, contentMode: .fit)
+                .allowsHitTesting(false).transition(.opacity)
+        }
+    }
+}
+
 /// Title, channel, actions, comments and suggestions of the open video.
 struct PlayerDetails: View {
     @Environment(Session.self) private var session
+    @Environment(Downloads.self) private var downloads
     @Environment(PlayerModel.self) private var player
     @State private var channel: Channel?
     @State private var showsDescription = false
@@ -198,11 +213,23 @@ struct PlayerDetails: View {
                     pillLabel(Text(video.queued ? "Planned" : "Show later"), video.queued ? "clock.fill" : "clock")
                 }
                 .buttonStyle(.plain)
+                if !video.isLive { downloadPill(video) }
                 pill(Text("Save"), "text.badge.plus") { showsPlaylists = true }
                 ShareLink(item: URL(string: "https://youtu.be/\(video.id)")!) { pillLabel(Text("Share"), "square.and.arrow.up") }.buttonStyle(.plain)
             }
         }
         .scrollClipDisabled()
+    }
+
+    /// Keeps the video on this device, or offers to remove it again.
+    @ViewBuilder private func downloadPill(_ video: Video) -> some View {
+        let item = downloads[video.id]
+        if let item, item.stage != .failed {
+            Menu { DownloadButton(video: video) } label: {
+                pillLabel(Text(item.stage == .done ? "Downloaded" : "Loading"), item.stage == .done ? "checkmark.circle.fill" : "arrow.down.circle.dotted")
+            }
+            .buttonStyle(.plain)
+        } else { pill(Text("Download"), "arrow.down.circle") { downloads.add(video) } }
     }
 
     /// Shows whether the open video is put off.

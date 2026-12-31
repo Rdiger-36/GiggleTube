@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ on this device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ auf diesem Gerät"
+          }
+        }
+      }
+    },
     "%@ subscribers": {
       "localizations": {
         "de": {
@@ -151,6 +161,16 @@
         }
       }
     },
+    "About": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanalinfo"
+          }
+        }
+      }
+    },
     "Action": {
       "localizations": {
         "de": {
@@ -217,6 +237,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Einstellungen im Browser"
+          }
+        }
+      }
+    },
+    "Allow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlauben"
+          }
+        }
+      }
+    },
+    "Allow downloads?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads erlauben?"
+          }
+        }
+      }
+    },
+    "Also use mobile data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch mobile Daten nutzen"
           }
         }
       }
@@ -361,6 +411,16 @@
         }
       }
     },
+    "Best available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beste verfügbare"
+          }
+        }
+      }
+    },
     "Black and white": {
       "localizations": {
         "de": {
@@ -401,6 +461,16 @@
         }
       }
     },
+    "Cancel download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download abbrechen"
+          }
+        }
+      }
+    },
     "Caption size": {
       "localizations": {
         "de": {
@@ -431,6 +501,16 @@
         }
       }
     },
+    "Channels you do not follow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht abonnierte Kanäle"
+          }
+        }
+      }
+    },
     "Chapters": {
       "localizations": {
         "de": {
@@ -447,6 +527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Haken"
+          }
+        }
+      }
+    },
+    "Choose Download in the menu of a video to watch it without a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle im Menü eines Videos „Herunterladen“, um es ohne Verbindung anzusehen."
           }
         }
       }
@@ -591,6 +681,26 @@
         }
       }
     },
+    "Copies that were on the server before are never deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopien, die schon vorher auf dem Server lagen, werden nie gelöscht."
+          }
+        }
+      }
+    },
+    "Copying to this device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird auf dieses Gerät kopiert"
+          }
+        }
+      }
+    },
     "Could not load": {
       "localizations": {
         "de": {
@@ -647,6 +757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "DeArrow"
+          }
+        }
+      }
+    },
+    "Delete the copy on the server afterwards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopie auf dem Server danach löschen"
           }
         }
       }
@@ -727,6 +847,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Doppeltipp springt"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herunterladen"
+          }
+        }
+      }
+    },
+    "Downloaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heruntergeladen"
+          }
+        }
+      }
+    },
+    "Downloads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads"
+          }
+        }
+      }
+    },
+    "Downloads are switched off for your profile. The server first keeps its own copy and then passes it on. Automatic downloads of planned videos stay off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads sind für dein Profil ausgeschaltet. Der Server legt zuerst eine eigene Kopie an und gibt sie dann weiter. Das automatische Herunterladen geplanter Videos bleibt aus."
           }
         }
       }
@@ -1011,6 +1171,16 @@
         }
       }
     },
+    "Highest quality": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchste Qualität"
+          }
+        }
+      }
+    },
     "History": {
       "localizations": {
         "de": {
@@ -1231,6 +1401,16 @@
         }
       }
     },
+    "Live": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live"
+          }
+        }
+      }
+    },
     "Live now": {
       "localizations": {
         "de": {
@@ -1251,6 +1431,16 @@
         }
       }
     },
+    "Load videos when opened": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos beim Öffnen laden"
+          }
+        }
+      }
+    },
     "Load when opened": {
       "localizations": {
         "de": {
@@ -1267,6 +1457,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit dem Video laden"
+          }
+        }
+      }
+    },
+    "Load without conversion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Umwandlung laden"
+          }
+        }
+      }
+    },
+    "Loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt"
           }
         }
       }
@@ -1441,12 +1651,32 @@
         }
       }
     },
+    "No downloads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Downloads"
+          }
+        }
+      }
+    },
     "No limit": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Kein Limit"
+          }
+        }
+      }
+    },
+    "No posts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Beiträge"
           }
         }
       }
@@ -1601,6 +1831,16 @@
         }
       }
     },
+    "On this device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät"
+          }
+        }
+      }
+    },
     "Only an administrator can switch plugins.": {
       "localizations": {
         "de": {
@@ -1707,6 +1947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Über 20 Minuten"
+          }
+        }
+      }
+    },
+    "Overview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersicht"
           }
         }
       }
@@ -1901,6 +2151,26 @@
         }
       }
     },
+    "Posts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beiträge"
+          }
+        }
+      }
+    },
+    "Posts are switched off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beiträge sind ausgeschaltet"
+          }
+        }
+      }
+    },
     "Preferred quality": {
       "localizations": {
         "de": {
@@ -2051,6 +2321,36 @@
         }
       }
     },
+    "Remove all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle entfernen"
+          }
+        }
+      }
+    },
+    "Remove all downloads from this device?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Downloads von diesem Gerät entfernen?"
+          }
+        }
+      }
+    },
+    "Remove download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download entfernen"
+          }
+        }
+      }
+    },
     "Repeat video": {
       "localizations": {
         "de": {
@@ -2191,6 +2491,26 @@
         }
       }
     },
+    "Server is converting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server wandelt um"
+          }
+        }
+      }
+    },
+    "Server is loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server lädt"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "de": {
@@ -2207,6 +2527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Teilen"
+          }
+        }
+      }
+    },
+    "Share channel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal teilen"
           }
         }
       }
@@ -2267,6 +2597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anzeigen ab"
+          }
+        }
+      }
+    },
+    "Show in search results": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Suchergebnissen zeigen"
           }
         }
       }
@@ -2521,6 +2861,16 @@
         }
       }
     },
+    "Switch on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einschalten"
+          }
+        }
+      }
+    },
     "Switch the extension on and allow it for youtube.com, then Safari offers to open videos here. From other apps, share a link and choose YT Zero.": {
       "localizations": {
         "de": {
@@ -2547,6 +2897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leiste"
+          }
+        }
+      }
+    },
+    "Tap to try again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen, um es erneut zu versuchen"
           }
         }
       }
@@ -2597,6 +2957,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Bild konnte nicht gesichert werden"
+          }
+        }
+      }
+    },
+    "The quality also limits what the server streams. Without conversion downloads are ready much sooner, but end at 1080p.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Qualität begrenzt auch, was der Server streamt. Ohne Umwandlung sind Downloads viel schneller fertig, enden aber bei 1080p."
+          }
+        }
+      }
+    },
+    "The server removed the video.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server hat das Video entfernt."
           }
         }
       }
@@ -2851,6 +3231,16 @@
         }
       }
     },
+    "Used space": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belegter Speicher"
+          }
+        }
+      }
+    },
     "Version": {
       "localizations": {
         "de": {
@@ -2881,12 +3271,32 @@
         }
       }
     },
+    "Videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos"
+          }
+        }
+      }
+    },
     "Videos for members only": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Videos nur für Mitglieder"
+          }
+        }
+      }
+    },
+    "Waiting for the server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf den Server"
           }
         }
       }
@@ -2917,6 +3327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beim Verlassen"
+          }
+        }
+      }
+    },
+    "When off, the search only lists channels you follow. Videos of other channels still appear.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist das aus, zeigt die Suche nur Kanäle, die du abonniert hast. Videos anderer Kanäle erscheinen weiterhin."
           }
         }
       }
@@ -3041,12 +3461,52 @@
         }
       }
     },
+    "Your downloads on this device are deleted as well.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Downloads auf diesem Gerät werden ebenfalls gelöscht."
+          }
+        }
+      }
+    },
+    "Your profile does not load posts of channels yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Profil lädt noch keine Beiträge von Kanälen."
+          }
+        }
+      }
+    },
     "Your server asks DeArrow for titles and pictures chosen by its community.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Dein Server fragt DeArrow nach Titeln und Bildern, die dessen Community ausgewählt hat."
+          }
+        }
+      }
+    },
+    "Your server is reading this channel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server liest diesen Kanal ein"
+          }
+        }
+      }
+    },
+    "Your server knows no videos of such a channel at first and has to ask YouTube once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server kennt anfangs keine Videos eines solchen Kanals und muss einmal bei YouTube nachfragen."
           }
         }
       }

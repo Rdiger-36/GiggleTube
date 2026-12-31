@@ -42,6 +42,8 @@ nonisolated struct Preferences: Equatable, Sendable {
     /// How many comments the profile wants to load at first.
     var commentLimit: Int { values["watch_comments_limit"].flatMap { Int($0) } ?? 100 }
     var showsShorts: Bool { values["show_shorts"] != "disabled" }
+    static let postsKey = "channel_posts_tab"
+    var showsPosts: Bool { isOn(Self.postsKey) }
     var sortsByArrival: Bool { values["feed_sort"] == "arrival" }
     var usesDeArrow: Bool { isOn("dearrow_titles_enabled") || isOn("dearrow_thumbnails_enabled") }
     var watchedStyle: String { values["watched_style"] ?? "dimmed" }
@@ -93,6 +95,10 @@ nonisolated enum DeviceSetting {
     static let showsStarted = "showsStarted"
     static let jumpSeconds = "jumpSeconds"
     static let showsPlanned = "showsPlanned"
+    /// Whether the search also lists channels the profile does not follow.
+    static let findsForeignChannels = "findsForeignChannels"
+    /// Whether opening such a channel lets the server look up its videos.
+    static let readsForeignChannels = "readsForeignChannels"
 
     /// The seconds of a double tap.
     static var jump: Double {

@@ -4,7 +4,7 @@ import SwiftUI
 struct FeedView: View {
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var player
-    @State private var pager = VideoPager()
+    @State private var pager = VideoPager(keptAs: "feed")
     @State private var started: [Video] = []
     @State private var tags: [Tag] = []
     @State private var selected: Int?
@@ -123,7 +123,7 @@ struct FeedView: View {
     private func loadFeed() async {
         var arrangement = arrangement
         arrangement.byArrival = session.preferences.sortsByArrival
-        await pager.load(.feed(tags: selected.map { [$0] } ?? [], byArrival: arrangement.byArrival), arrangement: arrangement, api: session.api)
+        await pager.load(.feed(tags: selected.map { [$0] } ?? [], byArrival: arrangement.byArrival), arrangement: arrangement, api: session.api, keeps: selected == nil)
     }
 
     /// Reloads the videos whose time has come.

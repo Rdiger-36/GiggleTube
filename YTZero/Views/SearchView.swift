@@ -4,15 +4,19 @@ import SwiftUI
 struct SearchView: View {
     enum Scope: Hashable { case youtube, library }
 
+    /// Changes whenever the user wants to start over.
+    let resets: Int
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var player
     @State private var text = ""
+    @FocusState private var isTyping: Bool
     @State private var scope = Scope.youtube
     @State private var submitted = ""
     @State private var suggestions: [String] = []
     @State private var videos: [Video] = []
     @State private var channels: [Channel] = []
     @State private var isLoading = false
+    @AppStorage(DeviceSetting.findsForeignChannels) private var findsForeign = true
     @State private var failure: String?
     @State private var recent = UserDefaults.standard.stringArray(forKey: "recentSearches") ?? []
 
@@ -25,6 +29,8 @@ struct SearchView: View {
         }
         .navigationTitle("Search").toolbarTitleDisplayMode(.inlineLarge)
         .searchable(text: $text, prompt: "Search YouTube")
+        .searchFocused($isTyping)
+        .onChange(of: resets) { startOver() }
         .searchScopes($scope) {
             Text(verbatim: "YouTube").tag(Scope.youtube)
             Text("Library").tag(Scope.library)
@@ -35,7 +41,7 @@ struct SearchView: View {
             try? await Task.sleep(for: .milliseconds(250))
             if !Task.isCancelled { suggestions = (try? await session.api?.suggestions(text)) ?? [] }
         }
-        .task(id: [submitted, "\(scope)"]) { await search() }
+        .task(id: [submitted, "\(scope)", "\(findsForeign)"]) { await search() }
     }
 
     @ViewBuilder private var proposals: some View {
@@ -72,6 +78,20 @@ struct SearchView: View {
         }
     }
 
+    /// Empties the search and opens the keyboard.
+    private func startOver() {
+        text = ""
+        submitted = ""
+        suggestions = []
+        failure = nil
+        isTyping = true
+        // When a page still has to slide away, the field only takes the keyboard afterwards.
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            if text.isEmpty { isTyping = true }
+        }
+    }
+
     /// Starts a search and remembers its text.
     private func submit(_ query: String) {
         let query = query.trimmingCharacters(in: .whitespaces)
@@ -104,7 +124,12 @@ struct SearchView: View {
             if scope == .youtube {
                 let found = try await api.search(submitted)
                 guard !Task.isCancelled else { return }
-                (videos, channels) = found
+                videos = found.videos
+                if findsForeign { channels = found.channels } else if !found.channels.isEmpty {
+                    let followed = Set(try await api.channels().map(\.id))
+                    guard !Task.isCancelled else { return }
+                    channels = found.channels.filter { followed.contains($0.id) }
+                }
             } else {
                 let found = try await api.videos(.library(submitted))
                 guard !Task.isCancelled else { return }

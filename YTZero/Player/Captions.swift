@@ -15,7 +15,7 @@ nonisolated struct CaptionTrack: Identifiable, Hashable, Decodable, Sendable {
 }
 
 /// One caption with the time it is shown.
-nonisolated struct Cue: Equatable, Sendable {
+nonisolated struct Cue: Equatable, Codable, Sendable {
     var start: Double
     var end: Double
     var text: String

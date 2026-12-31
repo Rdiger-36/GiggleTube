@@ -32,6 +32,7 @@ struct LibraryView: View {
             Section {
                 link("History", "clock.arrow.circlepath", .history)
                 NavigationLink(value: Route.scheduled) { Label("Planned", systemImage: "clock") }
+                NavigationLink(value: Route.downloads) { Label("Downloads", systemImage: "arrow.down.circle") }
                 link("Liked videos", "hand.thumbsup", .liked)
                 link("Continue watching", "play.circle", .inProgress)
             }

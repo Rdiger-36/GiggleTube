@@ -20,6 +20,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /// Shows a reminder even while the app is open.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .sound] }
 
+    /// Notes whom to tell when all news about copied files are handled. The session itself starts with the app.
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        TransferSession.completion = completionHandler
+    }
+
     /// Answers the system before every rotation.
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         UIDevice.current.userInterfaceIdiom == .pad ? .all : Self.allowsLandscape ? .allButUpsideDown : .portrait
@@ -41,6 +46,7 @@ struct YTZeroApp: App {
     @State private var player = PlayerModel()
     @State private var branding = Branding()
     @State private var later = Later()
+    @State private var downloads = Downloads()
 
     var body: some Scene {
         WindowGroup {
@@ -49,6 +55,7 @@ struct YTZeroApp: App {
                 .environment(player)
                 .environment(branding)
                 .environment(later)
+                .environment(downloads)
                 .preferredColorScheme(.dark)
                 .tint(.accentColor)
         }

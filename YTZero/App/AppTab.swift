@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A place the tab bar can lead to.
 nonisolated enum AppTab: String, Hashable, CaseIterable, Sendable {
-    case home, shorts, subscriptions, continueWatching, planned, history, liked, library, search
+    case home, shorts, subscriptions, continueWatching, planned, history, liked, downloads, library, search
 
     /// Start and search always stay, the first because it leads to the settings.
     static let choices = allCases.filter { $0 != .home && $0 != .search }
@@ -41,6 +41,7 @@ nonisolated enum AppTab: String, Hashable, CaseIterable, Sendable {
         case .planned: "Planned"
         case .history: "History"
         case .liked: "Liked videos"
+        case .downloads: "Downloads"
         case .library: "Library"
         case .search: "Search"
         }
@@ -55,6 +56,7 @@ nonisolated enum AppTab: String, Hashable, CaseIterable, Sendable {
         case .planned: "clock.fill"
         case .history: "clock.arrow.circlepath"
         case .liked: "hand.thumbsup.fill"
+        case .downloads: "arrow.down.circle.fill"
         case .library: "books.vertical.fill"
         case .search: "magnifyingglass"
         }
