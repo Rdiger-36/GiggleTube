@@ -30,10 +30,12 @@ struct PlayerScreen: View {
                 UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius).fill(isFullscreen ? .black : Color(.systemBackground))
                     .ignoresSafeArea(edges: .bottom).offset(y: morph * (box.size.height + 60))
                 layout {
-                    video(isFullscreen: isFullscreen, isPad: isPad)
+                    video(isFullscreen: isFullscreen, isPad: isPad, flight: flight, radius: radius)
                         .frame(width: isFullscreen ? nil : size.width, height: isFullscreen ? nil : size.height)
                         .frame(maxWidth: isFullscreen ? .infinity : nil, maxHeight: isFullscreen ? .infinity : nil)
-                        .modifier(FlightEffect(flight: flight, radius: radius, isActive: !isFullscreen))
+                        // The video layer keeps its size on the way, because it would redraw with flaws otherwise.
+                        .scaleEffect(isFullscreen ? 1 : flight.scale, anchor: .topLeading)
+                        .offset(isFullscreen ? .zero : flight.offset)
                         .zIndex(1)
                     if !isFullscreen {
                         PlayerDetails().id(player.video?.id).offset(y: morph * (box.size.height + 60))
@@ -69,11 +71,17 @@ struct PlayerScreen: View {
     }
 
     /// The picture with its controls. Dragging it down returns to the mini player.
-    private func video(isFullscreen: Bool, isPad: Bool) -> some View {
+    private func video(isFullscreen: Bool, isPad: Bool, flight: Flight, radius: Double) -> some View {
         ZStack {
-            Color.black.ignoresSafeArea(edges: isFullscreen ? .all : [])
-            PlayerSurface(surface: player.surface, active: player.isExpanded).ignoresSafeArea(edges: isFullscreen ? .all : [])
-            PlayerStill()
+            ZStack {
+                Color.black.ignoresSafeArea(edges: isFullscreen ? .all : [])
+                PlayerSurface(surface: player.surface, active: player.isExpanded).ignoresSafeArea(edges: isFullscreen ? .all : [])
+                PlayerStill()
+            }
+            // Only the picture gets a shape. The knob of the timeline has to reach over its edge.
+            .mask {
+                if isFullscreen { Rectangle().ignoresSafeArea() } else { RoundedRectangle(cornerRadius: flight.radius(radius)).frame(width: flight.visible.width, height: flight.visible.height) }
+            }
             PlayerControls(isFullscreen: isFullscreen) {
                 if isFullscreen { leaveFullscreen(isPad: isPad) } else { collapse() }
             } toggleFullscreen: {
@@ -146,23 +154,6 @@ struct Flight: Equatable {
 
     /// Rounds the corners so that they arrive in the shape of the small player.
     func radius(_ start: Double) -> Double { start + (FloatingPlayer.radius / max(0.01, target) - start) * progress }
-}
-
-/// Moves and scales the picture. The video layer keeps its size on the way, because it would redraw with flaws otherwise.
-struct FlightEffect: ViewModifier {
-    let flight: Flight
-    let radius: Double
-    let isActive: Bool
-
-    /// Applies the current step.
-    func body(content: Content) -> some View {
-        content
-            .mask {
-                if isActive { RoundedRectangle(cornerRadius: flight.radius(radius)).frame(width: flight.visible.width, height: flight.visible.height) } else { Rectangle().ignoresSafeArea() }
-            }
-            .scaleEffect(isActive ? flight.scale : 1, anchor: .topLeading)
-            .offset(isActive ? flight.offset : .zero)
-    }
 }
 
 /// The still of the video until its first frame is there, so a tap shows something at once.
