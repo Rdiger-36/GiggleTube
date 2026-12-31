@@ -1,0 +1,35 @@
+# YT Zero for iPhone
+
+A native SwiftUI client for a self hosted [YT Zero](https://github.com/Pelski/ytzero) server. Prototype, not affiliated with the YT Zero project or with YouTube.
+
+The app talks only to your server. The server finds the videos, relays the streams and proxies the pictures. The one exception is SponsorBlock: when your profile has it switched on, the app asks `sponsor.ajay.app` with a shortened hash of the video id.
+
+## What works
+
+- Pairing with the usual login of the server, the confirmation page opens inside the app
+- Feed with tags and Continue watching, Shorts, subscriptions with live streams, channels, history, playlists, Watch later, likes
+- Search on YouTube and in the own library
+- Player with mini player, full screen, double tap to jump, chapters, speed, AirPlay, Picture in Picture, sound in the background, autoplay
+- Position and watched state are stored on the server
+- English and German
+
+Requires iOS 26.1 and a server of version 2026.12.13 or newer. Streams are H.264, which on YouTube means up to 1080p. Known gaps are in [OPEN.md](OPEN.md).
+
+## Development
+
+```sh
+dev/instance.sh start   # local server on 127.0.0.1:3901, needs Docker or colima
+dev/instance.sh seed    # follows a few public channels
+dev/run.sh              # builds and starts the app in the simulator
+```
+
+Enter `localhost:3901` as the server address in the app. `dev/pair.sh CODE` confirms a code from the terminal. Debug builds take `-instance URL -token TOKEN` to skip pairing and `-open VIDEO_ID` to start a video.
+
+For a real iPhone, create `Config/Signing.xcconfig` (ignored by git):
+
+```
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+PRODUCT_BUNDLE_IDENTIFIER = com.example.ytzero
+```
+
+Tests: `xcodebuild -scheme YTZero -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test`

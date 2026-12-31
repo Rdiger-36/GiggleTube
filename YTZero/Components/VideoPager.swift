@@ -1,0 +1,84 @@
+import Observation
+import SwiftUI
+
+/// Loads a listing page by page.
+@Observable
+final class VideoPager {
+    private(set) var videos: [Video] = []
+    private(set) var isLoading = false
+    private(set) var failure: String?
+    private(set) var isComplete = false
+    private var page = 0
+    private var listing: APIClient.Listing?
+    /// Marks the newest request. Answers to older ones are dropped.
+    private var turn = 0
+
+    /// Starts over with a listing. Existing entries stay visible until the answer arrives.
+    func load(_ listing: APIClient.Listing, api: APIClient?) async {
+        if self.listing != listing { videos = [] }
+        self.listing = listing
+        page = 0
+        isComplete = false
+        await fetch(api, replacing: true)
+    }
+
+    /// Loads the next page when the user gets close to the end.
+    func loadMore(after video: Video, api: APIClient?) async {
+        guard !isLoading, !isComplete, videos.suffix(6).contains(where: { $0.id == video.id }) else { return }
+        page += 1
+        await fetch(api, replacing: false)
+    }
+
+    /// Takes a video out of the list.
+    func remove(_ id: String) { videos.removeAll { $0.id == id } }
+
+    /// Runs one request and merges its answer.
+    private func fetch(_ api: APIClient?, replacing: Bool) async {
+        guard let api, let listing else { return }
+        turn += 1
+        let current = turn
+        isLoading = true
+        failure = nil
+        do {
+            let result = try await api.videos(listing, page: page)
+            guard current == turn else { return }
+            let known = Set(replacing ? [] : videos.map(\.id))
+            // Paging shifts when new videos arrive, so an entry can come twice.
+            let fresh = result.filter { !known.contains($0.id) }
+            videos = replacing ? fresh : videos + fresh
+            isComplete = result.isEmpty
+        } catch {
+            guard current == turn else { return }
+            if !replacing { page -= 1 }
+            if !Task.isCancelled { failure = error.localizedDescription }
+        }
+        isLoading = false
+    }
+}
+
+/// Shows what stands in place of an empty list.
+struct ListStatus: View {
+    let pager: VideoPager
+    var empty: LocalizedStringKey = "No videos here"
+    let retry: () -> Void
+
+    var body: some View {
+        if let failure = pager.failure {
+            ContentUnavailableView {
+                Label("Could not load", systemImage: "wifi.exclamationmark")
+            } description: { Text(failure) } actions: { Button("Try again", action: retry).buttonStyle(.glass) }
+        } else if pager.isLoading {
+            ProgressView().controlSize(.large).frame(maxWidth: .infinity).padding(40)
+        } else if pager.videos.isEmpty {
+            ContentUnavailableView(empty, systemImage: "play.rectangle").padding(.top, 60)
+        }
+    }
+}
+
+/// Lays out cards in one column on a phone and in several on an iPad.
+struct CardGrid<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 18, alignment: .top)], spacing: 24) { content }.padding(.horizontal, 14)
+    }
+}

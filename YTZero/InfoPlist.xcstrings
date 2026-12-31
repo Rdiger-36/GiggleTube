@@ -1,0 +1,22 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YT Zero verbindet sich mit deinem eigenen Server im lokalen Netz."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YT Zero connects to your own server in the local network."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

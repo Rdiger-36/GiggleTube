@@ -1,0 +1,36 @@
+import SwiftUI
+
+/// Decides which orientations are allowed. Only an open player may turn to landscape on a phone.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    static var allowsLandscape = false
+
+    /// Answers the system before every rotation.
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        UIDevice.current.userInterfaceIdiom == .pad ? .all : Self.allowsLandscape ? .allButUpsideDown : .portrait
+    }
+
+    /// Allows or forbids landscape and turns the interface when asked to.
+    static func setLandscape(allowed: Bool, rotateTo mask: UIInterfaceOrientationMask? = nil) {
+        allowsLandscape = allowed
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        if let mask { scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) }
+    }
+}
+
+@main
+struct YTZeroApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var session = Session()
+    @State private var player = PlayerModel()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(session)
+                .environment(player)
+                .preferredColorScheme(.dark)
+                .tint(.accentColor)
+        }
+    }
+}

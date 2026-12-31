@@ -1,0 +1,25 @@
+# YT Zero for iPhone
+
+SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and `YTZeroTests/` by itself.
+
+| Path | Role |
+|---|---|
+| `YTZero/App` | Entry point, session, tabs, mini player |
+| `YTZero/API` | Client, models, address handling, keychain, SponsorBlock |
+| `YTZero/Player` | `PlayerModel` owns the only main `AVPlayer`; views never touch it |
+| `YTZero/Views`, `YTZero/Components` | Screens and shared parts |
+| `dev` | Local server and simulator scripts |
+
+## Invariants
+
+- One `PlayerLayerView` exists for the main player and moves between mini and full player. Picture in Picture is bound to its layer.
+- `APIClient.streamURL` accepts streams from the paired origin only.
+- Pictures always go through `/api/img`. Never load from Google directly.
+- The token lives in the keychain only. Never log it.
+- Types default to the main actor. Closures the system calls on other queues must be `nonisolated` or `@Sendable`.
+
+## Rules
+
+- Code, comments and commits in English, Conventional Commits, a doc comment on every function.
+- No dash as punctuation. Every visible text goes into `Localizable.xcstrings` with German.
+- Branch before changing `main`. Known gaps go to `OPEN.md`.

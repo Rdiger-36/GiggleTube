@@ -1,0 +1,24 @@
+import Foundation
+
+nonisolated enum Format {
+    /// Formats seconds as a clock, for example 1:02:03.
+    static func clock(_ seconds: Double) -> String {
+        let total = seconds.isFinite ? max(0, Int(seconds)) : 0
+        let tail = String(format: "%02d", total % 60)
+        return total >= 3600 ? "\(total / 3600):" + String(format: "%02d", total / 60 % 60) + ":" + tail : "\(total / 60):" + tail
+    }
+
+    /// Shortens large numbers, for example 1.2M.
+    static func count(_ value: Int) -> String {
+        value.formatted(.number.notation(.compactName).precision(.significantDigits(1...3)))
+    }
+
+    /// Builds the line below a title: channel, views and age, as far as known.
+    static func subtitle(_ video: Video, channel: Bool = true) -> String {
+        var parts: [String] = []
+        if channel, !video.channelTitle.isEmpty { parts.append(video.channelTitle) }
+        if let views = video.views, views > 0 { parts.append(String(localized: "\(count(views)) views")) }
+        if let date = video.publishedAt, !video.isLive { parts.append(date.formatted(.relative(presentation: .named))) }
+        return parts.joined(separator: " · ")
+    }
+}
