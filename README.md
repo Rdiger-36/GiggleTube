@@ -7,7 +7,7 @@
 
 <p align="center">
   A native app for iPhone, iPad and Apple TV that connects to your self-hosted <a href="https://github.com/Pelski/ytzero">YT Zero</a> server.<br/>
-  Subscriptions, Shorts, downloads and a full player, all from your own server and without a Google account.
+  Channels, Shorts, downloads and a full player, all from your own server and without a Google account.
 </p>
 
 <p align="center">
