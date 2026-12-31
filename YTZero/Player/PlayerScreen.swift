@@ -3,7 +3,6 @@ import SwiftUI
 /// The full player: video on top, everything about it below. Turning the phone fills the screen.
 struct PlayerScreen: View {
     @Environment(PlayerModel.self) private var player
-    let openChannel: (Channel) -> Void
     @State private var drag: Double = 0
     @State private var padFullscreen = false
 
@@ -19,7 +18,7 @@ struct PlayerScreen: View {
                            height: isFullscreen ? nil : videoHeight(width: sideBySide ? box.size.width * 0.64 : box.size.width, limit: box.size.height * 0.55))
                     .frame(maxHeight: isFullscreen ? .infinity : nil)
                 if !isFullscreen {
-                    PlayerDetails(openChannel: openChannel).id(player.video?.id)
+                    PlayerDetails().id(player.video?.id)
                 }
             }
             .frame(width: box.size.width, height: box.size.height, alignment: .top)
@@ -28,7 +27,10 @@ struct PlayerScreen: View {
             .persistentSystemOverlays(isFullscreen ? .hidden : .automatic)
         }
         .background(Color(.systemBackground).ignoresSafeArea())
+        .mask { RoundedRectangle(cornerRadius: drag > 0 ? 28 : 0).ignoresSafeArea() }
+        .scaleEffect(1 - min(0.25, drag / 2400), anchor: .bottom)
         .offset(y: drag)
+        .environment(\.isInsidePlayer, true)
         .accessibilityIdentifier("playerScreen")
     }
 
@@ -45,23 +47,39 @@ struct PlayerScreen: View {
             PlayerControls(isFullscreen: isFullscreen) {
                 if isFullscreen { leaveFullscreen(isPad: isPad) } else { collapse() }
             } toggleFullscreen: {
-                if isFullscreen { leaveFullscreen(isPad: isPad) } else if isPad { padFullscreen = true } else { AppDelegate.setLandscape(allowed: true, rotateTo: .landscapeRight) }
+                if isFullscreen { leaveFullscreen(isPad: isPad) } else { enterFullscreen(isPad: isPad) }
             }
         }
+        .simultaneousGesture(MagnifyGesture().onEnded { value in
+            // Pinching fills the screen in full screen, and opens or leaves full screen otherwise.
+            if value.magnification > 1.1 {
+                if isFullscreen { withAnimation { player.fillsScreen = true } } else { enterFullscreen(isPad: isPad) }
+            } else if value.magnification < 0.9, isFullscreen {
+                if player.fillsScreen { withAnimation { player.fillsScreen = false } } else { leaveFullscreen(isPad: isPad) }
+            }
+        })
+        .onChange(of: isFullscreen) { _, full in if !full { player.fillsScreen = false } }
         .simultaneousGesture(DragGesture(minimumDistance: 24)
             .onChanged { value in
                 guard !isFullscreen, value.startLocation.y < 180, value.translation.height > abs(value.translation.width) else { return }
                 drag = max(0, value.translation.height)
             }
             .onEnded { value in
-                if isFullscreen {
+                if !isFullscreen, value.startLocation.y < 260, value.translation.height < -50, abs(value.translation.width) < 70 {
+                    enterFullscreen(isPad: isPad)
+                } else if isFullscreen {
                     if value.translation.height > 80, abs(value.translation.width) < 80 { leaveFullscreen(isPad: isPad) }
                 } else if drag > 120 || (drag > 0 && value.predictedEndTranslation.height > 320) { collapse() }
                 withAnimation(.snappy) { drag = 0 }
             })
     }
 
-    /// Returns to the mini player.
+    /// Turns the phone interface to landscape, or enlarges the video on an iPad.
+    private func enterFullscreen(isPad: Bool) {
+        if isPad { padFullscreen = true } else { AppDelegate.setLandscape(allowed: true, rotateTo: .landscapeRight) }
+    }
+
+    /// Returns to the small player.
     private func collapse() { withAnimation(.snappy) { player.isExpanded = false } }
 
     /// Turns the phone interface back, or shrinks the video on an iPad.
@@ -74,11 +92,11 @@ struct PlayerScreen: View {
 struct PlayerDetails: View {
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var player
-    let openChannel: (Channel) -> Void
     @State private var channel: Channel?
     @State private var showsDescription = false
     @State private var showsComments = false
     @State private var showsPlaylists = false
+    @State private var comments: [Comment]?
 
     var body: some View {
         if let video = player.video {
@@ -98,34 +116,53 @@ struct PlayerDetails: View {
                     .buttonStyle(.plain)
                     channelRow(video)
                     actions(video)
-                    Button { showsComments = true } label: {
-                        HStack {
-                            Label("Comments", systemImage: "text.bubble").font(.subheadline.weight(.medium))
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-                        }
-                        .padding(14).background(.fill.quaternary, in: .rect(cornerRadius: 12)).contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
+                    commentTeaser
                     if !player.related.isEmpty { Text("Up next").font(.headline).padding(.top, 4) }
-                    ForEach(player.related) { VideoRow(video: $0) }
+                    ForEach(player.related) { VideoCard(video: $0) }
                 }
                 .padding(14)
             }
             .task(id: video.channelId) {
                 if let id = video.channelId { channel = try? await session.api?.channel(id) }
             }
+            .task {
+                // Reading comments keeps the server busy for seconds, so it depends on the setting of the profile.
+                guard ["1", "auto"].contains(session.settings["watch_show_comments"] ?? "") else { return }
+                try? await Task.sleep(for: .seconds(1.5))
+                if !Task.isCancelled { comments = try? await session.api?.comments(video.id) }
+            }
             .sheet(isPresented: $showsDescription) { DescriptionSheet(video: video) }
-            .sheet(isPresented: $showsComments) { CommentsSheet(videoId: video.id) }
+            .sheet(isPresented: $showsComments) { CommentsSheet(videoId: video.id, loaded: comments) }
             .sheet(isPresented: $showsPlaylists) { PlaylistPicker(video: video) }
         }
+    }
+
+    /// The box that opens the comments and shows the first one when it is known.
+    private var commentTeaser: some View {
+        Button { showsComments = true } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Comments").font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
+                }
+                if let first = comments?.first(where: { ($0.parent ?? "root") == "root" }) {
+                    HStack(alignment: .top, spacing: 10) {
+                        Avatar(source: first.authorThumbnail, size: 24)
+                        Text(first.text).font(.footnote).lineLimit(2).multilineTextAlignment(.leading)
+                    }
+                }
+            }
+            .padding(12).background(.fill.tertiary, in: .rect(cornerRadius: 12)).contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityLabel("Comments")
     }
 
     /// Channel picture, name and the follow button.
     private func channelRow(_ video: Video) -> some View {
         HStack(spacing: 12) {
             Button {
-                if let id = video.channelId { openChannel(channel ?? Channel(id: id, title: video.channelTitle, thumbnail: video.channelThumbnail)) }
+                if let id = video.channelId { player.requestedChannel = channel ?? Channel(id: id, title: video.channelTitle, thumbnail: video.channelThumbnail) }
             } label: {
                 HStack(spacing: 12) {
                     Avatar(source: video.channelThumbnail ?? channel?.thumbnail, size: 40)
@@ -236,6 +273,7 @@ struct CommentsSheet: View {
     @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
     let videoId: String
+    var loaded: [Comment]?
     @State private var comments: [Comment]?
     @State private var failure: String?
     @State private var open: Set<String> = []
@@ -268,6 +306,7 @@ struct CommentsSheet: View {
         }
         .presentationDetents([.medium, .large])
         .task {
+            if let loaded { comments = loaded; return }
             do { comments = try await session.api?.comments(videoId) } catch { failure = error.localizedDescription }
         }
     }

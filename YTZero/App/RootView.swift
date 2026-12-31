@@ -7,7 +7,12 @@ enum Route: Hashable {
     case playlist(Playlist)
 }
 
-enum AppTab: Hashable { case home, shorts, subscriptions, library, search }
+enum AppTab: Int, Hashable, CaseIterable {
+    case home, shorts, subscriptions, library, search
+
+    /// The tab next to this one, or nil at either end.
+    func neighbour(_ step: Int) -> AppTab? { AppTab(rawValue: rawValue + step) }
+}
 
 /// Shows the pairing screen or the tabs, with the player on top of both.
 struct RootView: View {
@@ -15,6 +20,9 @@ struct RootView: View {
     @Environment(PlayerModel.self) private var player
     @State private var tab = AppTab.home
     @State private var paths: [AppTab: [Route]] = [:]
+    /// How far the content follows a sideways swipe.
+    @State private var slide: Double = 0
+    @AppStorage("miniCorner") private var corner = Corner.bottomTrailing
 
     var body: some View {
         ZStack {
@@ -22,10 +30,12 @@ struct RootView: View {
                 ConnectView()
             } else {
                 tabs.id(session.generation).accessibilityHidden(player.isExpanded && player.video != nil)
+                // Shorts fill the screen and pause the other video, so the small player steps aside.
+                if !player.isExpanded, player.video != nil, tab != .shorts { FloatingPlayer().transition(.opacity).zIndex(1) }
                 if player.isExpanded, player.video != nil {
-                    PlayerScreen(openChannel: openChannel)
-                        .transition(.move(edge: .bottom))
-                        .zIndex(1)
+                    PlayerScreen()
+                        .transition(.scale(scale: 0.4, anchor: corner.anchor).combined(with: .opacity))
+                        .zIndex(2)
                 }
             }
         }
@@ -38,6 +48,11 @@ struct RootView: View {
             if let id = UserDefaults.standard.string(forKey: "open"), let video = try? await session.api?.details(id).video { player.open(video) }
             #endif
         }
+        .onChange(of: player.requestedChannel) { _, channel in
+            guard let channel else { return }
+            player.requestedChannel = nil
+            openChannel(channel)
+        }
         .onChange(of: player.isExpanded) { _, expanded in
             AppDelegate.setLandscape(allowed: expanded, rotateTo: expanded || UIDevice.current.userInterfaceIdiom == .pad ? nil : .portrait)
         }
@@ -46,13 +61,12 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $tab) {
             Tab("Home", systemImage: "house.fill", value: .home) { stack(.home) { FeedView() } }
-            Tab("Shorts", systemImage: "bolt.fill", value: .shorts) { ShortsView(isVisible: tab == .shorts && !player.isExpanded) }
+            Tab("Shorts", systemImage: "bolt.fill", value: .shorts) { ShortsView(isVisible: tab == .shorts && !player.isExpanded).modifier(swipe(.shorts)) }
             Tab("Subscriptions", systemImage: "rectangle.stack.fill", value: .subscriptions) { stack(.subscriptions) { SubscriptionsView() } }
             Tab("Library", systemImage: "books.vertical.fill", value: .library) { stack(.library) { LibraryView() } }
             Tab(value: .search, role: .search) { stack(.search) { SearchView() } }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory(isEnabled: player.video != nil && tab != .shorts) { MiniPlayer() }
     }
 
     /// Wraps a tab in its own navigation stack.
@@ -66,6 +80,25 @@ struct RootView: View {
                 }
             }
         }
+        .modifier(swipe(tab))
+    }
+
+    /// Makes a tab follow a sideways swipe. Inside a stack the system uses the same swipe to go back.
+    private func swipe(_ tab: AppTab) -> TabSwipe {
+        TabSwipe(slide: slide, isEnabled: (paths[tab] ?? []).isEmpty) { distance in
+            // At either end the content gives way less, to show that nothing follows.
+            slide = distance * (tab.neighbour(distance < 0 ? 1 : -1) == nil ? 0.12 : 0.5)
+        } ended: { distance, speed in
+            let step = distance < 0 ? 1 : -1
+            let isFlick = abs(speed) > 500 && speed * distance > 0
+            guard abs(distance) > 110 || (isFlick && abs(distance) > 30), let target = tab.neighbour(step) else {
+                withAnimation(.snappy) { slide = 0 }
+                return
+            }
+            self.tab = target
+            slide = Double(step) * 160
+            withAnimation(.snappy(duration: 0.28)) { slide = 0 }
+        }
     }
 
     /// Leaves the player and shows a channel in the current tab.
@@ -76,42 +109,16 @@ struct RootView: View {
     }
 }
 
-/// The bar above the tabs that keeps the running video visible.
-struct MiniPlayer: View {
-    @Environment(PlayerModel.self) private var player
+/// Moves the content of a tab with the finger.
+struct TabSwipe: ViewModifier {
+    let slide: Double
+    let isEnabled: Bool
+    let changed: (Double) -> Void
+    let ended: (Double, Double) -> Void
 
-    var body: some View {
-        if let video = player.video {
-            HStack(spacing: 10) {
-                PlayerSurface(surface: player.surface, active: !player.isExpanded)
-                    .aspectRatio(16 / 9, contentMode: .fit)
-                    .clipShape(.rect(cornerRadius: 6))
-                    .padding(.vertical, 5)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(video.title).font(.footnote.weight(.semibold)).lineLimit(1)
-                    Text(video.channelTitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill") { player.toggle() }
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 32, height: 40)
-                Button("Close", systemImage: "xmark") { player.close() }.frame(width: 32, height: 40)
-            }
-            .labelStyle(.iconOnly)
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 12)
-            .overlay(alignment: .bottom) {
-                if player.duration > 0 {
-                    GeometryReader { box in
-                        Capsule().fill(.tint).frame(width: box.size.width * min(1, player.time / player.duration))
-                    }
-                    .frame(height: 2).padding(.horizontal, 16)
-                }
-            }
-            .contentShape(.rect)
-            .onTapGesture { withAnimation(.snappy) { player.isExpanded = true } }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("miniPlayer")
-        }
+    /// Adds the movement and its gesture.
+    func body(content: Content) -> some View {
+        content.offset(x: slide).opacity(1 - min(0.5, abs(slide) / 400))
+            .gesture(SidewaysPan(isEnabled: isEnabled, changed: changed, ended: ended))
     }
 }

@@ -162,7 +162,13 @@ struct ShortsView: View {
             if let failure = short?.failure { Text(failure).font(.footnote).padding(40).frame(maxHeight: .infinity) }
             else if short?.isReady != true { ProgressView().controlSize(.large).tint(.white).frame(maxHeight: .infinity) }
             if short?.isPaused == true { Image(systemName: "play.fill").font(.system(size: 60)).opacity(0.8).frame(maxHeight: .infinity) }
-            LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom).frame(height: 260).allowsHitTesting(false)
+            // Blurs the picture behind channel and title and fades out above them.
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                Color.black.opacity(0.25)
+            }
+            .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.42)], startPoint: .top, endPoint: .bottom) }
+            .frame(height: 290).allowsHitTesting(false)
             HStack(alignment: .bottom, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {

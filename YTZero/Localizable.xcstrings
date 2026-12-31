@@ -621,6 +621,16 @@
         }
       }
     },
+    "Play now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt abspielen"
+          }
+        }
+      }
+    },
     "Playback": {
       "localizations": {
         "de": {
@@ -791,6 +801,16 @@
         }
       }
     },
+    "Size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe"
+          }
+        }
+      }
+    },
     "Speed": {
       "localizations": {
         "de": {
@@ -927,6 +947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als Nächstes"
+          }
+        }
+      }
+    },
+    "Up next in %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Nächstes in %lld"
           }
         }
       }

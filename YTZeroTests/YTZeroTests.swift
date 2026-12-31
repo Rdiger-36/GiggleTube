@@ -85,3 +85,26 @@ struct PlaybackTests {
     @Test(arguments: [(0.0, "0:00"), (65.4, "1:05"), (3723.0, "1:02:03"), (Double.nan, "0:00")])
     func formatsClock(seconds: Double, expected: String) { #expect(Format.clock(seconds) == expected) }
 }
+
+struct FloatingPlayerTests {
+    let area = CGSize(width: 400, height: 800)
+
+    /// The released window goes to the corner of its quarter.
+    @Test func snapsToNearestCorner() {
+        #expect(Corner.nearest(to: CGPoint(x: 10, y: 10), in: area) == .topLeading)
+        #expect(Corner.nearest(to: CGPoint(x: 390, y: 10), in: area) == .topTrailing)
+        #expect(Corner.nearest(to: CGPoint(x: -50, y: 900), in: area) == .bottomLeading)
+        #expect(Corner.nearest(to: CGPoint(x: 390, y: 700), in: area) == .bottomTrailing)
+    }
+
+    /// The width stays usable and inside the screen.
+    @Test func limitsWidth() {
+        #expect(FloatingPlayer.clamp(20, in: area) == 150)
+        #expect(FloatingPlayer.clamp(900, in: area) == 376)
+    }
+
+    /// Tabs end at both sides.
+    @Test func tabsHaveNeighbours() {
+        #expect(AppTab.home.neighbour(-1) == nil && AppTab.home.neighbour(1) == .shorts && AppTab.search.neighbour(1) == nil)
+    }
+}

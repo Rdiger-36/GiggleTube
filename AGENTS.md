@@ -4,7 +4,7 @@ SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and 
 
 | Path | Role |
 |---|---|
-| `YTZero/App` | Entry point, session, tabs, mini player |
+| `YTZero/App` | Entry point, session, tabs |
 | `YTZero/API` | Client, models, address handling, keychain, SponsorBlock |
 | `YTZero/Player` | `PlayerModel` owns the only main `AVPlayer`; views never touch it |
 | `YTZero/Views`, `YTZero/Components` | Screens and shared parts |
@@ -13,6 +13,7 @@ SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and 
 ## Invariants
 
 - One `PlayerLayerView` exists for the main player and moves between mini and full player. Picture in Picture is bound to its layer.
+- `SidewaysPan` may only run together with scroll views. Next to other gestures a swipe would also press the card under it.
 - `APIClient.streamURL` accepts streams from the paired origin only.
 - Pictures always go through `/api/img`. Never load from Google directly.
 - The token lives in the keychain only. Never log it.

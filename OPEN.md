@@ -4,7 +4,7 @@
 
 - Real iPhone: Picture in Picture (the simulator has none), AirPlay, lock screen controls, headphones
 - Pairing through Authelia and playback through a reverse proxy
-- iPad layout
+- iPad layout, also with the floating player
 - Database backends other than SQLite
 
 ## Missing

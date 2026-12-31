@@ -12,6 +12,10 @@ struct PlayerControls: View {
     /// The seconds collected by repeated double taps, negative to the left.
     @State private var jump: Double = 0
     @State private var jumpReset: Task<Void, Never>?
+    @State private var showsSettings = false
+    @State private var showsChapters = false
+    @State private var lastBoost = Date.distantPast
+    @GestureState private var isHolding = false
 
     var body: some View {
         ZStack {
@@ -19,35 +23,50 @@ struct PlayerControls: View {
                 tapArea(-10)
                 tapArea(10)
             }
-            if visible || scrub != nil || player.failure != nil { overlay.transition(.opacity) }
-            if jump != 0 { jumpLabel }
-            if let notice = player.notice {
-                Text(notice).font(.footnote.weight(.semibold)).padding(.horizontal, 12).padding(.vertical, 7).glassEffect()
-                    .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 54).transition(.opacity)
-            }
+            if jump != 0 { ripple }
+            if let next = player.next, let left = player.countdown { upNext(next, left) }
+            else if scrub != nil { scrubbing }
+            else if isShown { overlay.transition(.opacity) }
+            messages
+            timeline
         }
         .foregroundStyle(.white)
         .animation(.easeOut(duration: 0.18), value: visible)
         .animation(.easeOut(duration: 0.18), value: player.notice)
+        .animation(.easeOut(duration: 0.18), value: player.isBoosted)
         .onAppear { scheduleHide() }
         .onChange(of: player.isPlaying) { scheduleHide() }
+        .onChange(of: isHolding) { _, holding in
+            if !holding, player.isBoosted { lastBoost = .now }
+            player.boost(holding)
+        }
         .onChange(of: player.video?.id) { scrub = nil; visible = true; scheduleHide() }
+        .sheet(isPresented: $showsSettings) { PlaybackSettings() }
+        .sheet(isPresented: $showsChapters) { ChapterSheet() }
     }
 
-    /// Half of the video: one tap toggles the controls, two taps jump.
+    private var isShown: Bool { visible || player.failure != nil }
+    private var isLive: Bool { player.video?.isLive == true }
+
+    // MARK: Gestures
+
+    /// Half of the video: one tap toggles the controls, two taps jump, holding plays at double speed.
     private func tapArea(_ seconds: Double) -> some View {
         Color.clear.contentShape(.rect)
             .onTapGesture(count: 2) { collect(seconds) }
             .onTapGesture {
+                guard Date.now.timeIntervalSince(lastBoost) > 0.4 else { return }
                 // Further taps right after a double tap keep adding up, as people expect it.
                 if jump != 0 { collect(seconds) } else { visible.toggle(); scheduleHide() }
             }
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).sequenced(before: DragGesture(minimumDistance: 0))
+                .updating($isHolding) { value, state, _ in if case .second(true, _) = value { state = true } })
             .accessibilityHidden(true)
     }
 
     /// Jumps and shows how far.
     private func collect(_ seconds: Double) {
-        guard player.video?.isLive != true else { return }
+        guard !isLive else { return }
         jump = (jump * seconds > 0 ? jump : 0) + seconds
         player.skip(seconds)
         jumpReset?.cancel()
@@ -57,16 +76,44 @@ struct PlayerControls: View {
         }
     }
 
-    private var jumpLabel: some View {
-        Label("\(Int(abs(jump))) seconds", systemImage: jump < 0 ? "backward.fill" : "forward.fill")
-            .font(.footnote.weight(.semibold)).padding(12).background(.black.opacity(0.5), in: .capsule)
-            .frame(maxWidth: .infinity, alignment: jump < 0 ? .leading : .trailing).padding(.horizontal, 30)
-            .allowsHitTesting(false)
+    /// The bright half circle that answers a double tap.
+    private var ripple: some View {
+        GeometryReader { box in
+            let isBack = jump < 0
+            VStack(spacing: 6) {
+                Image(systemName: isBack ? "backward.fill" : "forward.fill").font(.title3).symbolEffect(.bounce, value: jump)
+                Text("\(Int(abs(jump))) seconds").font(.footnote.weight(.semibold))
+            }
+            .frame(width: box.size.width * 0.42, height: box.size.height)
+            .background(.white.opacity(0.16), in: UnevenRoundedRectangle(
+                topLeadingRadius: isBack ? 0 : box.size.height, bottomLeadingRadius: isBack ? 0 : box.size.height,
+                bottomTrailingRadius: isBack ? box.size.height : 0, topTrailingRadius: isBack ? box.size.height : 0))
+            .frame(maxWidth: .infinity, alignment: isBack ? .leading : .trailing)
+        }
+        .allowsHitTesting(false).transition(.opacity)
+    }
+
+    // MARK: Layers
+
+    /// Short messages: double speed at the top, skipped segments at the lower left.
+    private var messages: some View {
+        ZStack {
+            if player.isBoosted {
+                Label { Text(verbatim: "2×") } icon: { Image(systemName: "forward.fill") }
+                    .font(.footnote.weight(.bold)).padding(.horizontal, 12).padding(.vertical, 6).background(.black.opacity(0.6), in: .capsule)
+                    .frame(maxHeight: .infinity, alignment: .top).padding(.top, 12).transition(.opacity)
+            }
+            if let notice = player.notice {
+                Text(notice).font(.footnote.weight(.semibold)).padding(.horizontal, 12).padding(.vertical, 7).background(.black.opacity(0.7), in: .rect(cornerRadius: 8))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).padding(.leading, 12).padding(.bottom, 56).transition(.opacity)
+            }
+        }
+        .allowsHitTesting(false)
     }
 
     private var overlay: some View {
         ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea(edges: isFullscreen ? .all : []).allowsHitTesting(false)
+            Color.black.opacity(0.5).ignoresSafeArea(edges: isFullscreen ? .all : []).allowsHitTesting(false)
             VStack {
                 topBar
                 Spacer()
@@ -77,32 +124,35 @@ struct PlayerControls: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             icon("Minimize", "chevron.down", action: collapse)
             if isFullscreen, let video = player.video {
-                Text(video.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-            }
-            Spacer()
-            icon(player.autoplay ? "Autoplay is on" : "Autoplay is off", player.autoplay ? "play.square.stack.fill" : "play.square.stack") { player.autoplay.toggle() }
-            AirPlayButton().frame(width: 40, height: 40)
-            icon("Picture in Picture", "pip.enter") { player.startPictureInPicture() }
-            speedMenu
-        }
-        .padding(.horizontal, 8).padding(.top, 4)
-    }
-
-    private var speedMenu: some View {
-        @Bindable var player = player
-        return Menu {
-            Picker("Speed", selection: $player.speed) {
-                ForEach([0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as [Float], id: \.self) { value in
-                    Text(verbatim: "\(value.formatted())×").tag(value)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(video.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(video.channelTitle).font(.caption).opacity(0.8).lineLimit(1)
                 }
             }
-        } label: {
-            Text(verbatim: "\(player.speed.formatted())×").font(.footnote.weight(.bold)).frame(width: 44, height: 40).contentShape(.rect)
+            Spacer()
+            autoplaySwitch
+            AirPlayButton().frame(width: 40, height: 40)
+            icon("Picture in Picture", "pip.enter") { player.startPictureInPicture() }
+            icon("Settings", "gearshape.fill") { showsSettings = true }
         }
-        .accessibilityLabel("Speed")
+        .padding(.horizontal, 6).padding(.top, 2)
+    }
+
+    /// The small switch that shows a play or pause symbol on its knob.
+    private var autoplaySwitch: some View {
+        Button { player.autoplay.toggle() } label: {
+            Capsule().fill(.white.opacity(player.autoplay ? 0.45 : 0.25)).frame(width: 34, height: 14)
+                .overlay(alignment: player.autoplay ? .trailing : .leading) {
+                    Circle().fill(player.autoplay ? .white : Color(white: 0.75)).frame(width: 20, height: 20)
+                        .overlay { Image(systemName: player.autoplay ? "play.fill" : "pause.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(.black) }
+                }
+                .frame(width: 48, height: 40).contentShape(.rect)
+        }
+        .buttonStyle(.plain).animation(.snappy(duration: 0.2), value: player.autoplay)
+        .accessibilityLabel(player.autoplay ? "Autoplay is on" : "Autoplay is off")
     }
 
     @ViewBuilder private var center: some View {
@@ -113,51 +163,110 @@ struct PlayerControls: View {
             }
             .padding(.horizontal, 40)
         } else {
-            HStack(spacing: 44) {
-                icon("Previous", "backward.end.fill", size: 22) { player.playPrevious() }.opacity(player.hasPrevious ? 1 : 0.4)
-                ZStack {
-                    if player.isBuffering { ProgressView().controlSize(.large).tint(.white) } else {
-                        icon(player.isPlaying ? "Pause" : "Play", player.ended ? "arrow.counterclockwise" : player.isPlaying ? "pause.fill" : "play.fill", size: 38) { player.toggle(); scheduleHide() }
-                            .contentTransition(.symbolEffect(.replace)).accessibilityIdentifier("playPause")
-                    }
+            HStack(spacing: isFullscreen ? 64 : 36) {
+                round("Previous", "backward.end.fill", size: 48) { player.playPrevious() }.opacity(player.hasPrevious ? 1 : 0.4)
+                if player.isBuffering { ProgressView().controlSize(.large).tint(.white).frame(width: 64, height: 64) } else {
+                    round(player.isPlaying ? "Pause" : "Play", player.ended ? "arrow.counterclockwise" : player.isPlaying ? "pause.fill" : "play.fill", size: 64) { player.toggle(); scheduleHide() }
+                        .contentTransition(.symbolEffect(.replace)).accessibilityIdentifier("playPause")
                 }
-                .frame(width: 64, height: 64)
-                icon("Next", "forward.end.fill", size: 22) { player.playNext() }.opacity(player.next == nil ? 0.4 : 1).disabled(player.next == nil)
+                round("Next", "forward.end.fill", size: 48) { player.playNext() }.opacity(player.next == nil ? 0.4 : 1).disabled(player.next == nil)
             }
         }
     }
 
     private var bottomBar: some View {
-        VStack(spacing: 0) {
-            HStack {
-                if player.video?.isLive == true {
-                    Label("LIVE", systemImage: "circle.fill").font(.caption.weight(.bold)).imageScale(.small).foregroundStyle(.red)
-                } else {
-                    Text(verbatim: "\(Format.clock(scrub ?? player.time)) / \(Format.clock(player.duration))").font(.caption.weight(.medium)).monospacedDigit()
-                    if let chapter { Text(chapter.title).font(.caption).lineLimit(1).opacity(0.85) }
+        HStack(spacing: 6) {
+            if isLive {
+                Label("LIVE", systemImage: "circle.fill").font(.caption.weight(.bold)).imageScale(.small).foregroundStyle(.red)
+            } else {
+                Text(clock(player.time)).font(.caption.weight(.medium)).monospacedDigit()
+                if let chapter = chapter(at: player.time) {
+                    Button { showsChapters = true } label: {
+                        HStack(spacing: 4) {
+                            Text(verbatim: "·")
+                            Text(chapter.title).lineLimit(1)
+                            Image(systemName: "chevron.right").imageScale(.small)
+                        }
+                        .font(.caption.weight(.medium)).frame(height: 40).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain).accessibilityHint("Chapters")
                 }
-                Spacer()
-                icon(isFullscreen ? "Exit full screen" : "Full screen", isFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", action: toggleFullscreen)
             }
-            .padding(.leading, 14).padding(.trailing, 6)
-            if player.video?.isLive != true {
-                Scrubber(position: scrub) { value, finished in
-                    if finished { player.seek(to: value); scrub = nil; scheduleHide() } else { scrub = value; hiding?.cancel() }
-                }
-                .padding(.horizontal, 14).padding(.bottom, isFullscreen ? 14 : 2)
+            Spacer(minLength: 0)
+            icon(isFullscreen ? "Exit full screen" : "Full screen", isFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", action: toggleFullscreen)
+        }
+        .padding(.leading, 14).padding(.trailing, 4).padding(.bottom, isFullscreen ? 34 : 10)
+    }
+
+    /// While dragging, only the target position and its chapter are shown.
+    private var scrubbing: some View {
+        ZStack(alignment: .bottom) {
+            Color.black.opacity(0.35).ignoresSafeArea(edges: isFullscreen ? .all : [])
+            VStack(spacing: 2) {
+                Text(Format.clock(scrub ?? 0)).font(.title2.weight(.bold)).monospacedDigit()
+                if let chapter = chapter(at: scrub ?? 0) { Text(chapter.title).font(.footnote.weight(.medium)).lineLimit(1) }
             }
+            .padding(.bottom, isFullscreen ? 60 : 38)
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// The line at the lower edge. It stays visible in portrait and can only be dragged with the controls.
+    @ViewBuilder private var timeline: some View {
+        if !isLive, player.failure == nil, player.countdown == nil, isShown || scrub != nil || !isFullscreen {
+            Scrubber(position: scrub, showsKnob: isShown || scrub != nil) { value, finished in
+                if finished { player.seek(to: value); scrub = nil; scheduleHide() } else { scrub = value; hiding?.cancel() }
+            }
+            .allowsHitTesting(isShown || scrub != nil)
+            .padding(.horizontal, isFullscreen ? 14 : 0).padding(.bottom, isFullscreen ? 16 : 0)
+            .frame(maxHeight: .infinity, alignment: .bottom)
         }
     }
 
-    private var chapter: Chapter? {
-        let position = scrub ?? player.time
-        return player.chapters.last { $0.start <= position }
+    /// Announces the next video before it starts.
+    private func upNext(_ video: Video, _ left: Int) -> some View {
+        ZStack {
+            Color.black.opacity(0.8).ignoresSafeArea(edges: isFullscreen ? .all : [])
+            VStack(spacing: 12) {
+                Text("Up next in \(left)").font(.footnote.weight(.medium)).opacity(0.85).monospacedDigit()
+                HStack(spacing: 12) {
+                    Thumbnail(video: video, radius: 8).frame(width: 120)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(video.title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                        Text(video.channelTitle).font(.caption).opacity(0.75).lineLimit(1)
+                    }
+                    .frame(maxWidth: 200, alignment: .leading)
+                }
+                HStack(spacing: 10) {
+                    Button { player.cancelCountdown(); visible = true } label: { Text("Cancel").frame(width: 110).padding(.vertical, 9) }.background(.white.opacity(0.18), in: .capsule)
+                    Button { player.playNext() } label: { Text("Play now").frame(width: 110).padding(.vertical, 9) }.background(.white, in: .capsule).foregroundStyle(.black)
+                }
+                .font(.footnote.weight(.semibold)).buttonStyle(.plain)
+            }
+            .padding(.horizontal, 20)
+        }
     }
 
-    /// One round button with a comfortable touch area.
-    private func icon(_ title: LocalizedStringKey, _ symbol: String, size: Double = 17, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: size, weight: .semibold)).frame(minWidth: 40, minHeight: 40).contentShape(.rect) }
+    // MARK: Parts
+
+    /// Formats position and length.
+    private func clock(_ position: Double) -> String { "\(Format.clock(position)) / \(Format.clock(player.duration))" }
+
+    /// Finds the chapter that covers a position.
+    private func chapter(at position: Double) -> Chapter? { player.chapters.last { $0.start <= position } }
+
+    /// One plain button with a comfortable touch area.
+    private func icon(_ title: LocalizedStringKey, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).frame(minWidth: 40, minHeight: 40).contentShape(.rect) }
             .buttonStyle(.plain).accessibilityLabel(title)
+    }
+
+    /// One button on a dark circle.
+    private func round(_ title: LocalizedStringKey, _ symbol: String, size: Double, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: size * 0.42, weight: .bold)).frame(width: size, height: size).background(.black.opacity(0.35), in: .circle).contentShape(.circle)
+        }
+        .buttonStyle(.plain).accessibilityLabel(title)
     }
 
     /// Hides the controls after a moment, but only while the video plays.
@@ -176,6 +285,7 @@ struct Scrubber: View {
     @Environment(PlayerModel.self) private var player
     /// The position under the finger, nil while nobody drags.
     let position: Double?
+    let showsKnob: Bool
     let change: (Double, Bool) -> Void
 
     var body: some View {
@@ -183,20 +293,25 @@ struct Scrubber: View {
             let width = box.size.width
             let length = max(player.duration, 1)
             let share = min(1, max(0, (position ?? player.time) / length))
-            let height: Double = position == nil ? 3 : 6
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.28)).frame(height: height)
-                Capsule().fill(.white.opacity(0.35)).frame(width: width * min(1, player.buffered / length), height: height)
-                Capsule().fill(.tint).frame(width: width * share, height: height)
+            let height: Double = position != nil ? 7 : showsKnob ? 4 : 2
+            let knob: Double = position != nil ? 20 : showsKnob ? 13 : 0
+            ZStack(alignment: .bottomLeading) {
+                Rectangle().fill(.white.opacity(0.28)).frame(height: height)
+                Rectangle().fill(.white.opacity(0.35)).frame(width: width * min(1, player.buffered / length), height: height)
+                Rectangle().fill(.tint).frame(width: width * share, height: height)
                 ForEach(player.segments, id: \.self) { segment in
                     Rectangle().fill(.green).frame(width: max(2, width * (segment.end - segment.start) / length), height: height).offset(x: width * segment.start / length)
                 }
-                ForEach(player.chapters.filter { $0.start > 0 }, id: \.self) { chapter in
-                    Rectangle().fill(.black).frame(width: 2, height: height).offset(x: width * chapter.start / length)
+                if showsKnob {
+                    ForEach(player.chapters.filter { $0.start > 0 }, id: \.self) { chapter in
+                        Rectangle().fill(.black).frame(width: 2, height: height).offset(x: width * chapter.start / length)
+                    }
                 }
-                Circle().fill(.tint).frame(width: position == nil ? 12 : 18).offset(x: width * share - (position == nil ? 6 : 9))
+                // The knob keeps inside the picture at both ends.
+                Circle().fill(.tint).frame(width: knob, height: knob)
+                    .offset(x: min(max(0, width * share - knob / 2), width - knob), y: (knob - height) / 2)
             }
-            .frame(maxHeight: .infinity).contentShape(.rect)
+            .frame(maxHeight: .infinity, alignment: .bottom).contentShape(.rect)
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { change(min(1, max(0, $0.location.x / width)) * player.duration, false) }
                 .onEnded { change(min(1, max(0, $0.location.x / width)) * player.duration, true) })
@@ -207,5 +322,62 @@ struct Scrubber: View {
         .accessibilityLabel("Position")
         .accessibilityValue(Format.clock(player.time))
         .accessibilityAdjustableAction { player.skip($0 == .increment ? 10 : -10) }
+    }
+}
+
+/// Speed and autoplay, opened by the gear.
+struct PlaybackSettings: View {
+    @Environment(PlayerModel.self) private var player
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        @Bindable var player = player
+        NavigationStack {
+            Form {
+                Section("Speed") {
+                    HStack {
+                        Text(verbatim: "\(player.speed.formatted())×").monospacedDigit().fontWeight(.semibold).frame(width: 56, alignment: .leading)
+                        Slider(value: $player.speed, in: 0.25...2, step: 0.05)
+                    }
+                    HStack {
+                        ForEach([0.75, 1, 1.25, 1.5, 2] as [Float], id: \.self) { value in
+                            Button { player.speed = value } label: { Text(verbatim: "\(value.formatted())×").font(.footnote.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 8) }
+                                .buttonStyle(.plain).background(player.speed == value ? AnyShapeStyle(.white) : AnyShapeStyle(.fill.tertiary), in: .capsule)
+                                .foregroundStyle(player.speed == value ? .black : .white)
+                        }
+                    }
+                }
+                Toggle("Autoplay next video", isOn: $player.autoplay)
+            }
+            .navigationTitle("Playback").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .presentationDetents([.medium])
+    }
+}
+
+/// The chapters as a list that marks the current one.
+struct ChapterSheet: View {
+    @Environment(PlayerModel.self) private var player
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let current = player.chapters.last { $0.start <= player.time }
+        NavigationStack {
+            List(player.chapters, id: \.self) { chapter in
+                Button { player.seek(to: chapter.start); dismiss() } label: {
+                    HStack {
+                        Text(chapter.title).fontWeight(chapter == current ? .bold : .regular)
+                        Spacer()
+                        Text(Format.clock(chapter.start)).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain).listRowBackground(chapter == current ? Color.white.opacity(0.12) : nil)
+            }
+            .navigationTitle("Chapters").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

@@ -89,15 +89,25 @@ struct VideoRow: View {
 
 /// Leads from a video to its channel, or does nothing when the channel is unknown.
 struct ChannelLink<Label: View>: View {
+    @Environment(PlayerModel.self) private var player
+    @Environment(\.isInsidePlayer) private var isInsidePlayer
     let video: Video
     @ViewBuilder var label: Label
 
     var body: some View {
         if let id = video.channelId {
-            NavigationLink(value: Route.channel(Channel(id: id, title: video.channelTitle, thumbnail: video.channelThumbnail, subscribers: video.channelSubscribers))) { label }
-                .buttonStyle(.plain).accessibilityLabel(video.channelTitle)
+            let channel = Channel(id: id, title: video.channelTitle, thumbnail: video.channelThumbnail, subscribers: video.channelSubscribers)
+            Group {
+                if isInsidePlayer { Button { player.requestedChannel = channel } label: { label } } else { NavigationLink(value: Route.channel(channel)) { label } }
+            }
+            .buttonStyle(.plain).accessibilityLabel(video.channelTitle)
         } else { label }
     }
+}
+
+extension EnvironmentValues {
+    /// The player has no navigation stack, so links to channels leave it first.
+    @Entry var isInsidePlayer = false
 }
 
 /// The three dots next to a video.

@@ -25,7 +25,15 @@ final class PlayerModel: NSObject {
     private(set) var isPictureInPicture = false
     /// A short message above the controls, for example after a skipped segment.
     private(set) var notice: String?
+    /// Seconds until the next video starts by itself, nil when nothing is waiting.
+    private(set) var countdown: Int?
+    /// Plays at double speed while the user holds a finger on the video.
+    private(set) var isBoosted = false
+    /// Whether the picture fills a full screen and loses its edges.
+    var fillsScreen = false { didSet { surface.playerLayer.videoGravity = fillsScreen ? .resizeAspectFill : .resizeAspect } }
     var isExpanded = false
+    /// A channel to show after leaving the player.
+    var requestedChannel: Channel?
     var speed: Float = 1 { didSet { applySpeed() } }
     var autoplay = UserDefaults.standard.object(forKey: "autoplay") as? Bool ?? true {
         didSet { UserDefaults.standard.set(autoplay, forKey: "autoplay") }
@@ -48,6 +56,7 @@ final class PlayerModel: NSObject {
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private var renewal: Task<Void, Never>?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
+    @ObservationIgnored private var countdownTask: Task<Void, Never>?
     @ObservationIgnored private var itemObservers: Set<AnyCancellable> = []
     @ObservationIgnored private var observers: Set<AnyCancellable> = []
     @ObservationIgnored private var recorded = false
@@ -224,6 +233,8 @@ final class PlayerModel: NSObject {
         loading?.cancel()
         extras?.cancel()
         renewal?.cancel()
+        cancelCountdown()
+        isBoosted = false
         if !ended { saveProgress() }
         player.pause()
         player.replaceCurrentItem(with: nil)
@@ -277,6 +288,7 @@ final class PlayerModel: NSObject {
 
     /// Jumps to a position.
     func seek(to position: Double) {
+        cancelCountdown()
         let target = max(0, duration > 0 ? min(position, duration) : position)
         time = target
         ended = false
@@ -366,7 +378,36 @@ final class PlayerModel: NSObject {
             try? await api.setWatched(video.id, true)
         }
         update { $0.watched = true }
-        if autoplay, next != nil { playNext() }
+        guard autoplay, next != nil else { return }
+        // Nobody sees a countdown in the background or in a small window.
+        if isExpanded, !isPictureInPicture, UIApplication.shared.applicationState == .active { startCountdown() } else { playNext() }
+    }
+
+    /// Counts down to the next video.
+    private func startCountdown() {
+        countdown = 5
+        countdownTask = Task {
+            while let left = countdown, left > 0 {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                countdown = left - 1
+            }
+            playNext()
+        }
+    }
+
+    /// Stops the countdown and stays with the finished video.
+    func cancelCountdown() {
+        countdownTask?.cancel()
+        countdownTask = nil
+        countdown = nil
+    }
+
+    /// Switches the temporary double speed on or off.
+    func boost(_ active: Bool) {
+        guard active != isBoosted, !active || player.timeControlStatus == .playing, video?.isLive != true else { return }
+        isBoosted = active
+        if player.timeControlStatus != .paused { player.rate = active ? 2 : speed }
     }
 
     /// Shows a short message.

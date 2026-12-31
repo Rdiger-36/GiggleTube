@@ -9,7 +9,9 @@ The app talks only to your server. The server finds the videos, relays the strea
 - Pairing with the usual login of the server, the confirmation page opens inside the app
 - Feed with tags and Continue watching, Shorts, subscriptions with live streams, channels, history, playlists, Watch later, likes
 - Search on YouTube and in the own library
-- Player with mini player, full screen, double tap to jump, chapters, speed, AirPlay, Picture in Picture, sound in the background, autoplay
+- Swiping sideways switches the tabs
+- Floating small player that rests in any corner and changes its size
+- Player with full screen, double tap to jump, holding for double speed, countdown to the next video, chapters, speed, AirPlay, Picture in Picture, sound in the background, autoplay
 - Position and watched state are stored on the server
 - English and German
 
