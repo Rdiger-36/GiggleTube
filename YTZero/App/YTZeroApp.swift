@@ -1,8 +1,24 @@
 import SwiftUI
+import UserNotifications
 
 /// Decides which orientations are allowed. Only an open player may turn to landscape on a phone.
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     static var allowsLandscape = false
+
+    /// Takes over the reminders, so tapping one opens its video.
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    /// Opens the video of a tapped reminder. The system demands its answer on the main thread, so both calls stay there.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let id = response.notification.request.content.userInfo["video"] as? String, let url = URL(string: "ytzero://watch?v=\(id)") else { return }
+        await UIApplication.shared.open(url)
+    }
+
+    /// Shows a reminder even while the app is open.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .sound] }
 
     /// Answers the system before every rotation.
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
@@ -24,6 +40,7 @@ struct YTZeroApp: App {
     @State private var session = Session()
     @State private var player = PlayerModel()
     @State private var branding = Branding()
+    @State private var later = Later()
 
     var body: some Scene {
         WindowGroup {
@@ -31,6 +48,7 @@ struct YTZeroApp: App {
                 .environment(session)
                 .environment(player)
                 .environment(branding)
+                .environment(later)
                 .preferredColorScheme(.dark)
                 .tint(.accentColor)
         }

@@ -1,3 +1,4 @@
+import SafariServices
 import SwiftUI
 
 /// One page of profile settings. It is locked when the profile may not change the area.
@@ -88,11 +89,13 @@ struct DeArrowSettings: View {
 
 struct FeedSettings: View {
     @Environment(Session.self) private var session
+    @StoredArrangement(.feed) private var feed
+    @StoredArrangement(.shorts) private var shorts
 
     var body: some View {
         SettingsPage(title: "Feed", area: "feed") {
             Section {
-                SettingPicker(title: "Order", key: "feed_sort", fallback: "published", options: [("published", Text("By publication")), ("arrival", Text("By arrival"))])
+                SettingPicker(title: "Date that counts", key: "feed_sort", fallback: "published", options: [("published", Text("By publication")), ("arrival", Text("By arrival"))])
                 SettingToggle(title: "Divide by days", key: "feed_day_dividers")
                 SettingToggle(title: "Keep watched videos", key: "keep_watched_in_feed")
             }
@@ -101,6 +104,10 @@ struct FeedSettings: View {
                     ("1", Text("Show all")), ("selected", Text("Selected channels")), ("0", Text("Not in the feed")), ("disabled", Text("Switch off entirely")),
                 ])
             } footer: { Text("Switching Shorts off entirely also removes their tab.") }
+            Section { ArrangementPickers(scope: .feed, arrangement: $feed) } header: { Text("Feed on this device") } footer: {
+                Text("The limit for the oldest videos below still applies to the feed.")
+            }
+            Section("Shorts on this device") { ArrangementPickers(scope: .shorts, arrangement: $shorts) }
             Section("Oldest videos") {
                 SettingPicker(title: "Unit", key: "feed_max_age_unit", fallback: "months", options: [
                     ("off", Text("No limit")), ("days", Text("Days")), ("weeks", Text("Weeks")), ("months", Text("Months")), ("years", Text("Years")),
@@ -259,6 +266,10 @@ struct DeviceSettings: View {
     @AppStorage(DeviceSetting.jumpSeconds) private var jumpSeconds = 10
     @AppStorage(DeviceSetting.playsInBackground) private var playsInBackground = true
     @AppStorage(DeviceSetting.startsPictureInPicture) private var startsPictureInPicture = true
+    @Environment(Session.self) private var session
+    @Environment(Later.self) private var later
+    @AppStorage(Later.remindsKey) private var reminds = false
+    @State private var isRefused = false
     @AppStorage(QualityPreference.wifi) private var wifi = "profile"
     @AppStorage(QualityPreference.mobile) private var mobile = "profile"
 
@@ -278,6 +289,14 @@ struct DeviceSettings: View {
                 quality("On mobile data", $mobile)
             } header: { Text("Quality") } footer: { Text("Automatic takes what the server picks, up to 1080p. More than 1080p needs a phone that decodes AV1.") }
             Section {
+                Toggle("Remind me of planned videos", isOn: $reminds)
+            } footer: { if isRefused { Text("Notifications are switched off for this app in the settings of the phone.") } }
+            Section {
+                Button("Open Safari extension settings") { Task { await openSafariSettings() } }
+            } header: { Text("YouTube links") } footer: {
+                Text("Switch the extension on and allow it for youtube.com, then Safari offers to open videos here. From other apps, share a link and choose YT Zero.")
+            }
+            Section {
                 Toggle("Swipe between tabs", isOn: $swipesTabs)
                 Toggle("Shorts fill the screen", isOn: $fillsShorts)
             } footer: { Text("Filling the screen cuts off the sides of Shorts and puts the lower part behind the tab bar.") }
@@ -287,7 +306,22 @@ struct DeviceSettings: View {
                 Toggle("Picture in Picture when leaving", isOn: $startsPictureInPicture)
             }
         }
+        .onChange(of: reminds) { _, active in
+            Task {
+                if active {
+                    isRefused = !(await later.enableReminders(session.api))
+                    if isRefused { reminds = false }
+                } else if let api = session.api { await later.refreshReminders(api) }
+            }
+        }
         .navigationTitle("This device").navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Opens the switch of the Safari extension, or the settings of the app on systems that cannot jump there.
+    private func openSafariSettings() async {
+        if #available(iOS 26.2, *), let app = Bundle.main.bundleIdentifier,
+           (try? await SFSafariSettings.openExtensionsSettings(forIdentifiers: [app + ".safari"])) != nil { return }
+        if let url = URL(string: UIApplication.openSettingsURLString) { await UIApplication.shared.open(url) }
     }
 }
 

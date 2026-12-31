@@ -640,7 +640,7 @@ final class PlayerModel: NSObject {
     }
 
     /// Shows a short message.
-    private func announce(_ text: String) {
+    func announce(_ text: String) {
         notice = text
         noticeTask?.cancel()
         noticeTask = Task {

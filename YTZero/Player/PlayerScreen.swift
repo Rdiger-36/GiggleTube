@@ -96,6 +96,7 @@ struct PlayerDetails: View {
     @State private var showsDescription = false
     @State private var showsComments = false
     @State private var showsPlaylists = false
+    @State private var picksTime = false
     @State private var comments: [Comment]?
 
     var body: some View {
@@ -136,6 +137,7 @@ struct PlayerDetails: View {
             .sheet(isPresented: $showsDescription) { DescriptionSheet(video: video) }
             .sheet(isPresented: $showsComments) { CommentsSheet(videoId: video.id, loaded: comments) }
             .sheet(isPresented: $showsPlaylists) { PlaylistPicker(video: video) }
+            .sheet(isPresented: $picksTime) { LaterPicker(video: video, done: scheduled) }
         }
     }
 
@@ -192,14 +194,20 @@ struct PlayerDetails: View {
                     change({ $0.liked = !video.liked }, back: { $0.liked = video.liked }) { try await $0.like(video.id, !video.liked) }
                 }
                 .accessibilityLabel("Like").accessibilityAddTraits(video.liked ? .isSelected : [])
-                pill(Text("Watch later"), video.queued ? "clock.fill" : "clock") {
-                    change({ $0.queued = !video.queued }, back: { $0.queued = video.queued }) { try await $0.watchLater(video.id, !video.queued) }
+                Menu { LaterItems(video: video, pick: { picksTime = true }, done: scheduled) } label: {
+                    pillLabel(Text(video.queued ? "Planned" : "Show later"), video.queued ? "clock.fill" : "clock")
                 }
+                .buttonStyle(.plain)
                 pill(Text("Save"), "text.badge.plus") { showsPlaylists = true }
                 ShareLink(item: URL(string: "https://youtu.be/\(video.id)")!) { pillLabel(Text("Share"), "square.and.arrow.up") }.buttonStyle(.plain)
             }
         }
         .scrollClipDisabled()
+    }
+
+    /// Shows whether the open video is put off.
+    private func scheduled(_ result: Result<Bool, any Error>) {
+        if case .success(let isQueued) = result { player.update { $0.queued = isQueued } } else { player.announce(String(localized: "That did not work")) }
     }
 
     /// One action button.

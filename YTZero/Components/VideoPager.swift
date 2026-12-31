@@ -10,17 +10,25 @@ final class VideoPager {
     private(set) var isComplete = false
     private var page = 0
     private var listing: APIClient.Listing?
+    private var arrangement = Arrangement()
+    private var seed = UInt64.random(in: .min ... .max)
+    /// Stops very large libraries at 2000 videos.
+    private static let pageLimit = 20
     /// Marks the newest request. Answers to older ones are dropped.
     private var turn = 0
 
     /// Starts over with a listing. Existing entries stay visible until the answer arrives.
-    func load(_ listing: APIClient.Listing, api: APIClient?) async {
-        if self.listing != listing { videos = [] }
+    func load(_ listing: APIClient.Listing, arrangement: Arrangement = Arrangement(), api: APIClient?) async {
+        if self.listing != listing || self.arrangement != arrangement { videos = [] }
         self.listing = listing
+        self.arrangement = arrangement
         page = 0
         isComplete = false
         await fetch(api, replacing: true)
     }
+
+    /// Gives a random list another order at the next load.
+    func reshuffle() { seed = .random(in: .min ... .max) }
 
     /// Loads the next page when the user gets close to the end.
     func loadMore(after video: Video, api: APIClient?) async {
@@ -37,19 +45,30 @@ final class VideoPager {
         guard let api, let listing else { return }
         turn += 1
         let current = turn
+        let first = page
         isLoading = true
         failure = nil
         do {
-            let result = try await api.videos(listing, page: page)
-            guard current == turn else { return }
             let known = Set(replacing ? [] : videos.map(\.id))
-            // Paging shifts when new videos arrive, so an entry can come twice.
-            let fresh = result.filter { !known.contains($0.id) }
-            videos = replacing ? fresh : videos + fresh
-            isComplete = result.isEmpty
+            let start = arrangement.start()
+            var fresh: [Video] = []
+            var ended = false
+            // A filter can empty whole pages, and another order needs the complete list.
+            for _ in 0..<Self.pageLimit {
+                let result = try await api.videos(listing, page: page, limit: arrangement == Arrangement(byArrival: arrangement.byArrival) ? APIClient.pageSize : 100)
+                guard current == turn else { return }
+                // Paging shifts when new videos arrive, so an entry can come twice.
+                fresh += result.filter { video in !known.contains(video.id) && arrangement.includes(video, since: start) && !fresh.contains { $0.id == video.id } }
+                // The server sends the newest first, so nothing after the start of the period can follow.
+                ended = result.isEmpty || start.map { (result.last.flatMap(arrangement.date) ?? .distantPast) < $0 } ?? false
+                if ended || (!arrangement.needsAll && !fresh.isEmpty) { break }
+                page += 1
+            }
+            videos = arrangement.sorted(replacing ? fresh : videos + fresh, seed: seed)
+            isComplete = ended || arrangement.needsAll
         } catch {
             guard current == turn else { return }
-            if !replacing { page -= 1 }
+            if !replacing { page = first - 1 }
             if !Task.isCancelled { failure = error.localizedDescription }
         }
         isLoading = false

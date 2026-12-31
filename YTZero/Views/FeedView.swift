@@ -9,13 +9,18 @@ struct FeedView: View {
     @State private var tags: [Tag] = []
     @State private var selected: Int?
     @State private var showsSettings = false
+    @State private var due: [Video] = []
+    @Environment(Later.self) private var later
+    @Environment(\.scenePhase) private var phase
+    @StoredArrangement(.feed) private var arrangement
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
                 if !tags.isEmpty { chips }
-                if !started.isEmpty, selected == nil { shelf }
-                if session.preferences.isOn("feed_day_dividers") {
+                if !due.isEmpty, selected == nil { shelf("Planned for now", due, link: true) }
+                if !started.isEmpty, selected == nil { shelf("Continue watching", started) }
+                if arrangement.order != .random, session.preferences.isOn("feed_day_dividers") {
                     ForEach(DayGroup.split(pager.videos, byArrival: session.preferences.sortsByArrival)) { day in
                         Text(day.title).font(.title3.weight(.bold)).padding(.horizontal, 14).accessibilityAddTraits(.isHeader)
                         cards(day.videos)
@@ -25,15 +30,21 @@ struct FeedView: View {
             }
             .padding(.vertical, 8)
         }
-        .refreshable { await reload() }
+        .refreshable { pager.reshuffle(); await reload() }
         .navigationTitle(Text(verbatim: "YT Zero"))
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ArrangementMenu(scope: .feed, arrangement: $arrangement) { pager.reshuffle(); Task { await loadFeed() } }
+            }
             ToolbarItem(placement: .topBarTrailing) { Button("Settings", systemImage: "person.crop.circle") { showsSettings = true } }
         }
         .sheet(isPresented: $showsSettings) { SettingsView() }
         .task(id: [selected ?? -1, session.listRevision]) { await reload() }
-        .onChange(of: player.isExpanded) { _, expanded in if !expanded { Task { await loadStarted() } } }
+        .onChange(of: arrangement) { Task { await loadFeed() } }
+        .onChange(of: later.revision) { Task { await loadDue() } }
+        .onChange(of: phase) { if phase == .active { Task { await loadDue() } } }
+        .onChange(of: player.isExpanded) { _, expanded in if !expanded { Task { await loadStarted(); await loadDue() } } }
     }
 
     /// The cards of a part of the feed.
@@ -65,12 +76,18 @@ struct FeedView: View {
             .accessibilityAddTraits(selected == id ? .isSelected : [])
     }
 
-    private var shelf: some View {
+    /// A row of videos that scrolls sideways.
+    private func shelf(_ title: LocalizedStringKey, _ videos: [Video], link: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Continue watching").font(.headline).padding(.horizontal, 14)
+            HStack {
+                Text(title).font(.headline)
+                Spacer()
+                if link { NavigationLink("Show all", value: Route.scheduled).font(.subheadline) }
+            }
+            .padding(.horizontal, 14)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(started) { video in
+                    ForEach(videos) { video in
                         Button { player.open(video) } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 Thumbnail(video: video)
@@ -88,10 +105,24 @@ struct FeedView: View {
 
     /// Reloads every part of the page.
     private func reload() async {
-        async let feed: Void = pager.load(.feed(tags: selected.map { [$0] } ?? [], byArrival: session.preferences.sortsByArrival), api: session.api)
+        async let feed: Void = loadFeed()
         async let shelf: Void = loadStarted()
+        async let planned: Void = loadDue()
         if let list = try? await session.api?.tags() { tags = list }
-        _ = await (feed, shelf)
+        _ = await (feed, shelf, planned)
+    }
+
+    /// Reloads the feed in the chosen order.
+    private func loadFeed() async {
+        var arrangement = arrangement
+        arrangement.byArrival = session.preferences.sortsByArrival
+        await pager.load(.feed(tags: selected.map { [$0] } ?? [], byArrival: arrangement.byArrival), arrangement: arrangement, api: session.api)
+    }
+
+    /// Reloads the videos whose time has come.
+    private func loadDue() async {
+        guard let api = session.api, let list = try? await later.videos(api) else { return }
+        withAnimation { due = list.filter { (later.date($0) ?? .distantPast) <= .now } }
     }
 
     /// Reloads the started videos.

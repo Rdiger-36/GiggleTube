@@ -12,6 +12,10 @@
 ## Missing
 
 - Offline downloads
+- YouTube links cannot open the app directly. iOS reserves youtube.com for the app of its owner, so other apps need the share sheet or Safari with the extension
+- Times the server has no word for, such as noon, are only known to the device that set them. The web interface shows the closest earlier word
+- Random and oldest first look at the newest 2000 videos
+- Reminders are planned whenever the app starts or a video is put off, so changes in the web interface arrive at the next start
 - Stable volume and voice boost of the web player. iOS does not let an app process the sound of a stream
 - Captions in Picture in Picture and in the small player
 - Settings of the server for login, logs, backups, notifications, tags and single channels. The app links to the web interface

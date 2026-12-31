@@ -215,8 +215,8 @@ nonisolated struct APIClient: Sendable {
     static let pageSize = 30
 
     /// Loads one page of a listing. Listings the server returns in full are empty from the second page on.
-    func videos(_ listing: Listing, page: Int = 0) async throws -> [Video] {
-        var query = ["page": String(page), "limit": String(Self.pageSize)]
+    func videos(_ listing: Listing, page: Int = 0, limit: Int = pageSize) async throws -> [Video] {
+        var query = ["page": String(page), "limit": String(limit)]
         var path = "/feed"
         switch listing {
         case .feed(let tags, let byArrival):
@@ -368,9 +368,12 @@ nonisolated struct APIClient: Sendable {
 
     /// Puts a video on the watch later list or takes it off again.
     func watchLater(_ id: String, _ queued: Bool) async throws {
-        if queued { try await perform("/videos/\(segment(id))/queue", method: "POST", body: ["bucket": "today"]) }
+        if queued { try await schedule(id, bucket: "today") }
         else { try await perform("/videos/\(segment(id))/dequeue", method: "POST") }
     }
+
+    /// Puts a video off with one of the words the server knows.
+    func schedule(_ id: String, bucket: String) async throws { try await perform("/videos/\(segment(id))/queue", method: "POST", body: ["bucket": bucket]) }
 
     /// Marks a video as watched or unwatched.
     func setWatched(_ id: String, _ watched: Bool) async throws {

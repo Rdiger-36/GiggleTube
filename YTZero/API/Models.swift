@@ -37,6 +37,9 @@ nonisolated struct Video: Identifiable, Hashable, Codable, Sendable {
     var watched: Bool
     var liked: Bool
     var queued: Bool
+    /// The word the server keeps for a video that is put off, and the moment it stands for.
+    var bucket: String?
+    var showFrom: Date?
     var views: Int?
     var likes: Int?
     var watchPosition: Double?
@@ -63,7 +66,7 @@ nonisolated struct Video: Identifiable, Hashable, Codable, Sendable {
         case id = "video_id", channelId = "channel_id", title, description, thumbnail
         case channelTitle = "channel_title", channelThumbnail = "channel_thumbnail"
         case channelSubscribers = "channel_subscriber_count", publishedAt = "published_at", foundAt = "found_at", duration
-        case liveStatus = "live_status", isShort = "is_short", external, watched, liked, status, views, likes
+        case liveStatus = "live_status", isShort = "is_short", external, watched, liked, status, bucket, showFrom = "show_from", views, likes
         case watchPosition = "watch_position", watchDuration = "watch_duration"
     }
 
@@ -87,6 +90,8 @@ nonisolated struct Video: Identifiable, Hashable, Codable, Sendable {
         watched = box.flag(.watched)
         liked = box.flag(.liked)
         queued = box.text(.status) == "queued"
+        bucket = box.text(.bucket)
+        showFrom = box.text(.showFrom).flatMap(ServerDate.parse)
         views = box.number(.views).map { Int($0) }
         likes = box.number(.likes).map { Int($0) }
         watchPosition = box.number(.watchPosition)

@@ -183,3 +183,77 @@ struct ScreenshotTests {
         #expect(Screenshot.name("{channel}_{title}_{timestamp_ms}", video: item, position: 1.5) == "Me_A_B_ C_1500")
     }
 }
+
+struct ArrangementTests {
+    /// Builds videos that are some days old.
+    private func list(_ days: [Int], now: Date) throws -> [Video] {
+        try days.enumerated().map {
+            let date = now.addingTimeInterval(Double(-$0.element) * 86_400).formatted(.iso8601)
+            return try video(#"{"video_id":"v\#($0.offset)","published_at":"\#(date)","duration":"\#($0.offset + 1):00"}"#)
+        }
+    }
+
+    /// The period starts at midnight and one day means today.
+    @Test func limitsPeriod() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let now = try Date("2026-12-31T12:00:00Z", strategy: .iso8601)
+        let videos = try list([0, 1, 6, 7], now: now)
+        for (days, count) in [(0, 4), (1, 1), (7, 3)] {
+            let plan = Arrangement(days: days), start = plan.start(now: now, calendar: calendar)
+            #expect(videos.filter { plan.includes($0, since: start) }.count == count)
+        }
+    }
+
+    /// A random order keeps every video and only changes with the seed.
+    @Test func shufflesByStableSeed() throws {
+        let videos = try list(Array(0..<40), now: .now), plan = Arrangement(order: .random)
+        let first = plan.sorted(videos, seed: 1).map(\.id)
+        #expect(first == plan.sorted(videos.reversed(), seed: 1).map(\.id))
+        #expect(first != plan.sorted(videos, seed: 2).map(\.id) && first != videos.map(\.id) && Set(first) == Set(videos.map(\.id)))
+    }
+
+    /// Oldest first turns the list around, the length limits it.
+    @Test func sortsAndFilters() throws {
+        let videos = try list(Array(0..<25), now: .now)
+        #expect(Arrangement(order: .oldest).sorted(videos, seed: 0).map(\.id) == videos.reversed().map(\.id))
+        #expect(videos.filter { Arrangement(length: .short).includes($0, since: nil) }.count == 3)
+        #expect(videos.filter { Arrangement(length: .long).includes($0, since: nil) }.count == 5)
+    }
+}
+
+struct LaterTests {
+    let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }()
+
+    /// Only moments ahead are offered. 2026-12-31 is a Thursday, 2027-01-02 a Saturday.
+    @Test func offersUpcoming() throws {
+        let morning = try Date("2026-12-31T09:00:00Z", strategy: .iso8601), night = try Date("2026-12-31T21:00:00Z", strategy: .iso8601)
+        let slots = LaterSlot.upcoming(now: morning, calendar: calendar)
+        #expect(slots.map(\.kind) == [.noon, .evening, .tomorrow, .tomorrowNoon, .tomorrowEvening, .weekend])
+        #expect(slots.last?.date == (try Date("2027-01-02T00:00:00Z", strategy: .iso8601)))
+        #expect(LaterSlot.upcoming(now: night, calendar: calendar).first?.kind == .tomorrow)
+        #expect(!LaterSlot.upcoming(now: try Date("2027-01-02T09:00:00Z", strategy: .iso8601), calendar: calendar).contains { $0.kind == .weekend })
+    }
+
+    /// A free time becomes the closest earlier word of the server.
+    @Test func mapsFreeTimes() throws {
+        let now = try Date("2026-12-31T09:00:00Z", strategy: .iso8601)
+        for (time, bucket) in [("2026-12-31T12:00:00Z", "today"), ("2026-12-31T20:00:00Z", "tonight"), ("2027-01-01T12:00:00Z", "tomorrow"), ("2027-01-05T08:00:00Z", "weekend")] {
+            #expect(LaterSlot.bucket(before: try Date(time, strategy: .iso8601), now: now, calendar: calendar) == bucket)
+        }
+    }
+}
+
+struct SharedLinkTests {
+    /// Links are found inside shared texts and survive the way into the app.
+    @Test func findsAndForwards() {
+        let link = VideoLink.first(in: "Watch this:\nhttps://youtu.be/aqz-KE-bpKQ?si=abc&t=90 now")
+        #expect(link?.id == "aqz-KE-bpKQ" && link?.start == 90)
+        #expect(link.flatMap { VideoLink($0.appURL.absoluteString) } == link)
+        #expect(VideoLink.first(in: "nothing https://example.com/page here") == nil)
+    }
+}

@@ -105,8 +105,12 @@ struct ShortsView: View {
     @State private var current: String?
     @State private var players: [String: ShortPlayer] = [:]
     @State private var comments: BrowserID?
+    /// Shorts that were put off since the list was loaded.
+    @State private var planned: Set<String> = []
     /// Whether the title is shown in full length.
     @State private var showsTitle = false
+    @State private var picksTime: Video?
+    @StoredArrangement(.shorts) private var arrangement
     @AppStorage(DeviceSetting.fillsShorts) private var fills = false
 
     private struct BrowserID: Identifiable { let id: String }
@@ -138,12 +142,19 @@ struct ShortsView: View {
         .onChange(of: session.listRevision) { pager = VideoPager(); if isVisible { Task { await load() } } }
         .onChange(of: isVisible) { sync() }
         .onDisappear { players.values.forEach { $0.pause() } }
+        .overlay(alignment: .topTrailing) {
+            ArrangementMenu(scope: .shorts, arrangement: $arrangement) { pager.reshuffle(); Task { await load() } }
+                .labelStyle(.iconOnly).font(.headline).foregroundStyle(.white).frame(width: 40, height: 40)
+                .background(.ultraThinMaterial, in: .circle).padding(10)
+        }
+        .onChange(of: arrangement) { if isVisible { Task { await load() } } else { pager = VideoPager() } }
+        .sheet(item: $picksTime) { video in LaterPicker(video: video) { if case .success = $0 { planned.insert(video.id) } } }
         .sheet(item: $comments) { CommentsSheet(videoId: $0.id) }
     }
 
     /// Loads the first page.
     private func load() async {
-        await pager.load(.shorts, api: session.api)
+        await pager.load(.shorts, arrangement: arrangement, api: session.api)
         current = pager.videos.first?.id
         sync()
     }
@@ -229,6 +240,10 @@ struct ShortsView: View {
         VStack(spacing: 18) {
             LikeButton(video: video)
             Button { comments = BrowserID(id: video.id) } label: { Image(systemName: "text.bubble.fill").font(.title2) }.accessibilityLabel("Comments")
+            Menu { LaterItems(video: video, pick: { picksTime = video }) { if case .success(true) = $0 { planned.insert(video.id) } else { planned.remove(video.id) } } } label: {
+                Image(systemName: planned.contains(video.id) ? "clock.badge.checkmark.fill" : "clock.fill").font(.title2)
+            }
+            .accessibilityLabel("Show later")
             ShareLink(item: URL(string: "https://youtube.com/shorts/\(video.id)")!) { Image(systemName: "square.and.arrow.up").font(.title2) }.accessibilityLabel("Share")
         }
         .buttonStyle(.plain)

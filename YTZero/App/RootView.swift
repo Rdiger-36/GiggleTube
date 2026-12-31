@@ -5,6 +5,7 @@ enum Route: Hashable {
     case channel(Channel)
     case videos(String, APIClient.Listing)
     case playlist(Playlist)
+    case scheduled
 }
 
 enum AppTab: Int, Hashable, CaseIterable {
@@ -22,6 +23,7 @@ struct RootView: View {
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var player
     @Environment(Branding.self) private var branding
+    @Environment(Later.self) private var later
     @AppStorage(DeviceSetting.swipesTabs) private var swipesTabs = true
     @State private var tab = AppTab.home
     @State private var paths: [AppTab: [Route]] = [:]
@@ -48,6 +50,8 @@ struct RootView: View {
             branding.reset()
             player.configure(api: session.api, preferences: Preferences())
             await session.refresh()
+            later.use(session)
+            if let api = session.api { Task { await later.refreshReminders(api) } }
             player.configure(api: session.api, preferences: session.preferences)
             #if DEBUG
             // Opens a video directly, which makes checking the player in the simulator repeatable.
@@ -94,6 +98,7 @@ struct RootView: View {
                 switch route {
                 case .channel(let channel): ChannelView(channel: channel)
                 case .videos(let title, let listing): VideoListView(title: title, listing: listing)
+                case .scheduled: ScheduledView()
                 case .playlist(let playlist): VideoListView(title: playlist.name, listing: .playlist(playlist.id), playlist: playlist)
                 }
             }

@@ -121,6 +121,16 @@
         }
       }
     },
+    "4 to 20 minutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 bis 20 Minuten"
+          }
+        }
+      }
+    },
     "A new filter also takes matching videos out of the current feed. Deleting it does not bring them back.": {
       "localizations": {
         "de": {
@@ -221,6 +231,16 @@
         }
       }
     },
+    "Any length": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Länge"
+          }
+        }
+      }
+    },
     "Appearance": {
       "localizations": {
         "de": {
@@ -297,6 +317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nächstes Video automatisch abspielen"
+          }
+        }
+      }
+    },
+    "Back into the feed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück in den Feed"
           }
         }
       }
@@ -397,6 +427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Haken"
+          }
+        }
+      }
+    },
+    "Choose a time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitpunkt wählen"
           }
         }
       }
@@ -531,6 +571,16 @@
         }
       }
     },
+    "Date that counts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maßgebliches Datum"
+          }
+        }
+      }
+    },
     "Days": {
       "localizations": {
         "de": {
@@ -631,6 +681,16 @@
         }
       }
     },
+    "Due now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt dran"
+          }
+        }
+      }
+    },
     "Earlier": {
       "localizations": {
         "de": {
@@ -661,6 +721,16 @@
         }
       }
     },
+    "Everything": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles"
+          }
+        }
+      }
+    },
     "Exit full screen": {
       "localizations": {
         "de": {
@@ -687,6 +757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Feed"
+          }
+        }
+      }
+    },
+    "Feed on this device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed auf diesem Gerät"
           }
         }
       }
@@ -941,6 +1021,76 @@
         }
       }
     },
+    "Last 3 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte 3 Tage"
+          }
+        }
+      }
+    },
+    "Last 3 months": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte 3 Monate"
+          }
+        }
+      }
+    },
+    "Last month": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Monat"
+          }
+        }
+      }
+    },
+    "Last week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Woche"
+          }
+        }
+      }
+    },
+    "Last year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letztes Jahr"
+          }
+        }
+      }
+    },
+    "Later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später"
+          }
+        }
+      }
+    },
+    "Length": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länge"
+          }
+        }
+      }
+    },
     "Library": {
       "localizations": {
         "de": {
@@ -1081,6 +1231,16 @@
         }
       }
     },
+    "Newest first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neueste zuerst"
+          }
+        }
+      }
+    },
     "Next": {
       "localizations": {
         "de": {
@@ -1201,6 +1361,26 @@
         }
       }
     },
+    "Nothing planned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts geplant"
+          }
+        }
+      }
+    },
+    "Notifications are switched off for this app in the settings of the phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen sind für diese App in den iPhone-Einstellungen ausgeschaltet."
+          }
+        }
+      }
+    },
     "Number": {
       "localizations": {
         "de": {
@@ -1227,6 +1407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus"
+          }
+        }
+      }
+    },
+    "Oldest first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Älteste zuerst"
           }
         }
       }
@@ -1261,6 +1451,16 @@
         }
       }
     },
+    "On the weekend": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Wochenende"
+          }
+        }
+      }
+    },
     "Only an administrator can switch plugins.": {
       "localizations": {
         "de": {
@@ -1277,6 +1477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur auf der Kanalseite"
+          }
+        }
+      }
+    },
+    "Open Safari extension settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen der Safari-Erweiterung öffnen"
           }
         }
       }
@@ -1331,6 +1541,16 @@
         }
       }
     },
+    "Over 20 minutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über 20 Minuten"
+          }
+        }
+      }
+    },
     "Own speed, 0.1 to 4": {
       "localizations": {
         "de": {
@@ -1357,6 +1577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pause"
+          }
+        }
+      }
+    },
+    "Period": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitraum"
           }
         }
       }
@@ -1407,6 +1637,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vorschaubilder ohne Clickbait"
+          }
+        }
+      }
+    },
+    "Planned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplant"
+          }
+        }
+      }
+    },
+    "Planned for now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für jetzt geplant"
           }
         }
       }
@@ -1551,6 +1801,16 @@
         }
       }
     },
+    "Put videos off with the menu next to them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschiebe Videos über das Menü daneben."
+          }
+        }
+      }
+    },
     "Quality": {
       "localizations": {
         "de": {
@@ -1571,6 +1831,16 @@
         }
       }
     },
+    "Random": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufällig"
+          }
+        }
+      }
+    },
     "Recently watched": {
       "localizations": {
         "de": {
@@ -1587,6 +1857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Regulärer Ausdruck"
+          }
+        }
+      }
+    },
+    "Remind me of planned videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An geplante Videos erinnern"
           }
         }
       }
@@ -1751,6 +2031,16 @@
         }
       }
     },
+    "Shorts on this device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shorts auf diesem Gerät"
+          }
+        }
+      }
+    },
     "Show all": {
       "localizations": {
         "de": {
@@ -1781,6 +2071,26 @@
         }
       }
     },
+    "Show from": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeigen ab"
+          }
+        }
+      }
+    },
+    "Show later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später anzeigen"
+          }
+        }
+      }
+    },
     "Show only matches": {
       "localizations": {
         "de": {
@@ -1797,6 +2107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ersten anzeigen"
+          }
+        }
+      }
+    },
+    "Shuffle again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu mischen"
           }
         }
       }
@@ -1867,6 +2187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Langsamer"
+          }
+        }
+      }
+    },
+    "Sort and filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortieren und filtern"
           }
         }
       }
@@ -1991,6 +2321,16 @@
         }
       }
     },
+    "Switch the extension on and allow it for youtube.com, then Safari offers to open videos here. From other apps, share a link and choose YT Zero.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erweiterung einschalten und für youtube.com erlauben, dann bietet Safari an, Videos hier zu öffnen. Aus anderen Apps: Link teilen und YT Zero wählen."
+          }
+        }
+      }
+    },
     "Switching Shorts off entirely also removes their tab.": {
       "localizations": {
         "de": {
@@ -2017,6 +2357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die App fragt SponsorBlock mit einem gekürzten Hash, der Dienst erfährt also nicht, welches Video du schaust."
+          }
+        }
+      }
+    },
+    "The limit for the oldest videos below still applies to the feed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Grenze für die ältesten Videos weiter unten gilt für den Feed trotzdem."
           }
         }
       }
@@ -2081,12 +2431,32 @@
         }
       }
     },
+    "This evening": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute Abend"
+          }
+        }
+      }
+    },
     "This is how captions look": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "So sehen Untertitel aus"
+          }
+        }
+      }
+    },
+    "This noon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute Mittag"
           }
         }
       }
@@ -2117,6 +2487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Video kann in der App nicht abgespielt werden."
+          }
+        }
+      }
+    },
+    "Time to watch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit zum Anschauen"
           }
         }
       }
@@ -2181,6 +2561,36 @@
         }
       }
     },
+    "Tomorrow evening": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgen Abend"
+          }
+        }
+      }
+    },
+    "Tomorrow morning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgen früh"
+          }
+        }
+      }
+    },
+    "Tomorrow noon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgen Mittag"
+          }
+        }
+      }
+    },
     "Translated": {
       "localizations": {
         "de": {
@@ -2207,6 +2617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "GEPLANT"
+          }
+        }
+      }
+    },
+    "Under 4 minutes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter 4 Minuten"
           }
         }
       }
@@ -2281,16 +2701,6 @@
         }
       }
     },
-    "Watch later": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Später ansehen"
-          }
-        }
-      }
-    },
     "Watched videos": {
       "localizations": {
         "de": {
@@ -2317,6 +2727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weiß"
+          }
+        }
+      }
+    },
+    "Without a time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Zeitpunkt"
           }
         }
       }
@@ -2367,6 +2787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du bist auf dem neuesten Stand"
+          }
+        }
+      }
+    },
+    "YouTube links": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube-Links"
           }
         }
       }

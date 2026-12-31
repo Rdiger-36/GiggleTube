@@ -128,11 +128,12 @@ struct VideoMenu: View {
     /// Called after an action that removes the video from the list around it.
     var onHide: (() -> Void)?
     @State private var showsPlaylists = false
+    @State private var picksTime = false
     @State private var failure: String?
 
     var body: some View {
         Menu {
-            Button("Watch later", systemImage: "clock") { run { try await $0.watchLater(video.id, true) } }
+            Menu("Show later", systemImage: "clock") { LaterItems(video: video, pick: { picksTime = true }, done: scheduled) }
             Button("Save to playlist", systemImage: "text.badge.plus") { showsPlaylists = true }
             ShareLink(item: URL(string: "https://youtu.be/\(video.id)")!)
             if !video.external {
@@ -149,7 +150,16 @@ struct VideoMenu: View {
         .foregroundStyle(.secondary)
         .accessibilityLabel("More")
         .sheet(isPresented: $showsPlaylists) { PlaylistPicker(video: video) }
+        .sheet(isPresented: $picksTime) { LaterPicker(video: video, done: scheduled) }
         .alert("That did not work", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {} message: { Text(failure ?? "") }
+    }
+
+    /// Takes a video that was put off out of the list around it.
+    private func scheduled(_ result: Result<Bool, any Error>) {
+        switch result {
+        case .success(let isQueued): if isQueued { withAnimation { onHide?() } }
+        case .failure(let error): failure = error.localizedDescription
+        }
     }
 
     /// Runs one server action and reports a failure.

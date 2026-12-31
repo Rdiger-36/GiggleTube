@@ -8,6 +8,12 @@ nonisolated enum Format {
         return total >= 3600 ? "\(total / 3600):" + String(format: "%02d", total / 60 % 60) + ":" + tail : "\(total / 60):" + tail
     }
 
+    /// Reads a length such as 1:02:03 and returns its seconds.
+    static func seconds(_ clock: String?) -> Double? {
+        guard let parts = clock?.split(separator: ":").map({ Double($0) }), !parts.isEmpty, !parts.contains(nil) else { return nil }
+        return parts.reduce(0) { $0 * 60 + ($1 ?? 0) }
+    }
+
     /// Shortens large numbers, for example 1.2M.
     static func count(_ value: Int) -> String {
         value.formatted(.number.notation(.compactName).precision(.significantDigits(1...3)))
