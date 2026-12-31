@@ -113,7 +113,6 @@ final class PlayerModel: NSObject {
         player.allowsExternalPlayback = true
         if AVPictureInPictureController.isPictureInPictureSupported() {
             pip = AVPictureInPictureController(playerLayer: surface.playerLayer)
-            pip?.canStartPictureInPictureAutomaticallyFromInline = true
             pip?.delegate = self
         }
         player.publisher(for: \.timeControlStatus).receive(on: DispatchQueue.main).sink { [weak self] status in
@@ -130,14 +129,20 @@ final class PlayerModel: NSObject {
         center.publisher(for: UIApplication.didEnterBackgroundNotification).sink { [weak self] _ in
             guard let self else { return }
             saveProgress()
-            // A layer that still owns the player pauses video in the background. Without it the sound goes on.
-            if !isPictureInPicture, DeviceSetting.isOn(DeviceSetting.playsInBackground) { surface.playerLayer.player = nil }
         }.store(in: &observers)
-        center.publisher(for: UIApplication.willEnterForegroundNotification).sink { [weak self] _ in
-            guard let self else { return }
-            surface.playerLayer.player = player
-        }.store(in: &observers)
+        // Applies a changed choice at once, not only at the next start.
+        center.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.applyLeavingAction() }.store(in: &observers)
+        applyLeavingAction()
         registerRemoteCommands()
+    }
+
+    /// Tells the system whether to show Picture in Picture, to go on with the sound or to pause.
+    private func applyLeavingAction() {
+        let action = LeavingAction.current()
+        if pip?.canStartPictureInPictureAutomaticallyFromInline != (action == .picture) { pip?.canStartPictureInPictureAutomaticallyFromInline = action == .picture }
+        // The sound also goes on with Picture in Picture, because a locked phone has none.
+        let policy: AVPlayerAudiovisualBackgroundPlaybackPolicy = action == .pause ? .automatic : .continuesIfPossible
+        if player.audiovisualBackgroundPlaybackPolicy != policy { player.audiovisualBackgroundPlaybackPolicy = policy }
     }
 
     /// Hands over the connection and the settings of the profile. Choices made in the player last until the setting changes.
@@ -148,7 +153,6 @@ final class PlayerModel: NSObject {
         self.preferences = preferences
         if old.speed != preferences.speed { speed = preferences.speed }
         if old.captionsOn != preferences.captionsOn, captionsOn != preferences.captionsOn { toggleCaptions() }
-        pip?.canStartPictureInPictureAutomaticallyFromInline = DeviceSetting.isOn(DeviceSetting.startsPictureInPicture)
     }
 
     // MARK: Opening and closing

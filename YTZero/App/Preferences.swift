@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// Typed access to the settings of a profile. The server stores all of them as text.
 nonisolated struct Preferences: Equatable, Sendable {
@@ -53,17 +53,46 @@ nonisolated struct Preferences: Equatable, Sendable {
     }
 }
 
+/// What a playing video does when the user leaves the app or locks the phone.
+nonisolated enum LeavingAction: String, CaseIterable, Sendable {
+    case picture, sound, pause
+    static let key = "whenLeaving"
+
+    /// The stored choice. Older versions kept two switches, which still count until the user chooses again.
+    static func current(_ defaults: UserDefaults = .standard) -> LeavingAction {
+        if let stored = defaults.string(forKey: key).flatMap(LeavingAction.init) { return stored }
+        /// Reads one of the old switches, which were on by default.
+        func old(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
+        return old("startsPictureInPicture") ? .picture : old("playsInBackground") ? .sound : .pause
+    }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .picture: "Picture in Picture"
+        case .sound: "Sound only"
+        case .pause: "Pause"
+        }
+    }
+}
+
+/// Chooses what happens when leaving the app. Used in the settings and in the player.
+struct LeavingPicker: View {
+    @State private var action = LeavingAction.current()
+
+    var body: some View {
+        Picker("When leaving the app", selection: $action) { ForEach(LeavingAction.allCases, id: \.self) { Text($0.title).tag($0) } }
+            .onAppear { action = .current() }
+            .onChange(of: action) { _, new in UserDefaults.standard.set(new.rawValue, forKey: LeavingAction.key) }
+    }
+}
+
 /// Settings that belong to this device and never reach the server.
 nonisolated enum DeviceSetting {
     static let fillsShorts = "shortsFill"
     static let swipesTabs = "swipeTabs"
     static let showsStarted = "showsStarted"
     static let jumpSeconds = "jumpSeconds"
-    static let playsInBackground = "playsInBackground"
-    static let startsPictureInPicture = "startsPictureInPicture"
-
-    /// Reads a switch that is on until the user turns it off.
-    static func isOn(_ key: String) -> Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    static let showsPlanned = "showsPlanned"
 
     /// The seconds of a double tap.
     static var jump: Double {

@@ -10,6 +10,7 @@ struct FeedView: View {
     @State private var selected: Int?
     @State private var showsSettings = false
     @AppStorage(DeviceSetting.showsStarted) private var showsStarted = true
+    @AppStorage(DeviceSetting.showsPlanned) private var showsPlanned = true
     @State private var due: [Video] = []
     @Environment(Later.self) private var later
     @Environment(\.scenePhase) private var phase
@@ -19,8 +20,8 @@ struct FeedView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
                 if !tags.isEmpty { chips }
-                if !due.isEmpty, selected == nil { shelf("Planned for now", due, link: .scheduled) }
-                if showsStarted, !started.isEmpty, selected == nil { shelf("Continue watching", started, link: .videos(String(localized: "Continue watching"), .inProgress)) }
+                if showsPlanned, !due.isEmpty, selected == nil { shelf("Planned for now", due, link: .scheduled) { showsPlanned = false } }
+                if showsStarted, !started.isEmpty, selected == nil { shelf("Continue watching", started, link: .videos(String(localized: "Continue watching"), .inProgress)) { showsStarted = false } }
                 if arrangement.order != .random, session.preferences.isOn("feed_day_dividers") {
                     ForEach(DayGroup.split(pager.videos, byArrival: session.preferences.sortsByArrival)) { day in
                         Text(day.title).font(.title3.weight(.bold)).padding(.horizontal, 14).accessibilityAddTraits(.isHeader)
@@ -78,12 +79,17 @@ struct FeedView: View {
     }
 
     /// A row of videos that scrolls sideways.
-    private func shelf(_ title: LocalizedStringKey, _ videos: [Video], link: Route) -> some View {
+    private func shelf(_ title: LocalizedStringKey, _ videos: [Video], link: Route, hide: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(title).font(.headline)
                 Spacer()
                 NavigationLink("Show all", value: link).font(.subheadline)
+                Menu {
+                    Button("Hide from Home", systemImage: "eye.slash") { withAnimation { hide() } }
+                    Text("You can bring it back in the settings under Home.")
+                } label: { Image(systemName: "ellipsis").frame(width: 32, height: 28).contentShape(.rect) }
+                    .foregroundStyle(.secondary).accessibilityLabel("More")
             }
             .padding(.horizontal, 14)
             ScrollView(.horizontal, showsIndicators: false) {

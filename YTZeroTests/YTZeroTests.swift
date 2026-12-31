@@ -290,3 +290,19 @@ struct CommentTests {
         #expect(merged.map(\.id) == ["a", "b", "c"] && merged.allSatisfy { $0.likeCount == 2 })
     }
 }
+
+struct LeavingTests {
+    /// The two switches of older versions still count until the user chooses.
+    @Test func takesOverOldSwitches() throws {
+        let name = "leaving-tests", defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.removePersistentDomain(forName: name)
+        #expect(LeavingAction.current(defaults) == .picture)
+        defaults.set(false, forKey: "startsPictureInPicture")
+        #expect(LeavingAction.current(defaults) == .sound)
+        defaults.set(false, forKey: "playsInBackground")
+        #expect(LeavingAction.current(defaults) == .pause)
+        defaults.set("sound", forKey: LeavingAction.key)
+        #expect(LeavingAction.current(defaults) == .sound)
+    }
+}

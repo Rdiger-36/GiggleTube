@@ -141,6 +141,16 @@
         }
       }
     },
+    "A notification arrives when the time of a planned video has come.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Mitteilung kommt, wenn ein geplantes Video dran ist."
+          }
+        }
+      }
+    },
     "Action": {
       "localizations": {
         "de": {
@@ -551,6 +561,16 @@
         }
       }
     },
+    "Content and links": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalte und Links"
+          }
+        }
+      }
+    },
     "Continue watching": {
       "localizations": {
         "de": {
@@ -561,12 +581,12 @@
         }
       }
     },
-    "Continue watching on Home": {
+    "Controls": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weiterschauen auf der Startseite"
+            "value": "Bedienung"
           }
         }
       }
@@ -587,16 +607,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erstellen"
-          }
-        }
-      }
-    },
-    "Customize the tab bar": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leiste anpassen"
           }
         }
       }
@@ -677,6 +687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verbindung zu diesem Server trennen?"
+          }
+        }
+      }
+    },
+    "Display": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeige"
           }
         }
       }
@@ -801,16 +821,6 @@
         }
       }
     },
-    "Feed on this device": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feed auf diesem Gerät"
-          }
-        }
-      }
-    },
     "Filler": {
       "localizations": {
         "de": {
@@ -911,6 +921,26 @@
         }
       }
     },
+    "Headings with %@ only concern this device. Everything else belongs to your profile and also changes the web interface.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überschriften mit %@ gelten nur auf diesem Gerät. Alles andere gehört zu deinem Profil und ändert auch die Weboberfläche."
+          }
+        }
+      }
+    },
+    "Hidden videos stay in the library. Both can also be a page in the tab bar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeblendete Videos bleiben in der Mediathek. Beides geht auch als Seite in der Leiste."
+          }
+        }
+      }
+    },
     "Hide": {
       "localizations": {
         "de": {
@@ -937,6 +967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überall ausblenden"
+          }
+        }
+      }
+    },
+    "Hide from Home": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Start ausblenden"
           }
         }
       }
@@ -1017,6 +1057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Im Browser"
+          }
+        }
+      }
+    },
+    "In the feed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Feed"
           }
         }
       }
@@ -1571,6 +1621,16 @@
         }
       }
     },
+    "Only on this device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf diesem Gerät"
+          }
+        }
+      }
+    },
     "Open Safari extension settings": {
       "localizations": {
         "de": {
@@ -1597,6 +1657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reihenfolge"
+          }
+        }
+      }
+    },
+    "Order and period": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihenfolge und Zeitraum"
           }
         }
       }
@@ -1701,16 +1771,6 @@
         }
       }
     },
-    "Picture in Picture when leaving": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bild in Bild beim Verlassen"
-          }
-        }
-      }
-    },
     "Pictures from videos": {
       "localizations": {
         "de": {
@@ -1777,6 +1837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wiedergabe"
+          }
+        }
+      }
+    },
+    "Player": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Player"
           }
         }
       }
@@ -1961,6 +2031,16 @@
         }
       }
     },
+    "Reminders": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erinnerungen"
+          }
+        }
+      }
+    },
     "Repeat video": {
       "localizations": {
         "de": {
@@ -1977,6 +2057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Standard wiederherstellen"
+          }
+        }
+      }
+    },
+    "Rows above the feed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihen über dem Feed"
           }
         }
       }
@@ -2127,16 +2217,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shorts bildschirmfüllend"
-          }
-        }
-      }
-    },
-    "Shorts on this device": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shorts auf diesem Gerät"
           }
         }
       }
@@ -2301,12 +2381,22 @@
         }
       }
     },
-    "Sound in the background": {
+    "Sound only": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ton im Hintergrund"
+            "value": "Nur Ton"
+          }
+        }
+      }
+    },
+    "Sound only keeps playing on the locked phone and in other apps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Nur Ton“ spielt bei gesperrtem iPhone und in anderen Apps weiter."
           }
         }
       }
@@ -2431,12 +2521,12 @@
         }
       }
     },
-    "Switching Shorts off entirely also removes their tab. To hide only the tab, customize the bar under This device.": {
+    "Switching Shorts off entirely also removes their tab. To hide only the tab, customize the tab bar.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ganz abschalten entfernt auch den Shorts-Tab. Nur den Tab ausblenden: unter „Dieses Gerät“ die Leiste anpassen."
+            "value": "Ganz abschalten entfernt auch den Shorts-Tab. Nur den Tab ausblenden: Leiste anpassen."
           }
         }
       }
@@ -2511,32 +2601,12 @@
         }
       }
     },
-    "These settings belong to your profile and also change the web interface.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Einstellungen gehören zu deinem Profil und ändern auch die Weboberfläche."
-          }
-        }
-      }
-    },
     "This address is not valid.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Diese Adresse ist ungültig."
-          }
-        }
-      }
-    },
-    "This device": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Gerät"
           }
         }
       }
@@ -2781,12 +2851,12 @@
         }
       }
     },
-    "Video page": {
+    "Video page and comments": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Videoseite"
+            "value": "Videoseite und Kommentare"
           }
         }
       }
@@ -2827,6 +2897,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wochen"
+          }
+        }
+      }
+    },
+    "When leaving the app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Verlassen"
+          }
+        }
+      }
+    },
+    "When opening": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Öffnen"
           }
         }
       }
@@ -2901,6 +2991,16 @@
         }
       }
     },
+    "You can bring it back in the settings under Home.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurückholen: Einstellungen, Start."
+          }
+        }
+      }
+    },
     "YouTube did not deliver the comments.": {
       "localizations": {
         "de": {
@@ -2937,6 +3037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Server fragt DeArrow nach Titeln und Bildern, die dessen Community ausgewählt hat."
+          }
+        }
+      }
+    },
+    "Your server needs a few seconds to fetch comments. Loading them with the video hides that wait.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server braucht einige Sekunden für Kommentare. Mit dem Video geladen fällt das Warten weg."
           }
         }
       }

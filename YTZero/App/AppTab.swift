@@ -64,6 +64,7 @@ nonisolated enum AppTab: String, Hashable, CaseIterable, Sendable {
 /// Lets the user choose and order the entries of the tab bar.
 struct TabBarSettings: View {
     @AppStorage(AppTab.storageKey) private var stored = AppTab.standard
+    @AppStorage(DeviceSetting.swipesTabs) private var swipesTabs = true
 
     var body: some View {
         let chosen = AppTab.decode(stored)
@@ -72,7 +73,7 @@ struct TabBarSettings: View {
                 ForEach(chosen, id: \.self) { label($0) }
                     .onMove { source, target in change { $0.move(fromOffsets: source, toOffset: target) } }
                     .onDelete { offsets in change { $0.remove(atOffsets: offsets) } }
-            } header: { Text("In the bar") } footer: {
+            } header: { DeviceHeader(title: "In the bar") } footer: {
                 Text("Home and Search always stay. Three more entries fit between them.")
             }
             Section("Available") {
@@ -89,6 +90,7 @@ struct TabBarSettings: View {
                     .buttonStyle(.plain).disabled(chosen.count >= AppTab.limit)
                 }
             }
+            Section { Toggle("Swipe between tabs", isOn: $swipesTabs) }
             if stored != AppTab.standard { Button("Restore the standard") { withAnimation { stored = AppTab.standard } } }
         }
         .environment(\.editMode, .constant(.active))

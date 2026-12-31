@@ -30,16 +30,26 @@ struct SettingsView: View {
                     if let failure { Text(failure).font(.footnote).foregroundStyle(.red) }
                 }
                 Section {
+                    page("Home", "house") { HomeSettings() }
+                    page("Shorts", "bolt") { ShortsSettings() }
+                    page("Tab bar", "dock.rectangle") { TabBarSettings() }
+                    page("Appearance", "paintbrush") { AppearanceSettings() }
+                } header: { Text("Display") }
+                Section("Player") {
                     page("Playback", "play.rectangle") { PlaybackPage() }
+                    page("Quality", "sparkles.tv") { QualitySettings() }
                     page("Captions", "captions.bubble") { CaptionSettings() }
                     page("SponsorBlock", "forward.end") { SponsorBlockSettings() }
-                    page("Feed", "list.bullet.rectangle") { FeedSettings() }
-                    page("Appearance", "paintbrush") { AppearanceSettings() }
-                    page("DeArrow", "textformat") { DeArrowSettings() }
+                    page("Video page and comments", "text.bubble") { VideoPageSettings() }
+                }
+                Section {
                     page("Filters", "line.3.horizontal.decrease.circle") { FilterSettings() }
+                    page("Reminders", "bell") { ReminderSettings() }
+                    page("YouTube links", "link") { LinkSettings() }
                     page("Plugins", "puzzlepiece.extension") { PluginList() }
-                } footer: { Text("These settings belong to your profile and also change the web interface.") }
-                Section { page("This device", "iphone") { DeviceSettings() } }
+                } header: { Text("Content and links") } footer: {
+                    Text("Headings with \(Image(systemName: "iphone")) only concern this device. Everything else belongs to your profile and also changes the web interface.")
+                }
                 Section("Server") {
                     LabeledContent("Address", value: session.api?.base.absoluteString ?? "")
                     if let version { LabeledContent("Version", value: version) }

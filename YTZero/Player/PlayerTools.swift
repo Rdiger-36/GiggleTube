@@ -97,6 +97,7 @@ struct PlaybackSettings: View {
                     Toggle("Repeat video", isOn: $player.loops)
                     sleepTimer
                 }
+                Section { LeavingPicker() } footer: { Text("Sound only keeps playing on the locked phone and in other apps.") }
                 Section("Picture") {
                     HStack {
                         tool("Previous frame", "backward.frame.fill") { player.stepFrame(forward: false) }

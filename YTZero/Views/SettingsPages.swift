@@ -1,15 +1,18 @@
 import SafariServices
 import SwiftUI
 
-/// One page of profile settings. It is locked when the profile may not change the area.
-struct SettingsPage<Content: View>: View {
+/// One page of settings. What only concerns this phone comes first and is never locked,
+/// the settings of the profile follow and are locked when the profile may not change the area.
+struct SettingsPage<Device: View, Content: View>: View {
     @Environment(Session.self) private var session
     let title: LocalizedStringKey
     let area: String
+    @ViewBuilder var device: Device
     @ViewBuilder var content: Content
 
     var body: some View {
         Form {
+            device
             if !session.allows(area) {
                 Label("An administrator has locked these settings for this profile.", systemImage: "lock.fill").font(.footnote).foregroundStyle(.secondary)
             }
@@ -17,6 +20,20 @@ struct SettingsPage<Content: View>: View {
         }
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     }
+}
+
+extension SettingsPage where Device == EmptyView {
+    /// A page that only holds settings of the profile.
+    init(title: LocalizedStringKey, area: String, @ViewBuilder content: () -> Content) {
+        self.init(title: title, area: area, device: { EmptyView() }, content: content)
+    }
+}
+
+/// The heading of settings that only concern this phone.
+struct DeviceHeader: View {
+    let title: LocalizedStringKey
+
+    var body: some View { Label(title, systemImage: "iphone").accessibilityHint("Only on this device") }
 }
 
 /// A switch for a setting stored as 0 or 1.
@@ -60,6 +77,8 @@ nonisolated enum ServerLanguage {
 }
 
 struct AppearanceSettings: View {
+    @Environment(Session.self) private var session
+
     var body: some View {
         SettingsPage(title: "Appearance", area: "appearance") {
             Section("Titles") {
@@ -72,42 +91,39 @@ struct AppearanceSettings: View {
                     ("progress", Text("Progress only")), ("dimmed", Text("Dimmed")), ("grayscale", Text("Black and white")), ("badge_dimmed", Text("Check mark")),
                 ])
             }
-        }
-    }
-}
-
-struct DeArrowSettings: View {
-    var body: some View {
-        SettingsPage(title: "DeArrow", area: "playback") {
             Section {
                 SettingToggle(title: "Titles without clickbait", key: "dearrow_titles_enabled")
                 SettingToggle(title: "Pictures without clickbait", key: "dearrow_thumbnails_enabled")
-            } footer: { Text("Your server asks DeArrow for titles and pictures chosen by its community.") }
+            } header: { Text("DeArrow") } footer: { Text("Your server asks DeArrow for titles and pictures chosen by its community.") }
+            .disabled(!session.allows("playback"))
         }
     }
 }
 
-struct FeedSettings: View {
+/// What the start page shows and in which order.
+struct HomeSettings: View {
     @Environment(Session.self) private var session
     @StoredArrangement(.feed) private var feed
-    @StoredArrangement(.shorts) private var shorts
+    @AppStorage(DeviceSetting.showsStarted) private var showsStarted = true
+    @AppStorage(DeviceSetting.showsPlanned) private var showsPlanned = true
 
     var body: some View {
-        SettingsPage(title: "Feed", area: "feed") {
+        SettingsPage(title: "Home", area: "feed") {
             Section {
+                Toggle("Continue watching", isOn: $showsStarted)
+                Toggle("Planned for now", isOn: $showsPlanned)
+            } header: { DeviceHeader(title: "Rows above the feed") } footer: {
+                Text("Hidden videos stay in the library. Both can also be a page in the tab bar.")
+            }
+            Section { ArrangementPickers(scope: .feed, arrangement: $feed) } header: { DeviceHeader(title: "Order and period") } footer: {
+                Text("The limit for the oldest videos below still applies to the feed.")
+            }
+        } content: {
+            Section("Feed") {
                 SettingPicker(title: "Date that counts", key: "feed_sort", fallback: "published", options: [("published", Text("By publication")), ("arrival", Text("By arrival"))])
                 SettingToggle(title: "Divide by days", key: "feed_day_dividers")
                 SettingToggle(title: "Keep watched videos", key: "keep_watched_in_feed")
             }
-            Section {
-                SettingPicker(title: "Shorts", key: "show_shorts", fallback: "0", options: [
-                    ("1", Text("Show all")), ("selected", Text("Selected channels")), ("0", Text("Not in the feed")), ("disabled", Text("Switch off entirely")),
-                ])
-            } footer: { Text("Switching Shorts off entirely also removes their tab. To hide only the tab, customize the bar under This device.") }
-            Section { ArrangementPickers(scope: .feed, arrangement: $feed) } header: { Text("Feed on this device") } footer: {
-                Text("The limit for the oldest videos below still applies to the feed.")
-            }
-            Section("Shorts on this device") { ArrangementPickers(scope: .shorts, arrangement: $shorts) }
             Section("Oldest videos") {
                 SettingPicker(title: "Unit", key: "feed_max_age_unit", fallback: "months", options: [
                     ("off", Text("No limit")), ("days", Text("Days")), ("weeks", Text("Weeks")), ("months", Text("Months")), ("years", Text("Years")),
@@ -136,21 +152,93 @@ struct FeedSettings: View {
     }
 }
 
+struct ShortsSettings: View {
+    @StoredArrangement(.shorts) private var shorts
+    @AppStorage(DeviceSetting.fillsShorts) private var fillsShorts = false
+
+    var body: some View {
+        SettingsPage(title: "Shorts", area: "feed") {
+            Section { ArrangementPickers(scope: .shorts, arrangement: $shorts) } header: { DeviceHeader(title: "Order and period") }
+            Section { Toggle("Shorts fill the screen", isOn: $fillsShorts) } header: { DeviceHeader(title: "Display") } footer: {
+                Text("Filling the screen cuts off the sides of Shorts and puts the lower part behind the tab bar.")
+            }
+        } content: {
+            Section {
+                SettingPicker(title: "Shorts", key: "show_shorts", fallback: "0", options: [
+                    ("1", Text("Show all")), ("selected", Text("Selected channels")), ("0", Text("Not in the feed")), ("disabled", Text("Switch off entirely")),
+                ])
+            } header: { Text("In the feed") } footer: { Text("Switching Shorts off entirely also removes their tab. To hide only the tab, customize the tab bar.") }
+        }
+    }
+}
+
+/// The resolution videos start with.
+struct QualitySettings: View {
+    @AppStorage(QualityPreference.wifi) private var wifi = "profile"
+    @AppStorage(QualityPreference.mobile) private var mobile = "profile"
+
+    var body: some View {
+        SettingsPage(title: "Quality", area: "playback") {
+            Section {
+                quality("On Wi-Fi", $wifi)
+                quality("On mobile data", $mobile)
+            } header: { DeviceHeader(title: "Quality") } footer: { Text("Automatic takes what the server picks, up to 1080p. More than 1080p needs a phone that decodes AV1.") }
+        } content: {
+            Section("Profile") {
+                SettingPicker(title: "Preferred quality", key: "player_quality", fallback: "auto", options: [
+                    ("auto", Text("Automatic")), ("hd2160", Text(verbatim: "2160p (4K)")), ("hd1440", Text(verbatim: "1440p")), ("hd1080", Text(verbatim: "1080p")),
+                    ("hd720", Text(verbatim: "720p")), ("large", Text(verbatim: "480p")), ("medium", Text(verbatim: "360p")),
+                ])
+            }
+        }
+    }
+
+    /// One choice of the quality to start with.
+    private func quality(_ title: LocalizedStringKey, _ value: Binding<String>) -> some View {
+        Picker(title, selection: value) {
+            Text("As in the profile").tag("profile")
+            Text("Automatic").tag("auto")
+            ForEach(QualityPreference.resolutions, id: \.self) { Text(verbatim: "\($0)p").tag(String($0)) }
+        }
+    }
+}
+
+/// What stands below a video.
+struct VideoPageSettings: View {
+    var body: some View {
+        SettingsPage(title: "Video page and comments", area: "playback") {
+            Section { SettingToggle(title: "Suggested videos", key: "watch_show_related", fallback: true) }
+            Section {
+                SettingPicker(title: "Comments", key: "watch_show_comments", fallback: "disabled", options: [
+                    ("disabled", Text("Load when opened")), ("scroll", Text("Show the first one")), ("auto", Text("Load with the video")),
+                ])
+                SettingPicker(title: "Comments to load", key: "watch_comments_limit", fallback: "100", options: [50, 100, 200, 500, 1000].map { (String($0), Text(verbatim: String($0))) })
+            } footer: { Text("Your server needs a few seconds to fetch comments. Loading them with the video hides that wait.") }
+            Section("Pictures from videos") {
+                SettingPicker(title: "Format", key: "player_screenshot_format", fallback: "jpeg", options: [("jpeg", Text(verbatim: "JPEG")), ("png", Text(verbatim: "PNG"))])
+                SettingPicker(title: "Frames per second when stepping", key: "enhance_frame_fps", fallback: "30", options: ["24", "25", "30", "50", "60"].map { ($0, Text(verbatim: $0)) })
+            }
+        }
+    }
+}
+
 struct PlaybackPage: View {
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var player
+    @AppStorage(DeviceSetting.jumpSeconds) private var jumpSeconds = 10
     @State private var newSpeed = ""
 
     var body: some View {
         @Bindable var player = player
         SettingsPage(title: "Playback", area: "playback") {
+            Section { LeavingPicker() } header: { DeviceHeader(title: "Background") } footer: { Text("Sound only keeps playing on the locked phone and in other apps.") }
             Section {
-                SettingToggle(title: "Start when opened", key: "watch_autoplay_on_load", fallback: true)
                 Toggle("Autoplay next video", isOn: $player.autoplay)
-                SettingPicker(title: "Preferred quality", key: "player_quality", fallback: "auto", options: [
-                    ("auto", Text("Automatic")), ("hd2160", Text(verbatim: "2160p (4K)")), ("hd1440", Text(verbatim: "1440p")), ("hd1080", Text(verbatim: "1080p")),
-                    ("hd720", Text(verbatim: "720p")), ("large", Text(verbatim: "480p")), ("medium", Text(verbatim: "360p")),
-                ])
+                Picker("Double tap jumps", selection: $jumpSeconds) { ForEach([5, 10, 15, 20, 30], id: \.self) { Text("\($0) seconds").tag($0) } }
+            } header: { DeviceHeader(title: "Controls") }
+        } content: {
+            Section("When opening") {
+                SettingToggle(title: "Start when opened", key: "watch_autoplay_on_load", fallback: true)
                 SettingPicker(title: "Audio track", key: "audio_track", fallback: "dubbed", options: [("dubbed", Text("Dubbed in my language")), ("original", Text("Original sound"))])
             }
             Section("Speed") {
@@ -166,17 +254,6 @@ struct PlaybackPage: View {
                     TextField("Own speed, 0.1 to 4", text: $newSpeed).keyboardType(.decimalPad)
                     Button("Add") { add() }.disabled(parsed == nil)
                 }
-            }
-            Section("Video page") {
-                SettingToggle(title: "Suggested videos", key: "watch_show_related", fallback: true)
-                SettingPicker(title: "Comments", key: "watch_show_comments", fallback: "disabled", options: [
-                    ("disabled", Text("Load when opened")), ("scroll", Text("Show the first one")), ("auto", Text("Load with the video")),
-                ])
-                SettingPicker(title: "Comments to load", key: "watch_comments_limit", fallback: "100", options: [50, 100, 200, 500, 1000].map { (String($0), Text(verbatim: String($0))) })
-            }
-            Section("Pictures from videos") {
-                SettingPicker(title: "Format", key: "player_screenshot_format", fallback: "jpeg", options: [("jpeg", Text(verbatim: "JPEG")), ("png", Text(verbatim: "PNG"))])
-                SettingPicker(title: "Frames per second when stepping", key: "enhance_frame_fps", fallback: "30", options: ["24", "25", "30", "50", "60"].map { ($0, Text(verbatim: $0)) })
             }
         }
     }
@@ -259,54 +336,19 @@ struct SponsorBlockSettings: View {
     }
 }
 
-/// Settings that only concern this phone.
-struct DeviceSettings: View {
-    @AppStorage(DeviceSetting.fillsShorts) private var fillsShorts = false
-    @AppStorage(DeviceSetting.swipesTabs) private var swipesTabs = true
-    @AppStorage(DeviceSetting.jumpSeconds) private var jumpSeconds = 10
-    @AppStorage(DeviceSetting.playsInBackground) private var playsInBackground = true
-    @AppStorage(DeviceSetting.startsPictureInPicture) private var startsPictureInPicture = true
+/// Reminders of videos that were put off.
+struct ReminderSettings: View {
     @Environment(Session.self) private var session
     @Environment(Later.self) private var later
     @AppStorage(Later.remindsKey) private var reminds = false
-    @AppStorage(DeviceSetting.showsStarted) private var showsStarted = true
     @State private var isRefused = false
-    @AppStorage(QualityPreference.wifi) private var wifi = "profile"
-    @AppStorage(QualityPreference.mobile) private var mobile = "profile"
-
-    /// One choice of the quality to start with.
-    private func quality(_ title: LocalizedStringKey, _ value: Binding<String>) -> some View {
-        Picker(title, selection: value) {
-            Text("As in the profile").tag("profile")
-            Text("Automatic").tag("auto")
-            ForEach(QualityPreference.resolutions, id: \.self) { Text(verbatim: "\($0)p").tag(String($0)) }
-        }
-    }
 
     var body: some View {
         Form {
             Section {
-                quality("On Wi-Fi", $wifi)
-                quality("On mobile data", $mobile)
-            } header: { Text("Quality") } footer: { Text("Automatic takes what the server picks, up to 1080p. More than 1080p needs a phone that decodes AV1.") }
-            Section {
                 Toggle("Remind me of planned videos", isOn: $reminds)
-            } footer: { if isRefused { Text("Notifications are switched off for this app in the settings of the phone.") } }
-            Section {
-                Button("Open Safari extension settings") { Task { await openSafariSettings() } }
-            } header: { Text("YouTube links") } footer: {
-                Text("Switch the extension on and allow it for youtube.com, then Safari offers to open videos here. From other apps, share a link and choose YT Zero.")
-            }
-            Section {
-                NavigationLink("Customize the tab bar") { TabBarSettings() }
-                Toggle("Continue watching on Home", isOn: $showsStarted)
-                Toggle("Swipe between tabs", isOn: $swipesTabs)
-                Toggle("Shorts fill the screen", isOn: $fillsShorts)
-            } footer: { Text("Filling the screen cuts off the sides of Shorts and puts the lower part behind the tab bar.") }
-            Section {
-                Picker("Double tap jumps", selection: $jumpSeconds) { ForEach([5, 10, 15, 20, 30], id: \.self) { Text("\($0) seconds").tag($0) } }
-                Toggle("Sound in the background", isOn: $playsInBackground)
-                Toggle("Picture in Picture when leaving", isOn: $startsPictureInPicture)
+            } header: { DeviceHeader(title: "Reminders") } footer: {
+                Text(isRefused ? "Notifications are switched off for this app in the settings of the phone." : "A notification arrives when the time of a planned video has come.")
             }
         }
         .onChange(of: reminds) { _, active in
@@ -317,7 +359,21 @@ struct DeviceSettings: View {
                 } else if let api = session.api { await later.refreshReminders(api) }
             }
         }
-        .navigationTitle("This device").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Reminders").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// How links to YouTube find their way into the app.
+struct LinkSettings: View {
+    var body: some View {
+        Form {
+            Section {
+                Button("Open Safari extension settings") { Task { await openSafariSettings() } }
+            } header: { DeviceHeader(title: "YouTube links") } footer: {
+                Text("Switch the extension on and allow it for youtube.com, then Safari offers to open videos here. From other apps, share a link and choose YT Zero.")
+            }
+        }
+        .navigationTitle("YouTube links").navigationBarTitleDisplayMode(.inline)
     }
 
     /// Opens the switch of the Safari extension, or the settings of the app on systems that cannot jump there.
