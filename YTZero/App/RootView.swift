@@ -46,7 +46,7 @@ struct RootView: View {
                 }
             }
         }
-        .modifier(CopiedLinkOffer(isEnabled: session.api != nil && !player.isExpanded, open: open))
+        .modifier(CopiedLinkOffer(isEnabled: session.api != nil && !player.isExpanded, open: { await open($0) }))
         .modifier(DownloadQuestions())
         .onChange(of: phase) { if phase == .active { Task { await downloads.use(session.api) } } }
         .task(id: session.generation) {
@@ -96,9 +96,9 @@ struct RootView: View {
     }
 
     private var tabs: some View {
-        TabView(selection: Binding(get: { tab }, set: select)) {
-            ForEach(bar, id: \.self, content: entry)
-            if !sidebar.isEmpty { TabSection("More") { ForEach(sidebar, id: \.self, content: entry) }.defaultVisibility(.hidden, for: .tabBar) }
+        TabView(selection: Binding(get: { tab }, set: { select($0) })) {
+            ForEach(bar, id: \.self) { entry($0) }
+            if !sidebar.isEmpty { TabSection("More") { ForEach(sidebar, id: \.self) { entry($0) } }.defaultVisibility(.hidden, for: .tabBar) }
         }
         .modifier(SidebarOnPad())
         // Shorts stand exactly above the bar, so it keeps its size there.
