@@ -26,10 +26,16 @@ jobs:
       - name: Check translations
         run: python3 dev/check-strings.py
 
+      # The project needs the newest Xcode, which is not always the preset one.
+      - name: Choose Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)"
+          xcodebuild -version
+
       - name: Run tests
         run: |
           set -o pipefail
           DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-26") or contains("iOS-27")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
           xcodebuild -scheme YTZero -destination "id=$DEVICE" -derivedDataPath build CODE_SIGN_IDENTITY=- test > test.log 2>&1 \
-            || { grep -E "error:|✘" test.log | sort -u; tail -20 test.log; exit 1; }
+            || { grep -E "error:|✘" test.log | sort -u || true; tail -20 test.log; exit 1; }
           grep "Test run with" test.log

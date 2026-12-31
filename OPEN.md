@@ -7,7 +7,7 @@
 - 1440p and 2160p. The simulator has no AV1 decoder
 - Choice of the sound track, for lack of a test video with several
 - Downloads on a real iPhone while the app is closed, and over mobile data
-- iPad layout, also with the floating player
+- iPad: small windows beside other apps, and the keys on a real keyboard
 - Database backends other than SQLite
 
 ## Missing

@@ -67,7 +67,7 @@ struct RootView: View {
             player.configure(api: session.api, preferences: new)
             if ["dearrow_titles_enabled", "dearrow_thumbnails_enabled"].contains(where: { old.values[$0] != new.values[$0] }) { branding.reset() }
         }
-        .onChange(of: bar) { _, entries in if !entries.contains(tab) { tab = .home } }
+        .onChange(of: bar) { _, entries in if !(entries + sidebar).contains(tab) { tab = .home } }
         .onOpenURL { url in
             guard let link = VideoLink(url.absoluteString) else { return }
             Task { await open(link) }
@@ -78,25 +78,35 @@ struct RootView: View {
             openChannel(channel)
         }
         .onChange(of: player.isExpanded) { _, expanded in
-            AppDelegate.setLandscape(allowed: expanded, rotateTo: expanded || UIDevice.current.userInterfaceIdiom == .pad ? nil : .portrait)
+            AppDelegate.setLandscape(allowed: expanded, rotateTo: expanded || UIDevice.isPad ? nil : .portrait)
         }
     }
 
     /// The entries of the bar from left to right.
     private var bar: [AppTab] { AppTab.bar(storedBar, showsShorts: session.preferences.showsShorts) }
 
+    /// The pages an iPad shows in its sidebar beside those of the bar.
+    private var sidebar: [AppTab] {
+        UIDevice.isPad ? AppTab.choices.filter { !bar.contains($0) && ($0 != .shorts || session.preferences.showsShorts) } : []
+    }
+
+    /// One entry of the bar or the sidebar.
+    private func entry(_ entry: AppTab) -> some TabContent<AppTab> {
+        Tab(value: entry) { page(entry) } label: { Label { Text(entry.title) } icon: { Image(systemName: entry.symbol) } }
+    }
+
     private var tabs: some View {
         TabView(selection: Binding(get: { tab }, set: select)) {
-            ForEach(bar, id: \.self) { entry in
-                Tab(value: entry) { page(entry) } label: { Label { Text(entry.title) } icon: { Image(systemName: entry.symbol) } }
-            }
+            ForEach(bar, id: \.self, content: entry)
+            if !sidebar.isEmpty { TabSection("More") { ForEach(sidebar, id: \.self, content: entry) }.defaultVisibility(.hidden, for: .tabBar) }
         }
+        .modifier(SidebarOnPad())
         // Shorts stand exactly above the bar, so it keeps its size there.
         .tabBarMinimizeBehavior(showsShorts ? .never : .onScrollDown)
         // By itself the bar only comes back at the very top of a page.
         .gesture(ScrollDirection { move in
             if move == .up { bringBackBar() } else if move == .down { scrolledDown = true }
-            let hides = move == .down && UIDevice.current.userInterfaceIdiom == .phone
+            let hides = move == .down && !UIDevice.isPad
             let returns = hidesTop && !hides
             if hidesTop != hides { withAnimation(.snappy(duration: 0.3)) { hidesTop = hides } }
             return returns
@@ -113,7 +123,7 @@ struct RootView: View {
 
     /// Unfolds the bar. Right afterwards the system takes over again, so the next scroll down folds it at once.
     private func bringBackBar() {
-        guard scrolledDown else { return }
+        guard scrolledDown, !UIDevice.isPad else { return }
         scrolledDown = false
         guard !showsShorts, let bar = UITabBarController.current, bar.isFolded else { return }
         bar.unfold()
@@ -209,6 +219,14 @@ struct RootView: View {
     private func openChannel(_ channel: Channel) {
         player.collapse()
         paths[tab, default: []].append(.channel(channel))
+    }
+}
+
+/// Lets the bar of an iPad open into a sidebar.
+private struct SidebarOnPad: ViewModifier {
+    /// Leaves the bar of an iPhone as it is.
+    func body(content: Content) -> some View {
+        if UIDevice.isPad { content.tabViewStyle(.sidebarAdaptable) } else { content }
     }
 }
 

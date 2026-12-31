@@ -12,8 +12,10 @@ struct VideoListView: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 16) {
-                ForEach(pager.videos) { video in
-                    VideoRow(video: video).task { await pager.loadMore(after: video, api: session.api) }
+                RowGrid {
+                    ForEach(pager.videos) { video in
+                        VideoRow(video: video).task { await pager.loadMore(after: video, api: session.api) }
+                    }
                 }
                 ListStatus(pager: pager) { Task { await pager.load(listing, api: session.api) } }
             }

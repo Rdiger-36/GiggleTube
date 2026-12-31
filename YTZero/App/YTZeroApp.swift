@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// Answers the system before every rotation.
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        UIDevice.current.userInterfaceIdiom == .pad ? .all : Self.allowsLandscape ? .allButUpsideDown : .portrait
+        UIDevice.isPad ? .all : Self.allowsLandscape ? .allButUpsideDown : .portrait
     }
 
     /// Allows or forbids landscape and turns the interface when asked to.

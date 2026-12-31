@@ -109,7 +109,7 @@ struct ChannelView: View {
             CardGrid { VideoCard(video: newest, showsChannel: false) }
             if videos.videos.count > 1 {
                 heading("Videos", .videos)
-                VStack(spacing: 14) { ForEach(videos.videos.dropFirst().prefix(4)) { VideoRow(video: $0) } }.padding(.horizontal, 14)
+                RowGrid(spacing: 14) { ForEach(videos.videos.dropFirst().prefix(4)) { VideoRow(video: $0) } }.padding(.horizontal, 14)
             }
         }
         if session.preferences.showsShorts, !shorts.videos.isEmpty {

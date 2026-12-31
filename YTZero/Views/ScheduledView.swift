@@ -29,13 +29,15 @@ struct ScheduledView: View {
     /// One heading with its videos.
     @ViewBuilder private func section(_ title: LocalizedStringKey, _ list: [Video], showsDate: Bool) -> some View {
         Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-        ForEach(list) { video in
-            VStack(alignment: .leading, spacing: 6) {
-                if showsDate, let date = later.date(video) {
-                    Label { Text(date, format: .dateTime.weekday(.wide).day().month().hour().minute()) } icon: { Image(systemName: "clock") }
-                        .font(.caption.weight(.semibold)).foregroundStyle(.tint)
+        RowGrid {
+            ForEach(list) { video in
+                VStack(alignment: .leading, spacing: 6) {
+                    if showsDate, let date = later.date(video) {
+                        Label { Text(date, format: .dateTime.weekday(.wide).day().month().hour().minute()) } icon: { Image(systemName: "clock") }
+                            .font(.caption.weight(.semibold)).foregroundStyle(.tint)
+                    }
+                    VideoRow(video: video)
                 }
-                VideoRow(video: video)
             }
         }
     }

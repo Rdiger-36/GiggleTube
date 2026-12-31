@@ -197,7 +197,7 @@ struct ShortsView: View {
             .aspectRatio(fills ? nil : short?.aspect ?? 9 / 16, contentMode: .fit)
             .clipShape(.rect(cornerRadius: fills ? 0 : 14))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.top, fills ? 0 : insets.top).padding(.bottom, fills ? 0 : insets.bottom)
+            .padding(fills ? EdgeInsets() : insets)
             VStack(spacing: 10) {
                 HStack(alignment: .bottom, spacing: 12) {
                     caption(video)
@@ -211,8 +211,9 @@ struct ShortsView: View {
                 }
                 .frame(height: 2)
             }
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, insets.bottom + 2)
+            // On a wide screen everything stays close to the picture, and beside the sidebar.
+            .frame(maxWidth: UIDevice.isPad ? 620 : .infinity).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .padding(.leading, insets.leading).padding(.trailing, insets.trailing).padding(.bottom, insets.bottom + 2)
         }
         .foregroundStyle(.white)
         .contentShape(.rect)

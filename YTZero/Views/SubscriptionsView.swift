@@ -14,11 +14,13 @@ struct SubscriptionsView: View {
             LazyVStack(alignment: .leading, spacing: 4) {
                 if !live.isEmpty, filter.isEmpty {
                     Text("Live now").font(.headline).padding(.bottom, 6)
-                    ForEach(live) { VideoRow(video: $0).padding(.bottom, 12) }
+                    RowGrid { ForEach(live) { VideoRow(video: $0) } }.padding(.bottom, 12)
                     Text("Channels").font(.headline).padding(.vertical, 6)
                 }
-                ForEach(shown) { channel in
-                    NavigationLink(value: Route.channel(channel)) { ChannelRow(channel: channel) }.buttonStyle(.plain)
+                RowGrid(spacing: 4) {
+                    ForEach(shown) { channel in
+                        NavigationLink(value: Route.channel(channel)) { ChannelRow(channel: channel) }.buttonStyle(.plain)
+                    }
                 }
                 if !loaded, failure == nil { ProgressView().frame(maxWidth: .infinity).padding(40) }
                 if let failure { ContentUnavailableView("Could not load", systemImage: "wifi.exclamationmark", description: Text(failure)) }

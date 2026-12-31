@@ -71,7 +71,7 @@ struct SearchView: View {
         if let failure { ContentUnavailableView("Could not load", systemImage: "wifi.exclamationmark", description: Text(failure)) }
         // Name lookalikes can fill a whole screen, so only the best hits stand above the videos.
         rows(channels.prefix(2))
-        ForEach(videos) { VideoRow(video: $0) }
+        RowGrid { ForEach(videos) { VideoRow(video: $0) } }
         if channels.count > 2 {
             Text("Channels").font(.headline).padding(.top, 8)
             rows(channels.dropFirst(2))

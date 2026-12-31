@@ -51,12 +51,13 @@ What you watch, like or put off is stored on your server. Start a video on the i
 - **Downloads** that play without a connection. The watched position reaches the server later
 - **Show later:** puts a video off to noon, the evening, the weekend or any time, with an optional reminder
 - **Links:** opens YouTube links from the share sheet, the clipboard and Safari
+- **iPad:** sidebar with every page, suggestions beside the video, lists in columns and keys for a keyboard
 - **Your look:** order of the tab bar, accent color and app icon
 - English and German
 
 ## Requirements
 
-- iPhone with iOS 26.1 or newer. It also runs on an iPad, but the layout there is not finished
+- iPhone or iPad with iOS 26.1 or newer
 - A [YT Zero](https://github.com/Pelski/ytzero) server of version 2026.12.13 or newer that the iPhone can reach
 - For 1440p and 2160p an iPhone 15 Pro or newer, because YouTube offers them only as AV1
 

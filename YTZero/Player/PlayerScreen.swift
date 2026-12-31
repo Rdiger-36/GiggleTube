@@ -6,7 +6,7 @@ import SwiftUI
 struct PlayerScreen: View {
     @Environment(PlayerModel.self) private var player
     @AppStorage("miniCorner") private var corner = Corner.bottomTrailing
-    @AppStorage("miniWidth") private var miniWidth = 210.0
+    @AppStorage("miniWidth") private var miniWidth = FloatingPlayer.standardWidth
     @State private var drag: Double = 0
     /// How far the picture is on its way to the small player, from 0 to 1.
     @State private var morph: Double = 1
@@ -18,28 +18,31 @@ struct PlayerScreen: View {
 
     var body: some View {
         GeometryReader { box in
-            let isPad = UIDevice.current.userInterfaceIdiom == .pad
+            let isPad = UIDevice.isPad
             let isFullscreen = isPad ? padFullscreen : box.size.width > box.size.height
             let sideBySide = isPad && !isFullscreen && box.size.width > box.size.height
-            let layout = sideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-            let width = sideBySide ? box.size.width * 0.64 : box.size.width
-            let size = CGSize(width: width, height: isFullscreen ? box.size.height : videoHeight(width: width, limit: box.size.height * 0.55))
+            let width = sideBySide ? box.size.width * 0.68 : box.size.width
+            let size = CGSize(width: width, height: isFullscreen ? box.size.height : videoHeight(width: width, limit: box.size.height * (sideBySide ? 0.7 : 0.55)))
             let flight = Flight(from: size, to: FloatingPlayer.frame(in: box.size, width: miniWidth, aspect: player.aspect, corner: corner), progress: isFullscreen ? 0 : morph)
             let radius = min(24, drag / 4)
             ZStack(alignment: .top) {
                 UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius).fill(isFullscreen ? .black : Color(.systemBackground))
                     .ignoresSafeArea(edges: .bottom).offset(y: morph * (box.size.height + 60))
-                layout {
-                    video(isFullscreen: isFullscreen, isPad: isPad, flight: flight, radius: radius)
-                        .frame(width: isFullscreen ? nil : size.width, height: isFullscreen ? nil : size.height)
-                        .frame(maxWidth: isFullscreen ? .infinity : nil, maxHeight: isFullscreen ? .infinity : nil)
-                        // The video layer keeps its size on the way, because it would redraw with flaws otherwise.
-                        .scaleEffect(isFullscreen ? 1 : flight.scale, anchor: .topLeading)
-                        .offset(isFullscreen ? .zero : flight.offset)
-                        .zIndex(1)
-                    if !isFullscreen {
-                        PlayerDetails().id(player.video?.id).offset(y: morph * (box.size.height + 60))
+                HStack(alignment: .top, spacing: 0) {
+                    VStack(spacing: 0) {
+                        video(isFullscreen: isFullscreen, isPad: isPad, flight: flight, radius: radius)
+                            .frame(width: isFullscreen ? nil : size.width, height: isFullscreen ? nil : size.height)
+                            .frame(maxWidth: isFullscreen ? .infinity : nil, maxHeight: isFullscreen ? .infinity : nil)
+                            // The video layer keeps its size on the way, because it would redraw with flaws otherwise.
+                            .scaleEffect(isFullscreen ? 1 : flight.scale, anchor: .topLeading)
+                            .offset(isFullscreen ? .zero : flight.offset)
+                            .zIndex(1)
+                        if !isFullscreen {
+                            PlayerDetails(showsRelated: !sideBySide).id(player.video?.id).frame(width: width).offset(y: morph * (box.size.height + 60))
+                        }
                     }
+                    .zIndex(1)
+                    if sideBySide { RelatedColumn().id(player.video?.id).offset(y: morph * (box.size.height + 60)) }
                 }
                 .frame(width: box.size.width, height: box.size.height, alignment: .top)
             }
@@ -52,9 +55,23 @@ struct PlayerScreen: View {
         .allowsHitTesting(morph == 0)
         .environment(\.isInsidePlayer, true)
         .accessibilityIdentifier("playerScreen")
+        .background { if UIDevice.isPad { shortcuts } }
         .onAppear { withAnimation(Self.motion) { morph = 0 } }
         .onChange(of: player.isCollapsing) { _, leaves in if leaves { fly() } else if player.isExpanded { withAnimation(Self.motion) { morph = 0 } } }
         .onChange(of: isPulling) { _, pulls in if !pulls, drag > 0, !player.isCollapsing { withAnimation(.snappy) { drag = 0 } } }
+    }
+
+    /// Keys of a connected keyboard, the same as on the web page of the server.
+    private var shortcuts: some View {
+        Group {
+            Button("Play") { player.toggle() }.keyboardShortcut(.space, modifiers: [])
+            Button("Back") { player.skip(-DeviceSetting.jump) }.keyboardShortcut(.leftArrow, modifiers: [])
+            Button("Forward") { player.skip(DeviceSetting.jump) }.keyboardShortcut(.rightArrow, modifiers: [])
+            Button("Full screen") { withAnimation { padFullscreen.toggle() } }.keyboardShortcut("f", modifiers: [])
+            Button("Captions") { player.toggleCaptions() }.keyboardShortcut("c", modifiers: [])
+            Button("Close") { if padFullscreen { padFullscreen = false } else { collapse() } }.keyboardShortcut(.escape, modifiers: [])
+        }
+        .opacity(0).accessibilityHidden(true)
     }
 
     /// Lets the picture shrink into its corner and then hands it over to the small player.
@@ -171,6 +188,8 @@ struct PlayerStill: View {
 
 /// Title, channel, actions, comments and suggestions of the open video.
 struct PlayerDetails: View {
+    /// Whether the suggestions follow below. On a wide screen they have a column of their own.
+    var showsRelated = true
     @Environment(Session.self) private var session
     @Environment(Downloads.self) private var downloads
     @Environment(PlayerModel.self) private var player
@@ -200,9 +219,11 @@ struct PlayerDetails: View {
                     channelRow(video)
                     actions(video)
                     commentTeaser
-                    if session.preferences.showsRelated, !player.related.isEmpty {
+                    if showsRelated, session.preferences.showsRelated, !player.related.isEmpty {
                         Text("Up next").font(.headline).padding(.top, 4)
-                        ForEach(player.related) { VideoCard(video: $0) }
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 18, alignment: .top)], spacing: 16) {
+                            ForEach(player.related) { VideoCard(video: $0) }
+                        }
                     }
                 }
                 .padding(14)
@@ -322,6 +343,25 @@ struct PlayerDetails: View {
         Task {
             do { try await action(api) } catch { if player.video?.id == id { player.update(back) } }
         }
+    }
+}
+
+/// The suggestions beside the video.
+struct RelatedColumn: View {
+    @Environment(Session.self) private var session
+    @Environment(PlayerModel.self) private var player
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                if session.preferences.showsRelated, !player.related.isEmpty {
+                    Text("Up next").font(.headline).accessibilityAddTraits(.isHeader)
+                    ForEach(player.related) { VideoRow(video: $0) }
+                }
+            }
+            .padding(14)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 

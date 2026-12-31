@@ -28,7 +28,7 @@ enum Corner: String {
 struct FloatingPlayer: View {
     @Environment(PlayerModel.self) private var player
     @AppStorage("miniCorner") private var corner = Corner.bottomTrailing
-    @AppStorage("miniWidth") private var storedWidth = 210.0
+    @AppStorage("miniWidth") private var storedWidth = FloatingPlayer.standardWidth
     @State private var offset = CGSize.zero
     /// The width while two fingers or the grip change it.
     @State private var liveWidth: Double?
@@ -38,8 +38,9 @@ struct FloatingPlayer: View {
 
     static let minimum = 150.0
     static let radius = 14.0
-    /// Room for the title bar above and the tab bar below.
-    static let margins = EdgeInsets(top: 54, leading: 12, bottom: 64, trailing: 12)
+    static let standardWidth = UIDevice.isPad ? 340.0 : 210.0
+    /// Room for the title bar above and the tab bar below. An iPad has both at the top.
+    static let margins = UIDevice.isPad ? EdgeInsets(top: 64, leading: 20, bottom: 16, trailing: 20) : EdgeInsets(top: 54, leading: 12, bottom: 64, trailing: 12)
 
     var body: some View {
         GeometryReader { box in

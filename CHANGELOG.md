@@ -12,5 +12,6 @@ The first version, in development.
 - Downloads that play without a connection
 - Videos put off to a later time, with optional reminders
 - YouTube links from the share sheet, the clipboard and Safari
+- Layout of its own for the iPad
 - Tab bar, accent color and app icon to choose
 - English and German

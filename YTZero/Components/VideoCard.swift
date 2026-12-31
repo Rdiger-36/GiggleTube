@@ -55,7 +55,7 @@ struct VideoCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button { player.open(video) } label: { Thumbnail(video: video) }.buttonStyle(.plain)
+            Button { player.open(video) } label: { Thumbnail(video: video) }.buttonStyle(.plain).hoverEffect(.lift)
             HStack(alignment: .top, spacing: 12) {
                 if showsChannel { ChannelLink(video: video) { Avatar(source: video.channelThumbnail) } }
                 Button { player.open(video) } label: {
