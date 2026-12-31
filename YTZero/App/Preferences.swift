@@ -95,6 +95,10 @@ nonisolated enum DeviceSetting {
     static let showsStarted = "showsStarted"
     static let jumpSeconds = "jumpSeconds"
     static let showsPlanned = "showsPlanned"
+    /// The accent color, see `Accent`.
+    static let accent = "accentColor"
+    /// Whether timelines stay red whatever the accent color is.
+    static let redTimeline = "redTimeline"
     /// Whether the search also lists channels the profile does not follow.
     static let findsForeignChannels = "findsForeignChannels"
     /// Whether opening such a channel lets the server look up its videos.

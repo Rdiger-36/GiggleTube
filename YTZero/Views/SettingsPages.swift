@@ -63,6 +63,7 @@ struct SettingPicker: View {
             // Another client may have stored a value this app does not know.
             if !options.contains(where: { $0.0 == value }) { Text(value).tag(value) }
         }
+        .modifier(AccentRefresh())
     }
 }
 
@@ -81,6 +82,8 @@ struct AppearanceSettings: View {
 
     var body: some View {
         SettingsPage(title: "Appearance", area: "appearance") {
+            AccentPicker()
+        } content: {
             Section("Titles") {
                 SettingPicker(title: "Video titles", key: "video_title", fallback: "translated", options: [("translated", Text("Translated")), ("original", Text("Original"))])
                 SettingPicker(title: "Title language", key: "youtube_title_language", fallback: "profile", options: ServerLanguage.options)

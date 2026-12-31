@@ -310,7 +310,7 @@ struct Scrubber: View {
             ZStack(alignment: .bottomLeading) {
                 Rectangle().fill(.white.opacity(0.28)).frame(height: height)
                 Rectangle().fill(.white.opacity(0.35)).frame(width: width * min(1, player.buffered / length), height: height)
-                Rectangle().fill(.tint).frame(width: width * share, height: height)
+                Rectangle().fill(.tint).modifier(TimelineTint()).frame(width: width * share, height: height)
                 ForEach(player.segments, id: \.self) { segment in
                     Rectangle().fill(segment.color).frame(width: max(2, width * (segment.end - segment.start) / length), height: height).offset(x: width * segment.start / length)
                 }
@@ -320,7 +320,7 @@ struct Scrubber: View {
                     }
                 }
                 // The knob keeps inside the picture at both ends.
-                Circle().fill(.tint).frame(width: knob, height: knob)
+                Circle().fill(.tint).modifier(TimelineTint()).frame(width: knob, height: knob)
                     .offset(x: min(max(0, width * share - knob / 2), width - knob), y: (knob - height) / 2)
             }
             .frame(maxHeight: .infinity, alignment: .bottom).contentShape(.rect)

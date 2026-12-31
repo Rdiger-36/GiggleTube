@@ -207,7 +207,7 @@ struct ShortsView: View {
                 .padding(.horizontal, 10)
                 GeometryReader { box in
                     Rectangle().fill(.white.opacity(0.3))
-                    Rectangle().fill(.tint).frame(width: box.size.width * (short?.share ?? 0))
+                    Rectangle().fill(.tint).modifier(TimelineTint()).frame(width: box.size.width * (short?.share ?? 0))
                 }
                 .frame(height: 2)
             }

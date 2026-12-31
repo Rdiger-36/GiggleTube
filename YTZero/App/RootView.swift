@@ -19,6 +19,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     /// Counts how often the search was asked for while it was already open.
     @State private var searchResets = 0
+    /// Whether the bar at the top makes room while the user scrolls down.
+    @State private var hidesTop = false
     /// Whether the user has scrolled down since the bar was last unfolded.
     @State private var scrolledDown = false
     @AppStorage(DeviceSetting.swipesTabs) private var swipesTabs = true
@@ -89,7 +91,15 @@ struct RootView: View {
         // Shorts stand exactly above the bar, so it keeps its size there.
         .tabBarMinimizeBehavior(showsShorts ? .never : .onScrollDown)
         // By itself the bar only comes back at the very top of a page.
-        .gesture(ScrollDirection { goesUp in if goesUp { bringBackBar() } else { scrolledDown = true } })
+        .gesture(ScrollDirection { move in
+            if move == .up { bringBackBar() } else if move == .down { scrolledDown = true }
+            let hides = move == .down && UIDevice.current.userInterfaceIdiom == .phone
+            let returns = hidesTop && !hides
+            if hidesTop != hides { withAnimation(.snappy(duration: 0.3)) { hidesTop = hides } }
+            return returns
+        })
+        .onChange(of: tab) { hidesTop = false }
+        .onChange(of: paths) { hidesTop = false }
     }
 
     /// Unfolds the bar. Right afterwards the system takes over again, so the next scroll down folds it at once.
@@ -135,7 +145,9 @@ struct RootView: View {
         NavigationStack(path: Binding(get: { paths[tab] ?? [] }, set: { paths[tab] = $0 })) {
             content().toolbar { if tab != .shorts { searchItem(tab) } }
                 // Shorts have their own buttons on the picture. The value changes on the way back, otherwise the bar would stay after a search.
-                .toolbarVisibility(tab == .shorts && showsShorts ? .hidden : .automatic, for: .navigationBar)
+                .toolbarVisibility((tab == .shorts && showsShorts) || hidesTop ? .hidden : .automatic, for: .navigationBar)
+                // Keeps the clock readable. Pages further down keep their bar, because the swipe back needs it.
+                .overlay(alignment: .top) { if hidesTop { Color.clear.frame(height: 0).background(Color(.systemBackground).opacity(0.9), ignoresSafeAreaEdges: .top) } }
                 .navigationDestination(for: Route.self) { route in
                 Group {
                     switch route {

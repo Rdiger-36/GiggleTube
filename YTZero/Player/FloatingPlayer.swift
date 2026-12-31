@@ -73,7 +73,7 @@ struct FloatingPlayer: View {
         .accessibilityAction { player.expand() }
         .overlay(alignment: .bottom) {
             GeometryReader { box in
-                Rectangle().fill(.tint).frame(width: player.duration > 0 ? box.size.width * min(1, player.time / player.duration) : 0)
+                Rectangle().fill(.tint).modifier(TimelineTint()).frame(width: player.duration > 0 ? box.size.width * min(1, player.time / player.duration) : 0)
             }
             .frame(height: 3).allowsHitTesting(false)
         }

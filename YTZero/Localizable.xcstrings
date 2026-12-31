@@ -171,6 +171,16 @@
         }
       }
     },
+    "Accent color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akzentfarbe"
+          }
+        }
+      }
+    },
     "Action": {
       "localizations": {
         "de": {
@@ -1421,6 +1431,16 @@
         }
       }
     },
+    "Like the icon of the server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie das Icon des Servers"
+          }
+        }
+      }
+    },
     "Liked videos": {
       "localizations": {
         "de": {
@@ -2001,6 +2021,16 @@
         }
       }
     },
+    "Own color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Farbe"
+          }
+        }
+      }
+    },
     "Own speed, 0.1 to 4": {
       "localizations": {
         "de": {
@@ -2327,6 +2357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zuletzt gesehen"
+          }
+        }
+      }
+    },
+    "Red": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rot"
           }
         }
       }
@@ -2821,6 +2861,16 @@
         }
       }
     },
+    "Standard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        }
+      }
+    },
     "Standard speed": {
       "localizations": {
         "de": {
@@ -3111,6 +3161,16 @@
         }
       }
     },
+    "Timeline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitleiste"
+          }
+        }
+      }
+    },
     "Title": {
       "localizations": {
         "de": {
@@ -3287,6 +3347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version"
+          }
+        }
+      }
+    },
+    "Very dark colors are shown a little brighter, so they stay visible.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sehr dunkle Farben werden etwas heller gezeigt, damit sie sichtbar bleiben."
           }
         }
       }

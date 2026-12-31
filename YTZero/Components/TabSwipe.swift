@@ -67,15 +67,44 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
 
 /// Watches in which direction a page is scrolled, without taking part in the gesture.
 struct ScrollDirection: UIGestureRecognizerRepresentable {
-    /// Receives true when the finger moves down, which scrolls the page up.
-    let changed: (Bool) -> Void
+    enum Move { case up, down, top }
+
+    /// Receives every change of direction, and when a page has arrived at its top. Tells whether a hidden bar comes back for it.
+    let changed: (Move) -> Bool
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         /// The turning point the distance is measured from.
         var start: Double = 0
+        var changed: (Move) -> Bool = { _ in false }
+        /// The page under the finger.
+        private(set) weak var page: UIScrollView?
+        private var observation: NSKeyValueObservation?
 
-        /// Never stands in the way of anything else.
-        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+        /// Never stands in the way of anything else, and notes the page that scrolls.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            if let view = other.view as? UIScrollView, other === view.panGestureRecognizer, view.contentSize.height > view.bounds.height, view !== page { watch(view) }
+            return true
+        }
+
+        /// How far a page is scrolled below its top.
+        func depth(_ view: UIScrollView) -> Double { view.contentOffset.y + view.adjustedContentInset.top }
+
+        /// Notices the way to the top without a finger as well, for example after a tap on the status bar.
+        private func watch(_ view: UIScrollView) {
+            page = view
+            observation = view.observe(\.contentOffset) { [weak self] view, _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.depth(view) < 1 else { return }
+                    // Not in the middle of the layout this may come from.
+                    Task {
+                        guard self.changed(.top) else { return }
+                        // The returning bar covers the beginning of the page, so the page follows.
+                        try? await Task.sleep(for: .milliseconds(320))
+                        if !view.isTracking, self.depth(view) > 0, self.depth(view) < 120 { view.setContentOffset(CGPoint(x: view.contentOffset.x, y: -view.adjustedContentInset.top), animated: true) }
+                    }
+                }
+            }
+        }
     }
 
     /// Creates the delegate.
@@ -86,17 +115,22 @@ struct ScrollDirection: UIGestureRecognizerRepresentable {
         let pan = UIPanGestureRecognizer()
         pan.cancelsTouchesInView = false
         pan.delegate = context.coordinator
+        context.coordinator.changed = changed
         return pan
     }
 
+    /// Takes over the current action.
+    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) { context.coordinator.changed = changed }
+
     /// Reports a direction once the finger has moved far enough in it.
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
-        let moved = pan.translation(in: pan.view)
-        if pan.state == .began { context.coordinator.start = 0 }
+        let moved = pan.translation(in: pan.view), watcher = context.coordinator
+        if pan.state == .began { watcher.start = 0 }
         guard pan.state == .changed, abs(moved.y) > abs(moved.x) else { return }
-        let distance = moved.y - context.coordinator.start
+        let distance = moved.y - watcher.start
         guard abs(distance) > 16 else { return }
-        context.coordinator.start = moved.y
-        changed(distance > 0)
+        watcher.start = moved.y
+        // Near the top there is nothing to gain, and the page would jump back and forth.
+        if distance > 0 { _ = changed(.up) } else if let page = watcher.page, page.isTracking, watcher.depth(page) > 120 { _ = changed(.down) }
     }
 }

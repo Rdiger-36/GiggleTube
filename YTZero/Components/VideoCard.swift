@@ -31,7 +31,7 @@ struct Thumbnail: View {
                 if let progress = video.progress {
                     GeometryReader { box in
                         Rectangle().fill(.white.opacity(0.35))
-                        Rectangle().fill(.tint).frame(width: box.size.width * progress)
+                        Rectangle().fill(.tint).modifier(TimelineTint()).frame(width: box.size.width * progress)
                     }
                     .frame(height: 3)
                 }

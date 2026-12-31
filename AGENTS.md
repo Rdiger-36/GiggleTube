@@ -16,6 +16,8 @@ SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and 
 - `PlayerScreen` flies the running picture into the frame `FloatingPlayer.frame` names and only then hands over. Leave the player with `PlayerModel.collapse()`, never by switching `isExpanded` off.
 - The search is a page (`Route.search`), not a tab. `RootView.stack` puts its button on every page, so a page never adds one itself.
 - The system unfolds a minimized tab bar without a transition. `UITabBarController.unfold()` animates it and only runs while `isFolded`.
+- `ScrollDirection` moves both bars. Only the root page of a tab hides its navigation bar, because without one the swipe back stops working.
+- Colors of buttons and progress come from `.tint`, never from `Color.accentColor`, because the user chooses them (`Accent`).
 - Settings of a profile change through `Session.set` only. It shows them at once, sends one request after the other and takes refused ones back.
 - Settings are ordered by topic. In a `SettingsPage` the settings of the device come first under a `DeviceHeader`, those of the profile follow.
 - `LeavingAction` decides about the background. The layer keeps the player, `audiovisualBackgroundPlaybackPolicy` does the rest. A controller for Picture in Picture may only exist while it is wanted, because iOS starts it for a large player no matter what the automatic flag says. The iPad simulator can show this.

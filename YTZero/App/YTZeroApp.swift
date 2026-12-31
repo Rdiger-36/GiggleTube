@@ -47,8 +47,10 @@ struct YTZeroApp: App {
     @State private var branding = Branding()
     @State private var later = Later()
     @State private var downloads = Downloads()
+    @AppStorage(DeviceSetting.accent) private var accent = ""
 
     var body: some Scene {
+        let color = Accent.color(accent, server: session.settings["app_icon_color"])
         WindowGroup {
             RootView()
                 .environment(session)
@@ -57,7 +59,9 @@ struct YTZeroApp: App {
                 .environment(later)
                 .environment(downloads)
                 .preferredColorScheme(.dark)
-                .tint(.accentColor)
+                .tint(color)
+                // Dialogs and text fields of UIKit do not know the color of SwiftUI.
+                .onChange(of: color, initial: true) { Task { Accent.applyToWindows(color) } }
         }
     }
 }

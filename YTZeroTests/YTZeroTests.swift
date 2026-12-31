@@ -393,3 +393,12 @@ struct ProfileTests {
         #expect(try JSONDecoder().decode(Profile.self, from: JSONEncoder().encode(profile)) == profile)
     }
 }
+
+struct AccentTests {
+    /// A chosen color survives storing, and dark ones become visible.
+    @Test func keepsColors() {
+        #expect(Accent.hex(Accent.color("#3d8bff", server: nil)) == "#3d8bff")
+        #expect(Accent.hex(Accent.color(Accent.server, server: "#0a5fff")) == "#0a5fff")
+        #expect(Accent.hex(Accent.color("#000000", server: nil)) == "#999999")
+    }
+}
