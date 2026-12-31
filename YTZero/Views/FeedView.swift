@@ -35,8 +35,11 @@ struct FeedView: View {
         }
         .refreshable { pager.reshuffle(); await reload() }
         .navigationTitle(Text(verbatim: "YT Zero"))
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .navigationBarTitleDisplayMode(.inline)
+        // The name stays for the back button, on the page itself the logo stands for it.
+        .toolbar(removing: .title)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) { Logo().frame(width: 34, height: 34) }.sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .topBarTrailing) {
                 ArrangementMenu(scope: .feed, arrangement: $arrangement) { pager.reshuffle(); Task { await loadFeed() } }
             }
@@ -158,5 +161,32 @@ struct OfflineNote: View {
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
         .background(.fill.tertiary, in: .rect(cornerRadius: 14)).padding(.horizontal, 14)
+    }
+}
+
+/// The icon of the server, which draws it in the color chosen there.
+struct Logo: View {
+    @Environment(Session.self) private var session
+    @State private var image = UIImage(contentsOfFile: Logo.file.path)
+    /// The last icon, so it is there at once and without a connection.
+    private static let file = URL.cachesDirectory.appending(path: "server-icon.png")
+
+    var body: some View {
+        Group {
+            if let image { Image(uiImage: image).resizable() } else {
+                Rectangle().fill(.tint).overlay { Image(systemName: "play.fill").foregroundStyle(.white) }
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        // The same corners as on the web page of the server.
+        .clipShape(.rect(cornerRadius: 7.5))
+        .accessibilityElement().accessibilityLabel(Text(verbatim: "YT Zero")).accessibilityAddTraits(.isHeader)
+        .task {
+            guard let request = session.api?.imageRequest("/icon-192.png"),
+                  let (data, response) = try? await APIClient.session.data(for: request),
+                  (response as? HTTPURLResponse)?.statusCode == 200, let loaded = UIImage(data: data) else { return }
+            image = loaded
+            try? data.write(to: Self.file, options: .atomic)
+        }
     }
 }

@@ -9,7 +9,8 @@ struct SearchView: View {
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var player
     @State private var text = ""
-    @FocusState private var isTyping: Bool
+    @State private var wantsFocus = false
+    @State private var width: Double = 0
     @State private var scope = Scope.youtube
     @State private var submitted = ""
     @State private var suggestions: [String] = []
@@ -23,19 +24,26 @@ struct SearchView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
+                Picker("Search in", selection: $scope) {
+                    Text(verbatim: "YouTube").tag(Scope.youtube)
+                    Text("Library").tag(Scope.library)
+                }
+                .pickerStyle(.segmented)
                 if submitted.isEmpty || text != submitted { proposals } else { results }
             }
             .padding(14)
         }
-        .navigationTitle("Search").toolbarTitleDisplayMode(.inlineLarge)
-        .searchable(text: $text, prompt: "Search YouTube")
-        .searchFocused($isTyping)
-        .onChange(of: resets) { startOver() }
-        .searchScopes($scope) {
-            Text(verbatim: "YouTube").tag(Scope.youtube)
-            Text("Library").tag(Scope.library)
+        .scrollDismissesKeyboard(.immediately)
+        .navigationTitle("Search").navigationBarTitleDisplayMode(.inline)
+        // The search field of the system brings a page of its own with it, which gets in the way of going back.
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                SearchField(text: $text, wantsFocus: $wantsFocus) { submit(text) }.frame(width: min(640, max(200, width - 92)))
+            }
         }
-        .onSubmit(of: .search) { submit(text) }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
+        .onAppear { if submitted.isEmpty { startOver() } }
+        .onChange(of: resets) { startOver() }
         .task(id: text) {
             guard text.count >= 2, text != submitted else { return }
             try? await Task.sleep(for: .milliseconds(250))
@@ -84,12 +92,7 @@ struct SearchView: View {
         submitted = ""
         suggestions = []
         failure = nil
-        isTyping = true
-        // When a page still has to slide away, the field only takes the keyboard afterwards.
-        Task {
-            try? await Task.sleep(for: .milliseconds(600))
-            if text.isEmpty { isTyping = true }
-        }
+        wantsFocus = true
     }
 
     /// Starts a search and remembers its text.
@@ -109,6 +112,8 @@ struct SearchView: View {
         }
         text = query
         submitted = query
+        wantsFocus = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         recent = Array(([query] + recent.filter { $0 != query }).prefix(12))
         UserDefaults.standard.set(recent, forKey: "recentSearches")
     }
@@ -140,5 +145,77 @@ struct SearchView: View {
             failure = error.localizedDescription
         }
         isLoading = false
+    }
+}
+
+/// The search field next to the back button.
+private struct SearchField: View {
+    @Binding var text: String
+    /// Asks for the keyboard and is taken back once it is there.
+    @Binding var wantsFocus: Bool
+    let submit: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+            SearchInput(text: $text, wantsFocus: $wantsFocus, submit: submit)
+            if !text.isEmpty {
+                Button("Clear text", systemImage: "xmark.circle.fill") { text = ""; wantsFocus = true }
+                    .labelStyle(.iconOnly).foregroundStyle(.secondary).buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 14).frame(maxWidth: .infinity).frame(height: 44).glassEffect(.regular.interactive(), in: .capsule)
+    }
+}
+
+/// The text field of UIKit, because SwiftUI cannot open the keyboard for a field in a toolbar.
+private struct SearchInput: UIViewRepresentable {
+    @Binding var text: String
+    @Binding var wantsFocus: Bool
+    let submit: () -> Void
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var parent: SearchInput
+
+        /// Keeps the values the field writes to.
+        init(_ parent: SearchInput) { self.parent = parent }
+
+        /// Passes on what was typed.
+        @objc func edited(_ field: UITextField) { parent.text = field.text ?? "" }
+
+        /// Starts the search with the key of the keyboard.
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            parent.submit()
+            return false
+        }
+    }
+
+    /// Creates the delegate.
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    /// Creates the field.
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        field.placeholder = String(localized: "Search YouTube")
+        field.font = .preferredFont(forTextStyle: .body)
+        field.returnKeyType = .search
+        field.autocorrectionType = .no
+        field.delegate = context.coordinator
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.addTarget(context.coordinator, action: #selector(Coordinator.edited), for: .editingChanged)
+        return field
+    }
+
+    /// Takes over a new text and opens the keyboard if that is wanted.
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.parent = self
+        if field.text != text { field.text = text }
+        guard wantsFocus else { return }
+        Task {
+            // While a page is still sliding, the field does not take the keyboard yet.
+            for _ in 0..<15 where context.coordinator.parent.wantsFocus {
+                if field.window != nil, field.isFirstResponder || field.becomeFirstResponder() { context.coordinator.parent.wantsFocus = false } else { try? await Task.sleep(for: .milliseconds(80)) }
+            }
+        }
     }
 }

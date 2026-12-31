@@ -101,6 +101,7 @@ struct ShortsView: View {
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var main
     let isVisible: Bool
+    let search: () -> Void
     @State private var pager = VideoPager()
     @State private var current: String?
     @State private var players: [String: ShortPlayer] = [:]
@@ -144,9 +145,12 @@ struct ShortsView: View {
         .onChange(of: isVisible) { sync() }
         .onDisappear { players.values.forEach { $0.pause() } }
         .overlay(alignment: .topTrailing) {
-            ArrangementMenu(scope: .shorts, arrangement: $arrangement) { pager.reshuffle(); Task { await load() } }
-                .labelStyle(.iconOnly).font(.headline).foregroundStyle(.white).frame(width: 40, height: 40)
-                .background(.ultraThinMaterial, in: .circle).padding(10)
+            HStack(spacing: 10) {
+                ArrangementMenu(scope: .shorts, arrangement: $arrangement) { pager.reshuffle(); Task { await load() } }
+                    .frame(width: 40, height: 40).background(.ultraThinMaterial, in: .circle)
+                Button(action: search) { Label("Search", systemImage: "magnifyingglass").frame(width: 40, height: 40).background(.ultraThinMaterial, in: .circle) }
+            }
+            .labelStyle(.iconOnly).font(.headline).foregroundStyle(.white).padding(10)
         }
         .onChange(of: arrangement) { if isVisible { Task { await load() } } else { pager = VideoPager() } }
         .sheet(item: $picksTime) { video in LaterPicker(video: video) { if case .success = $0 { planned.insert(video.id) } } }

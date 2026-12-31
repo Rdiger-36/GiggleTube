@@ -6,7 +6,7 @@ enum Route: Hashable {
     case videos(String, APIClient.Listing)
     case playlist(Playlist)
     case channelPlaylist(ChannelPlaylist)
-    case scheduled, downloads
+    case scheduled, downloads, search
 }
 
 /// Shows the pairing screen or the tabs, with the player on top of both.
@@ -17,10 +17,8 @@ struct RootView: View {
     @Environment(Later.self) private var later
     @Environment(Downloads.self) private var downloads
     @Environment(\.scenePhase) private var phase
-    /// Counts the taps on the search entry while it is open.
+    /// Counts how often the search was asked for while it was already open.
     @State private var searchResets = 0
-    /// True for a moment to make the system unfold the bar.
-    @State private var showsFullBar = false
     /// Whether the user has scrolled down since the bar was last unfolded.
     @State private var scrolledDown = false
     @AppStorage(DeviceSetting.swipesTabs) private var swipesTabs = true
@@ -37,7 +35,7 @@ struct RootView: View {
             } else {
                 tabs.id(session.generation).accessibilityHidden(player.isExpanded && player.video != nil)
                 // Shorts fill the screen and pause the other video, so the small player steps aside.
-                if !player.isExpanded, player.video != nil, tab != .shorts { FloatingPlayer().transition(.identity).zIndex(1) }
+                if !player.isExpanded, player.video != nil, !showsShorts { FloatingPlayer().transition(.identity).zIndex(1) }
                 if player.isExpanded, player.video != nil {
                     // It animates its own way from and to the corner.
                     PlayerScreen().transition(.identity).zIndex(2)
@@ -83,14 +81,13 @@ struct RootView: View {
     private var bar: [AppTab] { AppTab.bar(storedBar, showsShorts: session.preferences.showsShorts) }
 
     private var tabs: some View {
-        TabView(selection: Binding(get: { tab }, set: select)) {
-            ForEach(bar.dropLast(), id: \.self) { entry in
+        TabView(selection: $tab) {
+            ForEach(bar, id: \.self) { entry in
                 Tab(value: entry) { page(entry) } label: { Label { Text(entry.title) } icon: { Image(systemName: entry.symbol) } }
             }
-            Tab(value: .search, role: .search) { page(.search) }
         }
         // Shorts stand exactly above the bar, so it keeps its size there.
-        .tabBarMinimizeBehavior(tab == .shorts || showsFullBar ? .never : .onScrollDown)
+        .tabBarMinimizeBehavior(showsShorts ? .never : .onScrollDown)
         // By itself the bar only comes back at the very top of a page.
         .gesture(ScrollDirection { goesUp in if goesUp { bringBackBar() } else { scrolledDown = true } })
     }
@@ -99,27 +96,30 @@ struct RootView: View {
     private func bringBackBar() {
         guard scrolledDown else { return }
         scrolledDown = false
-        withAnimation(.snappy) { showsFullBar = true }
+        guard !showsShorts, let bar = UITabBarController.current, bar.isFolded else { return }
+        bar.unfold()
         Task {
             try? await Task.sleep(for: .milliseconds(450))
-            showsFullBar = false
+            bar.tabBarMinimizeBehavior = showsShorts ? .never : .onScrollDown
         }
     }
 
-    /// Changes the tab. Another tap on the open search starts it over.
-    private func select(_ entry: AppTab) {
-        if entry == .search, tab == .search {
-            paths[.search] = []
+    /// Whether the Shorts themselves are on the screen and not a page opened from them.
+    private var showsShorts: Bool { tab == .shorts && (paths[.shorts] ?? []).isEmpty }
+
+    /// Opens the search on top of a tab. A search further down in the same tab is reused and starts over.
+    private func openSearch(in tab: AppTab) {
+        if let index = paths[tab]?.firstIndex(of: .search) {
+            paths[tab]?.removeSubrange((index + 1)...)
             searchResets += 1
-        }
-        tab = entry
+        } else { paths[tab, default: []].append(.search) }
     }
 
     /// The content of one tab.
     @ViewBuilder private func page(_ entry: AppTab) -> some View {
         switch entry {
         case .home: stack(entry) { FeedView() }
-        case .shorts: ShortsView(isVisible: tab == .shorts && !player.isExpanded).modifier(swipe(.shorts))
+        case .shorts: stack(entry) { ShortsView(isVisible: showsShorts && !player.isExpanded) { openSearch(in: .shorts) } }
         case .subscriptions: stack(entry) { SubscriptionsView() }
         case .continueWatching: stack(entry) { VideoListView(title: String(localized: entry.title), listing: .inProgress) }
         case .planned: stack(entry) { ScheduledView() }
@@ -127,25 +127,36 @@ struct RootView: View {
         case .liked: stack(entry) { VideoListView(title: String(localized: entry.title), listing: .liked) }
         case .library: stack(entry) { LibraryView() }
         case .downloads: stack(entry) { DownloadsView() }
-        case .search: stack(entry) { SearchView(resets: searchResets) }
         }
     }
 
     /// Wraps a tab in its own navigation stack.
     private func stack(_ tab: AppTab, @ViewBuilder content: () -> some View) -> some View {
         NavigationStack(path: Binding(get: { paths[tab] ?? [] }, set: { paths[tab] = $0 })) {
-            content().navigationDestination(for: Route.self) { route in
-                switch route {
-                case .channel(let channel): ChannelView(channel: channel)
-                case .videos(let title, let listing): VideoListView(title: title, listing: listing)
-                case .scheduled: ScheduledView()
-                case .downloads: DownloadsView()
-                case .channelPlaylist(let playlist): VideoListView(title: playlist.title, listing: .channelPlaylist(playlist.id))
-                case .playlist(let playlist): VideoListView(title: playlist.name, listing: .playlist(playlist.id), playlist: playlist)
+            content().toolbar { if tab != .shorts { searchItem(tab) } }
+                // Shorts have their own buttons on the picture. The value changes on the way back, otherwise the bar would stay after a search.
+                .toolbarVisibility(tab == .shorts && showsShorts ? .hidden : .automatic, for: .navigationBar)
+                .navigationDestination(for: Route.self) { route in
+                Group {
+                    switch route {
+                    case .search: SearchView(resets: searchResets)
+                    case .channel(let channel): ChannelView(channel: channel)
+                    case .videos(let title, let listing): VideoListView(title: title, listing: listing)
+                    case .scheduled: ScheduledView()
+                    case .downloads: DownloadsView()
+                    case .channelPlaylist(let playlist): VideoListView(title: playlist.title, listing: .channelPlaylist(playlist.id))
+                    case .playlist(let playlist): VideoListView(title: playlist.name, listing: .playlist(playlist.id), playlist: playlist)
+                    }
                 }
+                .toolbar { if route != .search { searchItem(tab) } }
             }
         }
         .modifier(swipe(tab))
+    }
+
+    /// The magnifying glass at the top right.
+    private func searchItem(_ tab: AppTab) -> some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) { Button("Search", systemImage: "magnifyingglass") { openSearch(in: tab) } }
     }
 
     /// Makes a tab follow a sideways swipe. Inside a stack the system uses the same swipe to go back.
@@ -174,7 +185,6 @@ struct RootView: View {
 
     /// Leaves the player and shows a channel in the current tab.
     private func openChannel(_ channel: Channel) {
-        if tab == .shorts { tab = .home }
         player.collapse()
         paths[tab, default: []].append(.channel(channel))
     }
@@ -192,5 +202,41 @@ struct TabSwipe: ViewModifier {
     func body(content: Content) -> some View {
         content.offset(x: slide).opacity(1 - min(0.5, abs(slide) / 400))
             .gesture(SidewaysPan(isEnabled: isEnabled, sparesRows: sparesRows, changed: changed, ended: ended))
+    }
+}
+
+extension UITabBarController {
+    /// The controller behind the tabs of the app.
+    static var current: UITabBarController? {
+        let roots = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }
+        return roots.lazy.compactMap(find).first
+    }
+
+    /// Whether only the first entry is left of the bar. Touches on its right half then reach the page behind it.
+    var isFolded: Bool {
+        let spot = CGPoint(x: view.bounds.width * 0.7, y: view.bounds.maxY - max(view.safeAreaInsets.bottom, 60) + 10)
+        return view.hitTest(spot, with: nil)?.isDescendant(of: tabBar) != true
+    }
+
+    /// Shows the whole bar. The system jumps there without a transition, so the bar grows out of the folded one by itself.
+    func unfold() {
+        UIView.performWithoutAnimation {
+            tabBarMinimizeBehavior = .never
+            view.layoutIfNeeded()
+            guard !UIAccessibility.isReduceMotionEnabled else { return }
+            // The first entry stays roughly where the folded bar was.
+            let share = 0.3, fixed = 44.0
+            tabBar.transform = CGAffineTransform(translationX: (fixed - tabBar.bounds.midX) * (1 - share), y: 0).scaledBy(x: share, y: 0.8)
+            tabBar.alpha = 0.4
+        }
+        UIView.animate(springDuration: 0.4, bounce: 0.15, options: .allowUserInteraction) {
+            tabBar.transform = .identity
+            tabBar.alpha = 1
+        }
+    }
+
+    /// Looks for a tab bar controller below another controller.
+    private static func find(in parent: UIViewController) -> UITabBarController? {
+        parent as? UITabBarController ?? parent.children.lazy.compactMap(find).first
     }
 }

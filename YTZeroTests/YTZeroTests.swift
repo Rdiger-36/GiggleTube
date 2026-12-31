@@ -106,7 +106,7 @@ struct FloatingPlayerTests {
     /// Tabs end at both sides.
     @Test func tabsHaveNeighbours() {
         let full = AppTab.bar(AppTab.standard, showsShorts: true), short = AppTab.bar(AppTab.standard, showsShorts: false)
-        #expect(AppTab.neighbour(in: full, of: .home, 1) == .shorts && AppTab.neighbour(in: full, of: .home, -1) == nil && AppTab.neighbour(in: full, of: .search, 1) == nil)
+        #expect(AppTab.neighbour(in: full, of: .home, 1) == .shorts && AppTab.neighbour(in: full, of: .home, -1) == nil && AppTab.neighbour(in: full, of: .library, 1) == nil)
         #expect(AppTab.neighbour(in: short, of: .home, 1) == .subscriptions && AppTab.neighbour(in: short, of: .subscriptions, -1) == .home)
     }
 }
@@ -265,8 +265,8 @@ struct TabBarTests {
     @Test func readsStoredBar() {
         #expect(AppTab.decode("library,nonsense,library,home,search,planned") == [.library, .planned])
         #expect(AppTab.decode("shorts,library,planned,history,liked").count == AppTab.limit)
-        #expect(AppTab.bar(AppTab.standard, showsShorts: false) == [.home, .subscriptions, .library, .search])
-        #expect(AppTab.bar("", showsShorts: true) == [.home, .search])
+        #expect(AppTab.bar(AppTab.standard, showsShorts: false) == [.home, .subscriptions, .library])
+        #expect(AppTab.bar("", showsShorts: true) == [.home])
     }
 }
 

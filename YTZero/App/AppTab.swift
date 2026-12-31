@@ -2,12 +2,12 @@ import SwiftUI
 
 /// A place the tab bar can lead to.
 nonisolated enum AppTab: String, Hashable, CaseIterable, Sendable {
-    case home, shorts, subscriptions, continueWatching, planned, history, liked, downloads, library, search
+    case home, shorts, subscriptions, continueWatching, planned, history, liked, downloads, library
 
-    /// Start and search always stay, the first because it leads to the settings.
-    static let choices = allCases.filter { $0 != .home && $0 != .search }
-    /// The bar of an iPhone holds five entries, two of them are fixed.
-    static let limit = 3
+    /// Start always stays, because it leads to the settings.
+    static let choices = allCases.filter { $0 != .home }
+    /// The bar of an iPhone holds five entries, one of them is fixed.
+    static let limit = 4
     static let storageKey = "tabBar"
     static let standard = "shorts,subscriptions,library"
 
@@ -23,7 +23,7 @@ nonisolated enum AppTab: String, Hashable, CaseIterable, Sendable {
 
     /// The complete bar. Shorts leave it when the profile switched them off.
     static func bar(_ text: String, showsShorts: Bool) -> [AppTab] {
-        [.home] + decode(text).filter { showsShorts || $0 != .shorts } + [.search]
+        [.home] + decode(text).filter { showsShorts || $0 != .shorts }
     }
 
     /// The entry next to a tab, or nil at either end.
@@ -43,7 +43,6 @@ nonisolated enum AppTab: String, Hashable, CaseIterable, Sendable {
         case .liked: "Liked videos"
         case .downloads: "Downloads"
         case .library: "Library"
-        case .search: "Search"
         }
     }
 
@@ -58,7 +57,6 @@ nonisolated enum AppTab: String, Hashable, CaseIterable, Sendable {
         case .liked: "hand.thumbsup.fill"
         case .downloads: "arrow.down.circle.fill"
         case .library: "books.vertical.fill"
-        case .search: "magnifyingglass"
         }
     }
 }
@@ -76,7 +74,7 @@ struct TabBarSettings: View {
                     .onMove { source, target in change { $0.move(fromOffsets: source, toOffset: target) } }
                     .onDelete { offsets in change { $0.remove(atOffsets: offsets) } }
             } header: { DeviceHeader(title: "In the bar") } footer: {
-                Text("Home and Search always stay. Three more entries fit between them.")
+                Text("Home always stays. Four more entries fit next to it. The search is at the top right of every page.")
             }
             Section("Available") {
                 // Another kind of id than above, otherwise a row that changes the section keeps its look without handles.

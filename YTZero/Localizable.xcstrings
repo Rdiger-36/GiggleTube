@@ -551,6 +551,16 @@
         }
       }
     },
+    "Clear text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text löschen"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "de": {
@@ -1221,12 +1231,12 @@
         }
       }
     },
-    "Home and Search always stay. Three more entries fit between them.": {
+    "Home always stays. Four more entries fit next to it. The search is at the top right of every page.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start und Suchen bleiben immer. Dazwischen passen drei weitere Einträge."
+            "value": "Start bleibt immer. Daneben passen vier weitere Einträge. Die Suche ist auf jeder Seite oben rechts."
           }
         }
       }
