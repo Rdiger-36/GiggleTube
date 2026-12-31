@@ -14,5 +14,7 @@ The first version, in development.
 - YouTube links from the share sheet, the clipboard and Safari
 - Layout of its own for the iPad
 - App for the Apple TV
+- Moving through Shorts along their timeline
+- Seen Shorts leave the feed, which can be switched off
 - Tab bar, accent color and app icon to choose
 - English and German

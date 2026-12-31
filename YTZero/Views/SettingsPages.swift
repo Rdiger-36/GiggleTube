@@ -159,10 +159,14 @@ struct HomeSettings: View {
 struct ShortsSettings: View {
     @StoredArrangement(.shorts) private var shorts
     @AppStorage(DeviceSetting.fillsShorts) private var fillsShorts = false
+    @AppStorage(DeviceSetting.dropsSeenShorts) private var dropsSeen = true
 
     var body: some View {
         SettingsPage(title: "Shorts", area: "feed") {
             Section { ArrangementPickers(scope: .shorts, arrangement: $shorts) } header: { DeviceHeader(title: "Order and period") }
+            Section { Toggle("Take seen Shorts out of the feed", isOn: $dropsSeen) } header: { DeviceHeader(title: "Seen Shorts") } footer: {
+                Text("A Short counts as seen once you scroll on. Your profile keeps it in the archive, where the web interface can bring it back.")
+            }
             Section { Toggle("Shorts fill the screen", isOn: $fillsShorts) } header: { DeviceHeader(title: "Display") } footer: {
                 Text("Filling the screen cuts off the sides of Shorts and puts the lower part behind the tab bar.")
             }

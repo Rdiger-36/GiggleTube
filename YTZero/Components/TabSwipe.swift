@@ -21,7 +21,7 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
             var hit = view.hitTest(pan.location(in: view), with: nil)
             while let current = hit {
                 if let scroll = current as? UIScrollView, scroll.isScrollEnabled, scroll.contentSize.width > scroll.bounds.width + 1 { return false }
-                if current is UISlider || current is UITextField { return false }
+                if current is UISlider || current is UITextField || current is ScrubArea { return false }
                 if sparesRows, current is UICollectionViewCell || current is UITableViewCell { return false }
                 hit = current.superview
             }

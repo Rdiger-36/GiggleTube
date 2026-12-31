@@ -80,6 +80,8 @@ nonisolated enum LeavingAction: String, CaseIterable, Sendable {
 /// Settings that belong to this device and never reach the server.
 nonisolated enum DeviceSetting {
     static let fillsShorts = "shortsFill"
+    /// Whether Shorts leave the feed once the user has scrolled past them.
+    static let dropsSeenShorts = "dropsSeenShorts"
     static let swipesTabs = "swipeTabs"
     static let showsStarted = "showsStarted"
     static let jumpSeconds = "jumpSeconds"

@@ -429,3 +429,14 @@ struct AppIconTests {
         #expect(bundled == Set(icons.compactMap(\.name)))
     }
 }
+
+struct PagingTests {
+    /// Entries that left the listing pull the next page forward, so nothing in between is skipped.
+    @Test func followsDroppedEntries() {
+        #expect(VideoPager.next(after: 0, dropped: 0, size: 50) == 1)
+        #expect(VideoPager.next(after: 0, dropped: 1, size: 50) == 0)
+        #expect(VideoPager.next(after: 2, dropped: 50, size: 50) == 2)
+        #expect(VideoPager.next(after: 2, dropped: 60, size: 50) == 1)
+        #expect(VideoPager.next(after: 0, dropped: 80, size: 50) == 0)
+    }
+}

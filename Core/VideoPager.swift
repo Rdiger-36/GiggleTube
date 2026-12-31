@@ -13,6 +13,8 @@ final class VideoPager {
     /// Whether anything was asked for yet. Before that an empty list says nothing.
     var hasAsked: Bool { listing != nil }
     private var page = 0
+    /// How many loaded entries the server has dropped from the listing since the last request. Everything behind them moved up.
+    private var dropped = 0
     private var listing: APIClient.Listing?
     private var arrangement = Arrangement()
     private var seed = UInt64.random(in: .min ... .max)
@@ -36,6 +38,7 @@ final class VideoPager {
         self.listing = listing
         self.arrangement = arrangement
         page = 0
+        dropped = 0
         isComplete = false
         await fetch(api, replacing: true)
         if keeps, let name, failure == nil, self.listing == listing { LocalStore.save(Array(videos.prefix(APIClient.pageSize)), name) }
@@ -47,12 +50,24 @@ final class VideoPager {
     /// Loads the next page when the user gets close to the end.
     func loadMore(after video: Video, api: APIClient?) async {
         guard !isLoading, !isComplete, videos.suffix(6).contains(where: { $0.id == video.id }) else { return }
-        page += 1
+        page = Self.next(after: page, dropped: dropped, size: pageSize)
+        dropped = 0
         await fetch(api, replacing: false)
     }
 
-    /// Takes a video out of the list.
-    func remove(_ id: String) { videos.removeAll { $0.id == id } }
+    /// Takes a video out of the list, after the server has done the same.
+    func remove(_ id: String) {
+        videos.removeAll { $0.id == id }
+        drop()
+    }
+
+    /// Notes that the server no longer lists a video which stays visible here.
+    func drop() { dropped += 1 }
+
+    /// The page with the first entry that is not known yet. Entries that were dropped pull it forward.
+    nonisolated static func next(after page: Int, dropped: Int, size: Int) -> Int { max(0, (page + 1) * size - dropped) / size }
+
+    private var pageSize: Int { arrangement == Arrangement(byArrival: arrangement.byArrival) ? APIClient.pageSize : 100 }
 
     /// Runs one request and merges its answer.
     private func fetch(_ api: APIClient?, replacing: Bool) async {
@@ -69,7 +84,7 @@ final class VideoPager {
             var ended = false
             // A filter can empty whole pages, and another order needs the complete list.
             for _ in 0..<Self.pageLimit {
-                let result = try await api.videos(listing, page: page, limit: arrangement == Arrangement(byArrival: arrangement.byArrival) ? APIClient.pageSize : 100)
+                let result = try await api.videos(listing, page: page, limit: pageSize)
                 guard current == turn else { return }
                 // Paging shifts when new videos arrive, so an entry can come twice.
                 fresh += result.filter { video in !known.contains(video.id) && arrangement.includes(video, since: start) && !fresh.contains { $0.id == video.id } }

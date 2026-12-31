@@ -151,6 +151,16 @@
         }
       }
     },
+    "A Short counts as seen once you scroll on. Your profile keeps it in the archive, where the web interface can bring it back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Short gilt als gesehen, sobald du weiterscrollst. Dein Profil legt ihn ins Archiv, von dort holst du ihn im Browser zurück."
+          }
+        }
+      }
+    },
     "A new filter also takes matching videos out of the current feed. Deleting it does not bring them back.": {
       "localizations": {
         "de": {
@@ -2731,6 +2741,16 @@
         }
       }
     },
+    "Seen Shorts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesehene Shorts"
+          }
+        }
+      }
+    },
     "Selected channels": {
       "localizations": {
         "de": {
@@ -3197,6 +3217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leiste"
+          }
+        }
+      }
+    },
+    "Take seen Shorts out of the feed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesehene Shorts aus dem Feed nehmen"
           }
         }
       }
