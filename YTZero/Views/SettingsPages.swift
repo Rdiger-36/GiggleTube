@@ -103,7 +103,7 @@ struct FeedSettings: View {
                 SettingPicker(title: "Shorts", key: "show_shorts", fallback: "0", options: [
                     ("1", Text("Show all")), ("selected", Text("Selected channels")), ("0", Text("Not in the feed")), ("disabled", Text("Switch off entirely")),
                 ])
-            } footer: { Text("Switching Shorts off entirely also removes their tab.") }
+            } footer: { Text("Switching Shorts off entirely also removes their tab. To hide only the tab, customize the bar under This device.") }
             Section { ArrangementPickers(scope: .feed, arrangement: $feed) } header: { Text("Feed on this device") } footer: {
                 Text("The limit for the oldest videos below still applies to the feed.")
             }
@@ -269,6 +269,7 @@ struct DeviceSettings: View {
     @Environment(Session.self) private var session
     @Environment(Later.self) private var later
     @AppStorage(Later.remindsKey) private var reminds = false
+    @AppStorage(DeviceSetting.showsStarted) private var showsStarted = true
     @State private var isRefused = false
     @AppStorage(QualityPreference.wifi) private var wifi = "profile"
     @AppStorage(QualityPreference.mobile) private var mobile = "profile"
@@ -297,6 +298,8 @@ struct DeviceSettings: View {
                 Text("Switch the extension on and allow it for youtube.com, then Safari offers to open videos here. From other apps, share a link and choose YT Zero.")
             }
             Section {
+                NavigationLink("Customize the tab bar") { TabBarSettings() }
+                Toggle("Continue watching on Home", isOn: $showsStarted)
                 Toggle("Swipe between tabs", isOn: $swipesTabs)
                 Toggle("Shorts fill the screen", isOn: $fillsShorts)
             } footer: { Text("Filling the screen cuts off the sides of Shorts and puts the lower part behind the tab bar.") }

@@ -8,16 +8,6 @@ enum Route: Hashable {
     case scheduled
 }
 
-enum AppTab: Int, Hashable, CaseIterable {
-    case home, shorts, subscriptions, library, search
-
-    /// The tab next to this one, or nil at either end.
-    func neighbour(_ step: Int, skippingShorts: Bool = false) -> AppTab? {
-        let next = AppTab(rawValue: rawValue + step)
-        return skippingShorts && next == .shorts ? next?.neighbour(step) : next
-    }
-}
-
 /// Shows the pairing screen or the tabs, with the player on top of both.
 struct RootView: View {
     @Environment(Session.self) private var session
@@ -25,6 +15,7 @@ struct RootView: View {
     @Environment(Branding.self) private var branding
     @Environment(Later.self) private var later
     @AppStorage(DeviceSetting.swipesTabs) private var swipesTabs = true
+    @AppStorage(AppTab.storageKey) private var storedBar = AppTab.standard
     @State private var tab = AppTab.home
     @State private var paths: [AppTab: [Route]] = [:]
     /// How far the content follows a sideways swipe.
@@ -60,9 +51,9 @@ struct RootView: View {
         }
         .onChange(of: session.preferences) { old, new in
             player.configure(api: session.api, preferences: new)
-            if !new.showsShorts, tab == .shorts { tab = .home }
             if ["dearrow_titles_enabled", "dearrow_thumbnails_enabled"].contains(where: { old.values[$0] != new.values[$0] }) { branding.reset() }
         }
+        .onChange(of: bar) { _, entries in if !entries.contains(tab) { tab = .home } }
         .onOpenURL { url in
             guard let link = VideoLink(url.absoluteString) else { return }
             Task { await open(link) }
@@ -77,18 +68,33 @@ struct RootView: View {
         }
     }
 
+    /// The entries of the bar from left to right.
+    private var bar: [AppTab] { AppTab.bar(storedBar, showsShorts: session.preferences.showsShorts) }
+
     private var tabs: some View {
         TabView(selection: $tab) {
-            Tab("Home", systemImage: "house.fill", value: .home) { stack(.home) { FeedView() } }
-            if session.preferences.showsShorts {
-                Tab("Shorts", systemImage: "bolt.fill", value: .shorts) { ShortsView(isVisible: tab == .shorts && !player.isExpanded).modifier(swipe(.shorts)) }
+            ForEach(bar.dropLast(), id: \.self) { entry in
+                Tab(value: entry) { page(entry) } label: { Label { Text(entry.title) } icon: { Image(systemName: entry.symbol) } }
             }
-            Tab("Subscriptions", systemImage: "rectangle.stack.fill", value: .subscriptions) { stack(.subscriptions) { SubscriptionsView() } }
-            Tab("Library", systemImage: "books.vertical.fill", value: .library) { stack(.library) { LibraryView() } }
-            Tab(value: .search, role: .search) { stack(.search) { SearchView() } }
+            Tab(value: .search, role: .search) { page(.search) }
         }
         // Shorts stand exactly above the bar, so it keeps its size there.
         .tabBarMinimizeBehavior(tab == .shorts ? .never : .onScrollDown)
+    }
+
+    /// The content of one tab.
+    @ViewBuilder private func page(_ entry: AppTab) -> some View {
+        switch entry {
+        case .home: stack(entry) { FeedView() }
+        case .shorts: ShortsView(isVisible: tab == .shorts && !player.isExpanded).modifier(swipe(.shorts))
+        case .subscriptions: stack(entry) { SubscriptionsView() }
+        case .continueWatching: stack(entry) { VideoListView(title: String(localized: entry.title), listing: .inProgress) }
+        case .planned: stack(entry) { ScheduledView() }
+        case .history: stack(entry) { VideoListView(title: String(localized: entry.title), listing: .history) }
+        case .liked: stack(entry) { VideoListView(title: String(localized: entry.title), listing: .liked) }
+        case .library: stack(entry) { LibraryView() }
+        case .search: stack(entry) { SearchView() }
+        }
     }
 
     /// Wraps a tab in its own navigation stack.
@@ -110,11 +116,11 @@ struct RootView: View {
     private func swipe(_ tab: AppTab) -> TabSwipe {
         TabSwipe(slide: slide, isEnabled: swipesTabs && (paths[tab] ?? []).isEmpty) { distance in
             // At either end the content gives way less, to show that nothing follows.
-            slide = distance * (tab.neighbour(distance < 0 ? 1 : -1, skippingShorts: !session.preferences.showsShorts) == nil ? 0.12 : 0.5)
+            slide = distance * (AppTab.neighbour(in: bar, of: tab, distance < 0 ? 1 : -1) == nil ? 0.12 : 0.5)
         } ended: { distance, speed in
             let step = distance < 0 ? 1 : -1
             let isFlick = abs(speed) > 500 && speed * distance > 0
-            guard abs(distance) > 110 || (isFlick && abs(distance) > 30), let target = tab.neighbour(step, skippingShorts: !session.preferences.showsShorts) else {
+            guard abs(distance) > 110 || (isFlick && abs(distance) > 30), let target = AppTab.neighbour(in: bar, of: tab, step) else {
                 withAnimation(.snappy) { slide = 0 }
                 return
             }

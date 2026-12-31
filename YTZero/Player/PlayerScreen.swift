@@ -97,7 +97,7 @@ struct PlayerDetails: View {
     @State private var showsComments = false
     @State private var showsPlaylists = false
     @State private var picksTime = false
-    @State private var comments: [Comment]?
+    @State private var comments = CommentLoader()
 
     var body: some View {
         if let video = player.video {
@@ -132,10 +132,10 @@ struct PlayerDetails: View {
                 // Reading comments keeps the server busy for seconds, so it depends on the setting of the profile.
                 guard session.preferences.loadsCommentsEarly else { return }
                 try? await Task.sleep(for: .seconds(1.5))
-                if !Task.isCancelled { comments = try? await session.api?.comments(video.id) }
+                if !Task.isCancelled { await comments.start(video.id, limit: session.preferences.commentLimit, api: session.api) }
             }
             .sheet(isPresented: $showsDescription) { DescriptionSheet(video: video) }
-            .sheet(isPresented: $showsComments) { CommentsSheet(videoId: video.id, loaded: comments) }
+            .sheet(isPresented: $showsComments) { CommentsSheet(videoId: video.id, loader: comments) }
             .sheet(isPresented: $showsPlaylists) { PlaylistPicker(video: video) }
             .sheet(isPresented: $picksTime) { LaterPicker(video: video, done: scheduled) }
         }
@@ -150,7 +150,7 @@ struct PlayerDetails: View {
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
                 }
-                if let first = comments?.first(where: { ($0.parent ?? "root") == "root" }) {
+                if let first = comments.comments.first(where: { ($0.parent ?? "root") == "root" }) {
                     HStack(alignment: .top, spacing: 10) {
                         Avatar(source: first.authorThumbnail, size: 24)
                         Text(first.text).font(.footnote).lineLimit(2).multilineTextAlignment(.leading)
@@ -275,68 +275,5 @@ struct DescriptionSheet: View {
             if let range = Range(match.range, in: video.description), let url = match.url, let target = Range(range, in: text) { text[target].link = url }
         }
         return text
-    }
-}
-
-/// Top comments with their replies.
-struct CommentsSheet: View {
-    @Environment(Session.self) private var session
-    @Environment(\.dismiss) private var dismiss
-    let videoId: String
-    var loaded: [Comment]?
-    @State private var comments: [Comment]?
-    @State private var failure: String?
-    @State private var open: Set<String> = []
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
-                    if let comments {
-                        let replies = Dictionary(grouping: comments) { $0.parent ?? "root" }
-                        ForEach(replies["root"] ?? []) { comment in
-                            row(comment)
-                            if let answers = replies[comment.id] {
-                                Button("\(answers.count) replies", systemImage: open.contains(comment.id) ? "chevron.up" : "chevron.down") {
-                                    withAnimation { _ = open.remove(comment.id) ?? { open.insert(comment.id); return nil }() }
-                                }
-                                .font(.footnote.weight(.semibold)).padding(.leading, 44)
-                                if open.contains(comment.id) { ForEach(answers) { row($0, size: 24).padding(.leading, 44) } }
-                            }
-                        }
-                        if comments.isEmpty { ContentUnavailableView("No comments", systemImage: "text.bubble") }
-                    } else if let failure {
-                        ContentUnavailableView("Comments are not available", systemImage: "text.bubble", description: Text(failure))
-                    } else { ProgressView().controlSize(.large).frame(maxWidth: .infinity).padding(40) }
-                }
-                .padding()
-            }
-            .navigationTitle("Comments").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
-        .presentationDetents([.medium, .large])
-        .task {
-            if let loaded { comments = loaded; return }
-            do { comments = try await session.api?.comments(videoId) } catch { failure = error.localizedDescription }
-        }
-    }
-
-    /// One comment.
-    private func row(_ comment: Comment, size: Double = 32) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Avatar(source: comment.authorThumbnail, size: size)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    if comment.isPinned == true { Image(systemName: "pin.fill").imageScale(.small) }
-                    Text(comment.author).fontWeight(.medium).foregroundStyle(comment.authorIsUploader == true ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    if let time = comment.timestamp { Text(Date(timeIntervalSince1970: time).formatted(.relative(presentation: .named))) }
-                }
-                .font(.caption).foregroundStyle(.secondary)
-                Text(comment.text).font(.subheadline).textSelection(.enabled)
-                if let likes = comment.likeCount, likes > 0 {
-                    Label(Format.count(likes), systemImage: "hand.thumbsup").font(.caption).foregroundStyle(.secondary)
-                }
-            }
-        }
     }
 }

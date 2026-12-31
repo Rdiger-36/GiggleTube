@@ -345,12 +345,11 @@ nonisolated struct APIClient: Sendable {
         return WebVTT.parse(String(decoding: data, as: UTF8.self))
     }
 
-    private struct Comments: Decodable { var comments: [Comment] }
+    struct Comments: Decodable, Sendable { var comments: [Comment]; var hasMore: Bool? }
 
-    /// Loads the top comments.
-    func comments(_ id: String) async throws -> [Comment] {
-        let result: Comments = try await send("/videos/\(segment(id))/comments", query: ["sort": "top"])
-        return result.comments
+    /// Loads the top comments. The limit counts replies too.
+    func comments(_ id: String, limit: Int) async throws -> Comments {
+        try await send("/videos/\(segment(id))/comments", query: ["sort": "top", "limit": String(limit)])
     }
 
     private struct Chapters: Decodable { var chapters: [Chapter] }

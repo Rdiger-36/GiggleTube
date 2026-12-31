@@ -105,7 +105,9 @@ struct FloatingPlayerTests {
 
     /// Tabs end at both sides.
     @Test func tabsHaveNeighbours() {
-        #expect(AppTab.home.neighbour(-1) == nil && AppTab.home.neighbour(1) == .shorts && AppTab.search.neighbour(1) == nil)
+        let full = AppTab.bar(AppTab.standard, showsShorts: true), short = AppTab.bar(AppTab.standard, showsShorts: false)
+        #expect(AppTab.neighbour(in: full, of: .home, 1) == .shorts && AppTab.neighbour(in: full, of: .home, -1) == nil && AppTab.neighbour(in: full, of: .search, 1) == nil)
+        #expect(AppTab.neighbour(in: short, of: .home, 1) == .subscriptions && AppTab.neighbour(in: short, of: .subscriptions, -1) == .home)
     }
 }
 
@@ -255,5 +257,36 @@ struct SharedLinkTests {
         #expect(link?.id == "aqz-KE-bpKQ" && link?.start == 90)
         #expect(link.flatMap { VideoLink($0.appURL.absoluteString) } == link)
         #expect(VideoLink.first(in: "nothing https://example.com/page here") == nil)
+    }
+}
+
+struct TabBarTests {
+    /// A stored bar survives unknown, double and fixed entries and never gets too long.
+    @Test func readsStoredBar() {
+        #expect(AppTab.decode("library,nonsense,library,home,search,planned") == [.library, .planned])
+        #expect(AppTab.decode("shorts,library,planned,history,liked").count == AppTab.limit)
+        #expect(AppTab.bar(AppTab.standard, showsShorts: false) == [.home, .subscriptions, .library, .search])
+        #expect(AppTab.bar("", showsShorts: true) == [.home, .search])
+    }
+}
+
+struct CommentTests {
+    /// Answers to answers belong to the thread too.
+    @Test func collectsNestedReplies() throws {
+        let list = try [("a", "root"), ("a.1", "a"), ("a.2", "a.1"), ("a.3", "a.2"), ("b", "root")].map {
+            try JSONDecoder().decode(YTZero.Comment.self, from: Data(#"{"id":"\#($0.0)","parent":"\#($0.1)","text":"t","author":"a"}"#.utf8))
+        }
+        let threads = CommentLoader.threads(list)
+        #expect(threads["root"]?.map(\.id) == ["a", "b"] && threads["a"]?.map(\.id) == ["a.1", "a.2", "a.3"] && threads.count == 2)
+    }
+
+    /// A longer list keeps the known order and adds the rest behind it.
+    @Test func mergesSteps() throws {
+        /// Builds comments with the given ids.
+        func list(_ ids: [String], likes: Int) throws -> [YTZero.Comment] {
+            try ids.map { try JSONDecoder().decode(YTZero.Comment.self, from: Data(#"{"id":"\#($0)","text":"t","author":"a","likeCount":\#(likes)}"#.utf8)) }
+        }
+        let merged = CommentLoader.merge(try list(["a", "b"], likes: 1), try list(["b", "c", "a"], likes: 2))
+        #expect(merged.map(\.id) == ["a", "b", "c"] && merged.allSatisfy { $0.likeCount == 2 })
     }
 }

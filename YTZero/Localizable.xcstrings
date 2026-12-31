@@ -321,6 +321,16 @@
         }
       }
     },
+    "Available": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verfügbar"
+          }
+        }
+      }
+    },
     "Back into the feed": {
       "localizations": {
         "de": {
@@ -481,6 +491,16 @@
         }
       }
     },
+    "Comments are switched off for this video.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für dieses Video sind Kommentare ausgeschaltet."
+          }
+        }
+      }
+    },
     "Comments to load": {
       "localizations": {
         "de": {
@@ -541,6 +561,16 @@
         }
       }
     },
+    "Continue watching on Home": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiterschauen auf der Startseite"
+          }
+        }
+      }
+    },
     "Could not load": {
       "localizations": {
         "de": {
@@ -557,6 +587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erstellen"
+          }
+        }
+      }
+    },
+    "Customize the tab bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leiste anpassen"
           }
         }
       }
@@ -951,6 +991,26 @@
         }
       }
     },
+    "Home and Search always stay. Three more entries fit between them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start und Suchen bleiben immer. Dazwischen passen drei weitere Einträge."
+          }
+        }
+      }
+    },
+    "In the bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Leiste"
+          }
+        }
+      }
+    },
     "In the browser": {
       "localizations": {
         "de": {
@@ -1131,6 +1191,16 @@
         }
       }
     },
+    "Load more comments": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Kommentare laden"
+          }
+        }
+      }
+    },
     "Load when opened": {
       "localizations": {
         "de": {
@@ -1147,6 +1217,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit dem Video laden"
+          }
+        }
+      }
+    },
+    "Loading comments": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommentare werden geladen"
+          }
+        }
+      }
+    },
+    "Loading more comments": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Kommentare werden geladen"
           }
         }
       }
@@ -1881,6 +1971,16 @@
         }
       }
     },
+    "Restore the standard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard wiederherstellen"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "de": {
@@ -2331,12 +2431,22 @@
         }
       }
     },
-    "Switching Shorts off entirely also removes their tab.": {
+    "Switching Shorts off entirely also removes their tab. To hide only the tab, customize the bar under This device.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ganz abschalten entfernt auch den Shorts-Tab."
+            "value": "Ganz abschalten entfernt auch den Shorts-Tab. Nur den Tab ausblenden: unter „Dieses Gerät“ die Leiste anpassen."
+          }
+        }
+      }
+    },
+    "Tab bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leiste"
           }
         }
       }
@@ -2787,6 +2897,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du bist auf dem neuesten Stand"
+          }
+        }
+      }
+    },
+    "YouTube did not deliver the comments.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube hat die Kommentare nicht geliefert."
+          }
+        }
+      }
+    },
+    "YouTube is blocking too many requests right now. Try again later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube blockt gerade wegen zu vieler Anfragen. Versuche es später noch einmal."
           }
         }
       }

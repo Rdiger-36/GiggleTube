@@ -16,6 +16,8 @@ The app talks only to your server. The server finds the videos, relays the strea
 - Captions in the style of the profile, single frames, pictures from videos, repeat, sleep timer, SponsorBlock for each segment
 - Settings of the profile: playback, captions, SponsorBlock, feed, appearance, DeArrow, filters and plugins
 - Feed and Shorts newest first, oldest first or random, limited to a period, the feed also to a length
+- Tab bar with own choice and order, for example without Shorts or with a page for started videos
+- Comments appear in steps while the longer list is still on its way
 - Puts videos off to noon, evening, tomorrow, the weekend or any time, with optional reminders
 - Opens YouTube links through the share sheet, a Safari extension, the search and `ytzero://watch?v=VIDEO_ID`
 - Position and watched state are stored on the server

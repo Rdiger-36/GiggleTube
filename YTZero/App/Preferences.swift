@@ -39,6 +39,8 @@ nonisolated struct Preferences: Equatable, Sendable {
     var captionBackground: Double { number("player_sub_bg", default: 75, in: 0...100) / 100 }
     var captionColor: String { values["player_sub_color"] ?? "#ffffff" }
     var captionLanguage: String { language(values["player_cc_lang"]) }
+    /// How many comments the profile wants to load at first.
+    var commentLimit: Int { values["watch_comments_limit"].flatMap { Int($0) } ?? 100 }
     var showsShorts: Bool { values["show_shorts"] != "disabled" }
     var sortsByArrival: Bool { values["feed_sort"] == "arrival" }
     var usesDeArrow: Bool { isOn("dearrow_titles_enabled") || isOn("dearrow_thumbnails_enabled") }
@@ -55,6 +57,7 @@ nonisolated struct Preferences: Equatable, Sendable {
 nonisolated enum DeviceSetting {
     static let fillsShorts = "shortsFill"
     static let swipesTabs = "swipeTabs"
+    static let showsStarted = "showsStarted"
     static let jumpSeconds = "jumpSeconds"
     static let playsInBackground = "playsInBackground"
     static let startsPictureInPicture = "startsPictureInPicture"

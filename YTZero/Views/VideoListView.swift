@@ -6,6 +6,7 @@ struct VideoListView: View {
     let title: String
     let listing: APIClient.Listing
     var playlist: Playlist?
+    @Environment(PlayerModel.self) private var player
     @State private var pager = VideoPager()
 
     var body: some View {
@@ -20,6 +21,10 @@ struct VideoListView: View {
         }
         .refreshable { await pager.load(listing, api: session.api) }
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        // Watching changes these two lists.
+        .onChange(of: player.isExpanded) { _, expanded in
+            if !expanded, listing == .inProgress || listing == .history { Task { await pager.load(listing, api: session.api) } }
+        }
         .task { if pager.videos.isEmpty { await pager.load(listing, api: session.api) } }
     }
 }

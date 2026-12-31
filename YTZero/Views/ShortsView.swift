@@ -105,6 +105,7 @@ struct ShortsView: View {
     @State private var current: String?
     @State private var players: [String: ShortPlayer] = [:]
     @State private var comments: BrowserID?
+    @State private var commentLoader = CommentLoader()
     /// Shorts that were put off since the list was loaded.
     @State private var planned: Set<String> = []
     /// Whether the title is shown in full length.
@@ -149,7 +150,7 @@ struct ShortsView: View {
         }
         .onChange(of: arrangement) { if isVisible { Task { await load() } } else { pager = VideoPager() } }
         .sheet(item: $picksTime) { video in LaterPicker(video: video) { if case .success = $0 { planned.insert(video.id) } } }
-        .sheet(item: $comments) { CommentsSheet(videoId: $0.id) }
+        .sheet(item: $comments) { CommentsSheet(videoId: $0.id, loader: commentLoader) }
     }
 
     /// Loads the first page.
