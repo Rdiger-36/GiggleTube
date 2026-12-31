@@ -402,3 +402,14 @@ struct AccentTests {
         #expect(Accent.hex(Accent.color("#000000", server: nil)) == "#999999")
     }
 }
+
+struct AppIconTests {
+    /// Every icon has a name of its own that leads back to it, and is part of the app.
+    @Test func namesIcons() {
+        let icons = AppIcon.Shape.allCases.flatMap { shape in AppIcon.colors.map { AppIcon(shape: shape, color: $0) } }
+        #expect(icons.allSatisfy { AppIcon.named($0.name) == $0 })
+        let info = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+        let bundled = Set((info?["CFBundleAlternateIcons"] as? [String: Any] ?? [:]).keys)
+        #expect(bundled == Set(icons.compactMap(\.name)))
+    }
+}

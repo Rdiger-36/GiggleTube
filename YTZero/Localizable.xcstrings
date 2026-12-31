@@ -311,6 +311,16 @@
         }
       }
     },
+    "App icon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Icon"
+          }
+        }
+      }
+    },
     "Appearance": {
       "localizations": {
         "de": {
@@ -3027,6 +3037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Grenze für die ältesten Videos weiter unten gilt für den Feed trotzdem."
+          }
+        }
+      }
+    },
+    "The lower row looks like the icon of the server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die untere Reihe sieht aus wie das Icon des Servers."
           }
         }
       }

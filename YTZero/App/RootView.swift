@@ -19,6 +19,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     /// Counts how often the search was asked for while it was already open.
     @State private var searchResets = 0
+    /// Counts the taps on the start entry while its page is already on the screen.
+    @State private var homeTaps = 0
     /// Whether the bar at the top makes room while the user scrolls down.
     @State private var hidesTop = false
     /// Whether the user has scrolled down since the bar was last unfolded.
@@ -83,7 +85,7 @@ struct RootView: View {
     private var bar: [AppTab] { AppTab.bar(storedBar, showsShorts: session.preferences.showsShorts) }
 
     private var tabs: some View {
-        TabView(selection: $tab) {
+        TabView(selection: Binding(get: { tab }, set: select)) {
             ForEach(bar, id: \.self) { entry in
                 Tab(value: entry) { page(entry) } label: { Label { Text(entry.title) } icon: { Image(systemName: entry.symbol) } }
             }
@@ -100,6 +102,12 @@ struct RootView: View {
         })
         .onChange(of: tab) { hidesTop = false }
         .onChange(of: paths) { hidesTop = false }
+    }
+
+    /// Changes the tab. Another tap goes back to the first page, and there it loads the start page again.
+    private func select(_ entry: AppTab) {
+        if entry == tab { if !(paths[entry] ?? []).isEmpty { paths[entry] = [] } else if entry == .home { homeTaps += 1 } }
+        tab = entry
     }
 
     /// Unfolds the bar. Right afterwards the system takes over again, so the next scroll down folds it at once.
@@ -128,7 +136,7 @@ struct RootView: View {
     /// The content of one tab.
     @ViewBuilder private func page(_ entry: AppTab) -> some View {
         switch entry {
-        case .home: stack(entry) { FeedView() }
+        case .home: stack(entry) { FeedView(refreshes: homeTaps) }
         case .shorts: stack(entry) { ShortsView(isVisible: showsShorts && !player.isExpanded) { openSearch(in: .shorts) } }
         case .subscriptions: stack(entry) { SubscriptionsView() }
         case .continueWatching: stack(entry) { VideoListView(title: String(localized: entry.title), listing: .inProgress) }

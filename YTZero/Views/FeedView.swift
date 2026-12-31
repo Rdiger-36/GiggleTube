@@ -2,6 +2,8 @@ import SwiftUI
 
 /// The start page: tags, started videos and the feed.
 struct FeedView: View {
+    /// Changes when the user taps the entry of the open start page again.
+    let refreshes: Int
     @Environment(Session.self) private var session
     @Environment(PlayerModel.self) private var player
     @State private var pager = VideoPager(keptAs: "feed")
@@ -9,6 +11,9 @@ struct FeedView: View {
     @State private var tags: [Tag] = []
     @State private var selected: Int?
     @State private var showsSettings = false
+    /// What the page was last loaded for. Coming back to it does not load it again.
+    @State private var loaded: [Int]?
+    @State private var isRefreshing = false
     @AppStorage(DeviceSetting.showsStarted) private var showsStarted = true
     @AppStorage(DeviceSetting.showsPlanned) private var showsPlanned = true
     @State private var due: [Video] = []
@@ -19,6 +24,7 @@ struct FeedView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
+                if isRefreshing { ProgressView().frame(maxWidth: .infinity) }
                 if pager.isOffline { OfflineNote { Task { await reload() } } }
                 if !tags.isEmpty { chips }
                 if showsPlanned, !due.isEmpty, selected == nil { shelf("Planned for now", due, link: .scheduled) { showsPlanned = false } }
@@ -48,7 +54,21 @@ struct FeedView: View {
             }
         }
         .sheet(isPresented: $showsSettings) { SettingsView() }
-        .task(id: [selected ?? -1, session.listRevision]) { await reload() }
+        .task(id: [selected ?? -1, session.listRevision]) {
+            let wanted = [selected ?? -1, session.listRevision]
+            guard loaded != wanted else { return }
+            await reload()
+            if !Task.isCancelled, pager.failure == nil { loaded = wanted }
+        }
+        .onChange(of: refreshes) {
+            guard !isRefreshing else { return }
+            withAnimation { isRefreshing = true }
+            Task {
+                pager.reshuffle()
+                await reload()
+                withAnimation { isRefreshing = false }
+            }
+        }
         .onChange(of: arrangement) { Task { await loadFeed() } }
         .onChange(of: later.revision) { Task { await loadDue() } }
         .onChange(of: phase) { if phase == .active { Task { if pager.isOffline { await reload() } else { await loadDue() } } } }

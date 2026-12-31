@@ -83,6 +83,7 @@ struct AppearanceSettings: View {
     var body: some View {
         SettingsPage(title: "Appearance", area: "appearance") {
             AccentPicker()
+            AppIconPicker()
         } content: {
             Section("Titles") {
                 SettingPicker(title: "Video titles", key: "video_title", fallback: "translated", options: [("translated", Text("Translated")), ("original", Text("Original"))])
