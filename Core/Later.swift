@@ -1,5 +1,7 @@
 import SwiftUI
+#if os(iOS)
 import UserNotifications
+#endif
 
 /// A moment a video can be put off to.
 nonisolated struct LaterSlot: Identifiable, Hashable, Sendable {
@@ -116,6 +118,7 @@ final class Later {
     /// Writes the free times.
     private func store() { if let data = try? JSONEncoder().encode(exact) { UserDefaults.standard.set(data, forKey: key) } }
 
+    #if os(iOS)
     // MARK: Reminders
 
     static let remindsKey = "remindsOfLater"
@@ -145,6 +148,10 @@ final class Later {
             try? await center.add(UNNotificationRequest(identifier: video.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
         }
     }
+    #else
+    /// A television has no reminders.
+    func refreshReminders(_ api: APIClient) async {}
+    #endif
 }
 
 /// The entries for putting a video off, to be placed inside a menu.
@@ -152,8 +159,8 @@ struct LaterItems: View {
     @Environment(Session.self) private var session
     @Environment(Later.self) private var later
     let video: Video
-    /// Opens the calendar for a free time.
-    let pick: () -> Void
+    /// Opens the calendar for a free time, nil where there is none.
+    var pick: (() -> Void)?
     /// Tells whether the video is put off now, or why that failed.
     let done: (Result<Bool, any Error>) -> Void
 
@@ -166,7 +173,7 @@ struct LaterItems: View {
                 Image(systemName: slot.symbol)
             }
         }
-        Button("Choose a time", systemImage: "calendar.badge.clock", action: pick)
+        if let pick { Button("Choose a time", systemImage: "calendar.badge.clock", action: pick) }
         Button("Without a time", systemImage: "clock") { put(at: nil, bucket: "today") }
         if video.queued {
             Button("Back into the feed", systemImage: "arrow.uturn.backward", role: .destructive) {
@@ -184,34 +191,5 @@ struct LaterItems: View {
     private func run(_ action: @escaping (APIClient) async throws -> Void, result: @escaping () -> Bool) {
         guard let api = session.api else { return }
         Task { do { try await action(api); done(.success(result())) } catch { done(.failure(error)) } }
-    }
-}
-
-/// Lets the user choose any moment.
-struct LaterPicker: View {
-    @Environment(Session.self) private var session
-    @Environment(Later.self) private var later
-    @Environment(\.dismiss) private var dismiss
-    let video: Video
-    let done: (Result<Bool, any Error>) -> Void
-    @State private var date = Date.now.addingTimeInterval(3600)
-
-    var body: some View {
-        NavigationStack {
-            Form { DatePicker("Show from", selection: $date, in: Date.now...).datePickerStyle(.graphical) }
-                .navigationTitle("Later").navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) { Button("Save") { save() } }
-                }
-        }
-        .presentationDetents([.large])
-    }
-
-    /// Stores the chosen moment.
-    private func save() {
-        guard let api = session.api else { return }
-        dismiss()
-        Task { do { try await later.schedule(video, at: date, bucket: nil, api: api); done(.success(true)) } catch { done(.failure(error)) } }
     }
 }

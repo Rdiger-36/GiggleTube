@@ -54,7 +54,7 @@ struct RemoteImage: View {
     @State private var image: UIImage?
 
     var body: some View {
-        Color(.secondarySystemFill)
+        Color.gray.opacity(0.3)
             .overlay {
                 if let shown = image ?? ImageLoader.shared.cached(source) {
                     Image(uiImage: shown).resizable().scaledToFill().transition(.opacity)

@@ -4,7 +4,7 @@ import json
 import sys
 
 missing = []
-for path in ("YTZero/Localizable.xcstrings", "ShareExtension/Localizable.xcstrings"):
+for path in ("Core/Localizable.xcstrings", "ShareExtension/Localizable.xcstrings"):
     for key, entry in json.load(open(path))["strings"].items():
         if entry.get("shouldTranslate", True) and "de" not in entry.get("localizations", {}):
             missing.append(f"{path}: {key!r}")

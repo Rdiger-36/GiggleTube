@@ -37,5 +37,5 @@ jobs:
           set -o pipefail
           DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-26") or contains("iOS-27")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
           xcodebuild -scheme YTZero -destination "id=$DEVICE" -derivedDataPath build CODE_SIGN_IDENTITY=- test > test.log 2>&1 \
-            || { grep -E "error:|✘" test.log | sort -u || true; tail -20 test.log; exit 1; }
+            || { grep -iE "error[: ]|✘|crash|assertion|stack dump|while " test.log | sort -u | cut -c1-400 | head -40 || true; tail -20 test.log; exit 1; }
           grep "Test run with" test.log

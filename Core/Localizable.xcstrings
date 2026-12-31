@@ -251,6 +251,16 @@
         }
       }
     },
+    "All other settings of your profile are changed on the phone or in the browser and also count here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle weiteren Einstellungen deines Profils änderst du auf dem iPhone oder im Browser. Sie gelten auch hier."
+          }
+        }
+      }
+    },
     "All settings in the browser": {
       "localizations": {
         "de": {
@@ -377,6 +387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatisch nimmt, was der Server wählt, bis 1080p. Mehr als 1080p braucht ein iPhone, das AV1 dekodiert."
+          }
+        }
+      }
+    },
+    "Autoplay": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch weiterspielen"
           }
         }
       }
@@ -697,6 +717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enthält"
+          }
+        }
+      }
+    },
+    "Content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalt"
           }
         }
       }
@@ -1741,12 +1771,32 @@
         }
       }
     },
+    "Next video": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächstes Video"
+          }
+        }
+      }
+    },
     "No Shorts here": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Keine Shorts vorhanden"
+          }
+        }
+      }
+    },
+    "No captions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Untertitel"
           }
         }
       }
@@ -2017,6 +2067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einstellungen der Safari-Erweiterung öffnen"
+          }
+        }
+      }
+    },
+    "Open channel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal öffnen"
           }
         }
       }
@@ -2471,6 +2531,16 @@
         }
       }
     },
+    "Reload": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu laden"
+          }
+        }
+      }
+    },
     "Remind me of planned videos": {
       "localizations": {
         "de": {
@@ -2577,6 +2647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "In Playlist speichern"
+          }
+        }
+      }
+    },
+    "Scan the picture with your phone and confirm this code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanne das Bild mit deinem iPhone und bestätige dort diesen Code."
           }
         }
       }
@@ -2917,6 +2997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "„Nur Ton“ spielt bei gesperrtem iPhone und in anderen Apps weiter."
+          }
+        }
+      }
+    },
+    "Sound track": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonspur"
           }
         }
       }

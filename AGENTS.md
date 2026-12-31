@@ -1,13 +1,15 @@
-# YT Zero for iPhone
+# YT Zero for iPhone, iPad and Apple TV
 
-SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and `YTZeroTests/` by itself.
+SwiftUI app, no third party packages. Xcode picks up new files in the folders of the table by itself.
 
 | Path | Role |
 |---|---|
-| `YTZero/App` | Entry point, session, tabs |
-| `YTZero/API` | Client, models, address handling, keychain, SponsorBlock |
+| `YTZero/App` | iPhone and iPad: entry point, tabs, downloads |
+| `Core` | Shared by all apps: session, settings, lists, pictures, captions, all texts |
+| `Core/API` | Client, models, address handling, keychain, SponsorBlock |
 | `YTZero/Player` | `PlayerModel` owns the only main `AVPlayer`; views never touch it |
-| `YTZero/Views`, `YTZero/Components` | Screens and shared parts |
+| `YTZero/Views`, `YTZero/Components` | Screens and their parts |
+| `YTZeroTV` | Apple TV: pages for the remote, `TVPlayer` on top of the player of the system |
 | `ShareExtension`, `SafariExtension`, `Shared` | Ways for links into the app and what they have in common |
 | `dev` | Local server, simulator and icon scripts |
 | `docs` | Development, pictures and their sources |
@@ -15,6 +17,9 @@ SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and 
 
 ## Invariants
 
+- `Core` has to build for tvOS too. What only the phone has stays in `YTZero`, or behind `#if os(iOS)`.
+- A file name may exist only once per app, also across folders. The build stops otherwise.
+- An iPad shows every page in its sidebar. On a wide screen the suggestions stand beside the video (`RelatedColumn`).
 - One `PlayerLayerView` exists for the main player and moves between mini and full player. Picture in Picture is bound to its layer.
 - `PlayerScreen` flies the running picture into the frame `FloatingPlayer.frame` names and only then hands over. Leave the player with `PlayerModel.collapse()`, never by switching `isExpanded` off.
 - The search is a page (`Route.search`), not a tab. `RootView.stack` puts its button on every page, so a page never adds one itself.
@@ -22,7 +27,7 @@ SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and 
 - `ScrollDirection` moves both bars. Only the root page of a tab hides its navigation bar, because without one the swipe back stops working.
 - Colors of buttons and progress come from `.tint`, never from `Color.accentColor`, because the user chooses them (`Accent`).
 - The start page loads once and then only on request: a pull, a second tap on its entry, or a changed filter. Coming back to it must not load it again.
-- App icons are drawn by `dev/icons.swift`. A new color belongs there and into `AppIcon.colors`.
+- App icons are drawn by `dev/icons.swift`, those of the Apple TV by `dev/tv-icons.swift`. A new color belongs there and into `AppIcon.colors`.
 - Settings of a profile change through `Session.set` only. It shows them at once, sends one request after the other and takes refused ones back.
 - Settings are ordered by topic. In a `SettingsPage` the settings of the device come first under a `DeviceHeader`, those of the profile follow.
 - `LeavingAction` decides about the background. The layer keeps the player, `audiovisualBackgroundPlaybackPolicy` does the rest. A controller for Picture in Picture may only exist while it is wanted, because iOS starts it for a large player no matter what the automatic flag says. The iPad simulator can show this.
@@ -71,6 +76,6 @@ Never use a dash as punctuation, neither the em dash nor the en dash nor a stand
 ## Working on this repo
 
 - Set up, build and test: [docs/development.md](docs/development.md).
-- The version is `MARKETING_VERSION` in the project, the same for the app, both extensions and the tests.
+- The version is `MARKETING_VERSION` in the project, the same for both apps, both extensions and the tests.
 - Pictures for the README show only freely usable videos, such as those of Blender and NASA. `docs/brand/build.sh` draws the banners.
 - Never commit the address of a real server, a token or a team id.

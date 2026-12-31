@@ -263,11 +263,6 @@ final class Downloads {
     }
 }
 
-nonisolated extension URLError {
-    /// Whether the server simply could not be reached.
-    var isOffline: Bool { [.notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .timedOut, .dnsLookupFailed].contains(code) }
-}
-
 /// Copies files in a session that belongs to the system and outlives the app.
 nonisolated final class TransferSession: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     enum Event: Sendable {
