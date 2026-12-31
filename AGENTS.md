@@ -15,7 +15,7 @@ SwiftUI app, no third party packages. Xcode picks up new files in `YTZero/` and 
 - One `PlayerLayerView` exists for the main player and moves between mini and full player. Picture in Picture is bound to its layer.
 - Settings of a profile change through `Session.set` only. It shows them at once, sends one request after the other and takes refused ones back.
 - Settings are ordered by topic. In a `SettingsPage` the settings of the device come first under a `DeviceHeader`, those of the profile follow.
-- `LeavingAction` decides about the background. The layer keeps the player, `audiovisualBackgroundPlaybackPolicy` does the rest.
+- `LeavingAction` decides about the background. The layer keeps the player, `audiovisualBackgroundPlaybackPolicy` does the rest. A controller for Picture in Picture may only exist while it is wanted, because iOS starts it for a large player no matter what the automatic flag says. The iPad simulator can show this.
 - `Preferences` reads settings, views never compare raw values themselves. Settings of the device live in `DeviceSetting` and `QualityPreference`.
 - `Arrangement` sorts and filters on the device, because the server only knows newest first.
 - `Later` holds free times beside the word the server stores. The free time only counts while both words match.

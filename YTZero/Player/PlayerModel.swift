@@ -111,10 +111,6 @@ final class PlayerModel: NSObject {
         surface.playerLayer.player = player
         surface.playerLayer.videoGravity = .resizeAspect
         player.allowsExternalPlayback = true
-        if AVPictureInPictureController.isPictureInPictureSupported() {
-            pip = AVPictureInPictureController(playerLayer: surface.playerLayer)
-            pip?.delegate = self
-        }
         player.publisher(for: \.timeControlStatus).receive(on: DispatchQueue.main).sink { [weak self] status in
             guard let self else { return }
             isPlaying = status != .paused
@@ -139,10 +135,21 @@ final class PlayerModel: NSObject {
     /// Tells the system whether to show Picture in Picture, to go on with the sound or to pause.
     private func applyLeavingAction() {
         let action = LeavingAction.current()
-        if pip?.canStartPictureInPictureAutomaticallyFromInline != (action == .picture) { pip?.canStartPictureInPictureAutomaticallyFromInline = action == .picture }
+        // A large player goes into Picture in Picture even without this permission, as long as a controller exists.
+        if action == .picture {
+            preparePictureInPicture()
+            if pip?.canStartPictureInPictureAutomaticallyFromInline == false { pip?.canStartPictureInPictureAutomaticallyFromInline = true }
+        } else if !isPictureInPicture { pip = nil }
         // The sound also goes on with Picture in Picture, because a locked phone has none.
         let policy: AVPlayerAudiovisualBackgroundPlaybackPolicy = action == .pause ? .automatic : .continuesIfPossible
         if player.audiovisualBackgroundPlaybackPolicy != policy { player.audiovisualBackgroundPlaybackPolicy = policy }
+    }
+
+    /// Creates the controller for Picture in Picture unless there is one.
+    private func preparePictureInPicture() {
+        guard pip == nil, AVPictureInPictureController.isPictureInPictureSupported() else { return }
+        pip = AVPictureInPictureController(playerLayer: surface.playerLayer)
+        pip?.delegate = self
     }
 
     /// Hands over the connection and the settings of the profile. Choices made in the player last until the setting changes.
@@ -535,7 +542,18 @@ final class PlayerModel: NSObject {
     }
 
     /// Starts Picture in Picture.
-    func startPictureInPicture() { pip?.startPictureInPicture() }
+    func startPictureInPicture() {
+        preparePictureInPicture()
+        Task {
+            // A fresh controller needs a moment until it is ready.
+            for _ in 0..<20 where pip?.isPictureInPicturePossible == false { try? await Task.sleep(for: .milliseconds(100)) }
+            guard let pip, pip.isPictureInPicturePossible else {
+                announce(String(localized: "Picture in Picture is not available right now"))
+                return applyLeavingAction()
+            }
+            pip.startPictureInPicture()
+        }
+    }
 
     /// Applies the chosen speed to the running playback.
     private func applySpeed() {
@@ -718,7 +736,19 @@ extension PlayerModel: AVPictureInPictureControllerDelegate {
 
     /// Notes that the floating window is gone.
     nonisolated func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) {
-        MainActor.assumeIsolated { isPictureInPicture = false }
+        MainActor.assumeIsolated {
+            isPictureInPicture = false
+            // Lets go of a controller that only the button had asked for, after the system is done with it.
+            Task { applyLeavingAction() }
+        }
+    }
+
+    /// Cleans up when the system refuses to start.
+    nonisolated func pictureInPictureController(_ controller: AVPictureInPictureController, failedToStartPictureInPictureWithError error: any Error) {
+        MainActor.assumeIsolated {
+            isPictureInPicture = false
+            Task { applyLeavingAction() }
+        }
     }
 
     /// Brings the full player back when the user returns from the floating window.

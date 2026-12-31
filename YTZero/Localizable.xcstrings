@@ -1771,6 +1771,16 @@
         }
       }
     },
+    "Picture in Picture is not available right now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild in Bild geht gerade nicht"
+          }
+        }
+      }
+    },
     "Pictures from videos": {
       "localizations": {
         "de": {
