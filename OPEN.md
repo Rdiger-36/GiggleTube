@@ -9,6 +9,16 @@
 - iPad layout, also with the floating player
 - Database backends other than SQLite
 
+## Collected ideas, not started
+
+- Channel page with tabs: overview, videos, Shorts, live, playlists, posts, about. The server has all of them, posts only while `channel_posts_tab` is 1. The overview has to be put together by the app
+- Tapping the active search tab goes back to the start of the search, empties it and opens the keyboard
+- Faster start of videos. The first opening takes the server two to three seconds, the second one milliseconds, so asking for `direct-hls/index.m3u8` ahead of time helps more than a cache on the phone. Every request ahead costs one at YouTube
+- Picture of the video and a loading sign right after the tap. Now the area stays black, and a late pause of the old video can set `isBuffering` back too early
+- Last known feed shown at once at the start, then refreshed
+- Offline downloads
+- Backup of the repository on a server
+
 ## Missing
 
 - Offline downloads
