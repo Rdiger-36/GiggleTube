@@ -16,5 +16,6 @@ The first version, in development.
 - App for the Apple TV
 - Moving through Shorts along their timeline
 - Seen Shorts leave the feed, which can be switched off
+- Settings of the app sync between iPhone, iPad and Apple TV through iCloud
 - Tab bar, accent color and app icon to choose
 - English and German

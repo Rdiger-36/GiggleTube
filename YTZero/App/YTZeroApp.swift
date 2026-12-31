@@ -47,6 +47,7 @@ struct YTZeroApp: App {
     @State private var branding = Branding()
     @State private var later = Later()
     @State private var downloads = Downloads()
+    @State private var sync = SettingsSync()
     @AppStorage(DeviceSetting.accent) private var accent = ""
 
     var body: some Scene {
@@ -58,6 +59,7 @@ struct YTZeroApp: App {
                 .environment(branding)
                 .environment(later)
                 .environment(downloads)
+                .environment(sync)
                 .preferredColorScheme(.dark)
                 .tint(color)
                 // Dialogs and text fields of UIKit do not know the color of SwiftUI.

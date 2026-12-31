@@ -7,12 +7,13 @@ struct YTZeroTVApp: App {
     @State private var branding = Branding()
     @State private var later = Later()
     @State private var downloads = Downloads()
+    @State private var sync = SettingsSync()
     @AppStorage(DeviceSetting.accent) private var accent = Accent.server
 
     var body: some Scene {
         WindowGroup {
             TVRootView()
-                .environment(session).environment(player).environment(branding).environment(later).environment(downloads)
+                .environment(session).environment(player).environment(branding).environment(later).environment(downloads).environment(sync)
                 .preferredColorScheme(.dark)
                 .tint(Accent.color(accent, server: session.settings["app_icon_color"]))
         }
@@ -33,6 +34,7 @@ struct TVRootView: View {
     @Environment(Branding.self) private var branding
     @Environment(Later.self) private var later
     @Environment(Downloads.self) private var downloads
+    @Environment(SettingsSync.self) private var sync
     @Environment(\.scenePhase) private var phase
     @State private var page = TVPage.home
     /// Pages that were open once keep their place.
@@ -49,6 +51,8 @@ struct TVRootView: View {
         }
         .background(Color.black.ignoresSafeArea())
         .modifier(DownloadQuestions(isActive: !player.isOpen))
+        .task { sync.start() }
+        .onChange(of: phase) { sync.syncIfAutomatic() }
         .onChange(of: phase) { if phase == .active { Task { await downloads.use(session.api) } } }
         .task(id: session.generation) {
             player.downloads = downloads

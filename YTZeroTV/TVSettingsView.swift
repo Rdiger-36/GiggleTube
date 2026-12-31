@@ -59,6 +59,7 @@ struct TVSettingsView: View {
                     Text("Red").tag("")
                 }
             }
+            SyncSection()
             Section {
                 LabeledContent("Address", value: session.api?.base.absoluteString ?? "")
                 if let version { LabeledContent("Version", value: version) }

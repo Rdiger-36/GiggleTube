@@ -54,6 +54,7 @@ struct SettingsView: View {
                 } header: { Text("Content and links") } footer: {
                     Text("Headings with \(Image(systemName: "iphone")) only concern this device. Everything else belongs to your profile and also changes the web interface.")
                 }
+                SyncSection()
                 Section("Server") {
                     LabeledContent("Address", value: session.api?.base.absoluteString ?? "")
                     if let version { LabeledContent("Version", value: version) }

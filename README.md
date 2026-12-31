@@ -106,6 +106,7 @@ The app collects no data. It connects only to these:
 | Target | When |
 |---|---|
 | Your server | always. It finds the videos and passes on streams and pictures, so the iPhone never talks to YouTube |
+| Your iCloud account | only when you sync the settings of the app, without server address and sign-in |
 | `sponsor.ajay.app` | only with SponsorBlock switched on, with a shortened hash of the video id |
 
 The access token lies in the keychain of the iPhone. Pages you open yourself, such as links in a description, are not covered by this.

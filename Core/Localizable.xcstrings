@@ -571,6 +571,16 @@
         }
       }
     },
+    "Carries the settings of this app over your iCloud account to your iPhone, iPad and Apple TV. Settings of your profile are shared by your server anyway. Server address and sign-in are not included.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überträgt die Einstellungen dieser App über dein iCloud-Konto auf iPhone, iPad und Apple TV. Einstellungen deines Profils teilt ohnehin dein Server. Serveradresse und Anmeldung gehören nicht dazu."
+          }
+        }
+      }
+    },
     "Channels": {
       "localizations": {
         "de": {
@@ -1497,6 +1507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Letzter Monat"
+          }
+        }
+      }
+    },
+    "Last synced": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt abgeglichen"
           }
         }
       }
@@ -3211,6 +3231,36 @@
         }
       }
     },
+    "Sync automatically": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch abgleichen"
+          }
+        }
+      }
+    },
+    "Sync between your devices": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleich zwischen deinen Geräten"
+          }
+        }
+      }
+    },
+    "Sync settings now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen jetzt abgleichen"
+          }
+        }
+      }
+    },
     "Tab bar": {
       "localizations": {
         "de": {
@@ -3927,6 +3977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Server braucht einige Sekunden für Kommentare. Mit dem Video geladen fällt das Warten weg."
+          }
+        }
+      }
+    },
+    "iCloud is not available. Check whether you are signed in on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud ist nicht verfügbar. Prüfe, ob du auf diesem Gerät angemeldet bist."
           }
         }
       }

@@ -16,6 +16,7 @@ struct RootView: View {
     @Environment(Branding.self) private var branding
     @Environment(Later.self) private var later
     @Environment(Downloads.self) private var downloads
+    @Environment(SettingsSync.self) private var sync
     @Environment(\.scenePhase) private var phase
     /// Counts how often the search was asked for while it was already open.
     @State private var searchResets = 0
@@ -48,6 +49,12 @@ struct RootView: View {
         }
         .modifier(CopiedLinkOffer(isEnabled: session.api != nil && !player.isExpanded, open: { await open($0) }))
         .modifier(DownloadQuestions())
+        .task {
+            // The player reads this one only once.
+            sync.applied = { [player] in player.autoplay = UserDefaults.standard.object(forKey: "autoplay") as? Bool ?? true }
+            sync.start()
+        }
+        .onChange(of: phase) { sync.syncIfAutomatic() }
         .onChange(of: phase) { if phase == .active { Task { await downloads.use(session.api) } } }
         .task(id: session.generation) {
             branding.reset()

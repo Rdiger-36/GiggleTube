@@ -440,3 +440,25 @@ struct PagingTests {
         #expect(VideoPager.next(after: 0, dropped: 80, size: 50) == 0)
     }
 }
+
+struct SettingsSyncTests {
+    /// Shortens the texts of a comparison.
+    private func text(_ values: [String: NSObject]) -> [String: String] { values.compactMapValues { $0 as? String } }
+
+    /// The first device sends everything, the second one joins it and adds only what is missing.
+    @Test func joins() {
+        let first = SettingsSync.merge(local: ["a": "1" as NSString], remote: [:], base: nil)
+        #expect(text(first.outgoing) == ["a": "1"] && first.incoming.isEmpty)
+        let second = SettingsSync.merge(local: ["a": "2" as NSString, "b": "3" as NSString], remote: ["a": "1" as NSString], base: nil)
+        #expect(text(second.incoming) == ["a": "1"] && text(second.outgoing) == ["b": "3"])
+        #expect(text(second.base) == ["a": "1", "b": "3"])
+    }
+
+    /// Later only changes count, and the device in use wins when both sides changed the same setting.
+    @Test func followsChanges() {
+        let base: [String: NSObject] = ["a": "1" as NSString, "b": "1" as NSString, "c": "1" as NSString]
+        let result = SettingsSync.merge(local: ["a": "2" as NSString, "b": "1" as NSString, "c": "2" as NSString], remote: ["a": "1" as NSString, "b": "3" as NSString, "c": "3" as NSString], base: base)
+        #expect(text(result.outgoing) == ["a": "2", "c": "2"] && text(result.incoming) == ["b": "3"])
+        #expect(text(result.base) == ["a": "2", "b": "3", "c": "2"])
+    }
+}
