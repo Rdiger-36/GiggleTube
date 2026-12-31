@@ -24,7 +24,7 @@ enum Corner: String {
 }
 
 /// The small player that stays on screen while browsing. It moves into any corner and changes its size
-/// with two fingers or by the grip at its inner corner.
+/// with two fingers or by the grip at its inner corner. A quick swipe down closes it.
 struct FloatingPlayer: View {
     @Environment(PlayerModel.self) private var player
     @AppStorage("miniCorner") private var corner = Corner.bottomTrailing
@@ -71,6 +71,7 @@ struct FloatingPlayer: View {
         .accessibilityLabel(player.video?.title ?? "")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { player.expand() }
+        .accessibilityAction(named: "Close") { player.close() }
         .overlay(alignment: .bottom) {
             GeometryReader { box in
                 Rectangle().fill(.tint).modifier(TimelineTint()).frame(width: player.duration > 0 ? box.size.width * min(1, player.time / player.duration) : 0)
@@ -128,6 +129,7 @@ struct FloatingPlayer: View {
             .onChanged { if liveWidth == nil { offset = $0.translation } }
             .onEnded { value in
                 guard liveWidth == nil else { return }
+                if Self.isThrownAway(translation: value.translation, velocity: value.velocity, from: corner) { return throwAway(in: area) }
                 let start = CGPoint(x: corner.isLeading ? size.width / 2 : area.width - size.width / 2,
                                     y: corner.isTop ? size.height / 2 : area.height - size.height / 2)
                 let end = CGPoint(x: start.x + value.predictedEndTranslation.width, y: start.y + value.predictedEndTranslation.height)
@@ -136,6 +138,21 @@ struct FloatingPlayer: View {
                     offset = .zero
                 }
             }
+    }
+
+    /// Whether a movement closes the player. At the top a swipe down leads to the lower corner instead.
+    static func isThrownAway(translation: CGSize, velocity: CGSize, from corner: Corner) -> Bool {
+        !corner.isTop && translation.height > 15 && velocity.height > 700 && velocity.height > abs(velocity.width) * 1.5
+    }
+
+    /// Lets the window fall off the screen and closes it there.
+    private func throwAway(in area: CGSize) {
+        let id = player.video?.id
+        player.pause()
+        withAnimation(.easeOut(duration: 0.22)) { offset.height = area.height } completion: {
+            // Another video may have been opened during the fall.
+            if player.video?.id == id, !player.isExpanded { player.close() } else { offset = .zero }
+        }
     }
 
     /// Scales with two fingers.

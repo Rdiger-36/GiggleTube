@@ -87,6 +87,15 @@ struct PlaybackTests {
 }
 
 struct FloatingPlayerTests {
+    /// Only a quick swipe down from a lower corner closes the player.
+    @Test func recognizesThrow() {
+        let down = CGSize(width: 5, height: 60)
+        #expect(FloatingPlayer.isThrownAway(translation: down, velocity: CGSize(width: 100, height: 1500), from: .bottomTrailing))
+        #expect(!FloatingPlayer.isThrownAway(translation: down, velocity: CGSize(width: 100, height: 200), from: .bottomTrailing))
+        #expect(!FloatingPlayer.isThrownAway(translation: down, velocity: CGSize(width: 100, height: 1500), from: .topLeading))
+        #expect(!FloatingPlayer.isThrownAway(translation: down, velocity: CGSize(width: -1400, height: 1500), from: .bottomTrailing))
+    }
+
     let area = CGSize(width: 400, height: 800)
 
     /// The released window goes to the corner of its quarter.
