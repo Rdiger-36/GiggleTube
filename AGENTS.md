@@ -13,7 +13,7 @@ SwiftUI app, no third party packages. Xcode picks up new files in the folders of
 | `GiggleTube/Views`, `GiggleTube/Components` | Screens and their parts |
 | `GiggleTubeTV` | Apple TV: pages for the remote, `TVPlayer` on top of the player of the system. `TVStage.swift` holds the look: stage, ring and pills |
 | `ShareExtension`, `SafariExtension`, `Shared` | Ways for links into the app and what they have in common |
-| `dev` | Local server, simulator and icon scripts |
+| `dev` | Scripts for the local server, simulators, icons and releases |
 | `docs` | Development, pictures and their sources |
 | `.github` | Tests, release note categories, Dependabot, issue templates |
 
@@ -86,6 +86,6 @@ Never use a dash as punctuation, neither the em dash nor the en dash nor a stand
 
 - Set up, build and test: [docs/development.md](docs/development.md).
 - The version is `MARKETING_VERSION` in the project, the same for both apps, both extensions and the tests. The build number is not stored: `dev/ipa.sh` counts the version tags.
-- A tag `v*` builds a release draft. Tag only when asked to.
+- `dev/release.sh` tests, builds, tags and uploads a draft. Run it without `check` only when asked to.
 - Pictures for the README show only freely usable videos, such as those of Blender and NASA. `docs/brand/build.sh` draws the banners.
 - Never commit the address of a real server, a token or a team id.

@@ -53,18 +53,18 @@ On GitHub the same checks run for pull requests and by hand under Actions, Tests
 ## Releases
 
 1. Set `MARKETING_VERSION` of all targets to the new version and describe it in the [changelog](../CHANGELOG.md), by pull request.
-2. Tag the merged commit and push the tag:
+2. Release the newest `main` from a Mac:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+dev/release.sh v0.1.0 check   # only tests and builds
+dev/release.sh v0.1.0         # also tags and uploads
 ```
 
-GitHub then runs the tests, builds both apps without a signature and attaches them to a draft under [Releases](https://github.com/Rdiger-36/GiggleTube/releases). Nobody sees it before you publish it there. The tag has to match the version, a suffix such as `v0.1.0-beta.1` is fine. Every 0.x version and every suffix is marked as a pre-release.
+The script runs the tests, builds both apps without a signature, tags the commit and attaches the files to a draft under [Releases](https://github.com/Rdiger-36/GiggleTube/releases). Nobody sees it before you publish it there. The tag has to match the version, a suffix such as `v0.1.0-beta.1` is fine. Every 0.x version and every suffix is marked as a pre-release. It needs `gh`, signed in to GitHub.
 
 The build number counts the version tags, so each tag is one higher than the last. Never delete a tag, otherwise a number comes twice.
 
-`dev/ipa.sh` builds the same files on a Mac, from the last commit and without your own `Config/Signing.xcconfig`.
+`dev/ipa.sh` only builds the files, from the last commit and without your own `Config/Signing.xcconfig`.
 
 ## Pictures
 
