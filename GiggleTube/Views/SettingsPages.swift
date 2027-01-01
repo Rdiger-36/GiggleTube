@@ -190,7 +190,7 @@ struct QualitySettings: View {
             Section {
                 quality("On Wi-Fi", $wifi)
                 quality("On mobile data", $mobile)
-            } header: { DeviceHeader(title: "Quality") } footer: { Text("Automatic takes what the server picks, up to 1080p. More than 1080p needs a phone that decodes AV1.") }
+            } header: { DeviceHeader(title: "Quality") } footer: { Text("Automatic takes what the server picks, up to 1080p. More than 1080p needs a device that decodes AV1: iPhone 15 Pro, iPad Pro with M4, iPad Air with M3, iPad mini with A17 Pro, or newer.") }
         } content: {
             Section("Profile") {
                 SettingPicker(title: "Preferred quality", key: "player_quality", fallback: "auto", options: [
