@@ -455,15 +455,12 @@ struct ChannelTests {
 }
 
 struct FlightTests {
-    /// On an iPad the picture has to end exactly where the full screen shows it, otherwise it jumps at the end.
-    @Test func zoomFillsTheScreen() {
-        let screen = CGRect(x: 0, y: 0, width: 1032, height: 1376), page = CGRect(x: 0, y: 24, width: 1032, height: 580.5)
-        for aspect: Double in [16.0 / 9, 4.0 / 3, 9.0 / 16] {
-            let from = Rest.fit(aspect, in: page), full = Rest.fit(aspect, in: screen), zoom = Zoom(from: from, to: full, progress: 1)
-            #expect(abs(from.width * zoom.scale - full.width) < 0.001)
-            #expect(abs(from.midY + zoom.offset.height - screen.midY) < 0.001)
-            #expect(Zoom(from: from, to: full, progress: 0).offset == .zero)
-        }
+    /// A growing picture keeps the corner it grows from.
+    @Test func growsFromItsCorner() {
+        let page = CGRect(x: 0, y: 24, width: 800, height: 450), lift = Lift.grown(page, by: 0.13, from: .bottomLeading)
+        #expect(abs(page.midX + lift.offset.width - page.width * lift.scale / 2 - page.minX) < 0.001)
+        #expect(abs(page.midY + lift.offset.height + page.height * lift.scale / 2 - page.maxY) < 0.001)
+        #expect(Lift.grown(page, by: 0, from: .bottom) == Lift())
     }
 
     /// When a phone turns, the picture must not move on the screen at first.
