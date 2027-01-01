@@ -13,6 +13,7 @@ body:
     id: version
     attributes:
       label: Version of the app
+      description: Shown in the settings under About GiggleTube.
       placeholder: 0.1.0, or the commit it was built from
     validations:
       required: true
@@ -37,7 +38,14 @@ body:
     id: what
     attributes:
       label: What happens
-      description: What you did, what you expected and what happened instead. For a problem with one video, its link.
+      description: What you did and what you saw. For a problem with one video, its link.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
     validations:
       required: true
 
@@ -55,3 +63,13 @@ body:
     attributes:
       label: Pictures or a screen recording
       description: They help most with anything about looks and gestures.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked the open points and the open issues.
+          required: true
+        - label: I removed the address of my server, tokens and other private things from everything above, pictures included.
+          required: true
