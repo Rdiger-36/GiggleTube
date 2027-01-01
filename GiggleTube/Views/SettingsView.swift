@@ -42,6 +42,7 @@ struct SettingsView: View {
                     page("Video page and comments", "text.bubble") { VideoPageSettings() }
                 }
                 Section {
+                    page("Discover", "sparkles") { DiscoverSettings() }
                     page("Search", "magnifyingglass") { SearchSettings() }
                     page("Filters", "line.3.horizontal.decrease.circle") { FilterSettings() }
                     page("Downloads", "arrow.down.circle") { DownloadSettings() }

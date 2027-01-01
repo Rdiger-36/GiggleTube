@@ -11,6 +11,7 @@
 - 1440p and 2160p. The simulator has no AV1 decoder
 - Choice of the sound track, for lack of a test video with several
 - Full screen gesture on a real iPhone, also while the phone is held sideways
+- Apple TV: the choices for what follows a video were only built, not tried
 - Downloads on a real iPhone while the app is closed, and over mobile data
 - iPad: small windows beside other apps, and the keys on a real keyboard
 - Apple TV: everything on a real device, such as swiping on the remote, 2160p and sound over a receiver. In the simulator the menu of a long press, captions, the choice of quality and sound track, and the change to the next video at the end were not tried
@@ -28,7 +29,9 @@
 - Captions in Picture in Picture and in the small player
 - Settings of the server for login, logs, backups, notifications, tags and single channels. The app links to the web interface
 - Apple TV: Shorts in a view of their own and comments are left out on purpose. Missing are playlists and tags to edit, reminders
-- Live chat, recommendations and the social area, although their plugins can be switched on
+- Live chat and the social area, although their plugins can be switched on
+- Apple TV: no page for Discover. It can only follow a video there, once the switch arrived from the iPhone by sync
+- Discover knows no date of a video, because the search of YouTube only tells a rough age
 - Notifications
 - Votes in polls and comments of posts, which need an account at YouTube
 - Bonjour discovery of the server
@@ -41,4 +44,5 @@
 - Downloads without H.264 have to be converted by the server first, which can take longer than the download itself.
 - The first start of a live stream can take more than ten seconds while the server prepares it. The app retries once.
 - Search suggestions stay empty until the plugin for them is enabled, which the settings of the app can do.
+- Discover costs the server four searches on YouTube for each load, once a day or when the user asks for others. The plugin of the server for recommendations only ranks what it already has, so the app does not use it.
 - The endpoints are internal to YT Zero and can change with a server update.

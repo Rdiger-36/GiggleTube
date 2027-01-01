@@ -41,6 +41,7 @@ struct TVSettingsView: View {
                     ForEach(QualityPreference.resolutions, id: \.self) { Text(verbatim: "\($0)p").tag(String($0)) }
                 }
                 .focused($isAtStart)
+                UpNextPickers()
                 Toggle(isOn: $autoplay) { Text("Autoplay").foregroundStyle(Color.primary) }
                 Toggle(isOn: Binding(get: { session.preferences.captionsOn }, set: { session.set(["player_cc": $0 ? "1" : "0"]) })) { Text("Captions").foregroundStyle(Color.primary) }
                 Toggle(isOn: Binding(get: { session.preferences.isOn("sponsorblock_enabled") }, set: { session.set(["sponsorblock_enabled": $0 ? "1" : "0"]) })) { Text("SponsorBlock").foregroundStyle(Color.primary) }

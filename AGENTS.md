@@ -25,6 +25,8 @@ SwiftUI app, no third party packages. Xcode picks up new files in the folders of
 - One `PlayerLayerView` exists for the main player and moves between mini and full player. Picture in Picture is bound to its layer.
 - `PlayerScreen` flies the running picture into the frame `FloatingPlayer.frame` names and only then hands over. Leave the player with `PlayerModel.collapse()`, never by switching `isExpanded` off.
 - Full screen on a phone: the system draws the rotation outside of the app and it cannot be switched off. `PlayerScreen.hold` keeps the picture at its spot of the screen when the layout flips and lets it glide meanwhile. Turn only through `AppDelegate.turn(to:)`, otherwise a cross fade shows the picture twice. The picture gets its full size from plain numbers, because `ignoresSafeArea` forgets edges while it is scaled.
+- `UpNext` decides what follows a video, for both apps. Player models never sort by themselves.
+- `Discover` only runs after the user has switched it on, because words from the history go to YouTube. It searches on request or once a day, never in passing.
 - The search is a page (`Route.search`), not a tab. `RootView.stack` puts its button on every page, so a page never adds one itself.
 - The system unfolds a minimized tab bar without a transition. `UITabBarController.unfold()` animates it and only runs while `isFolded`.
 - `ScrollDirection` moves both bars. Only the root page of a tab hides its navigation bar, because without one the swipe back stops working.

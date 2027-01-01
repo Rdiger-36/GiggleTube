@@ -6,7 +6,7 @@ enum Route: Hashable {
     case videos(String, APIClient.Listing)
     case playlist(Playlist)
     case channelPlaylist(ChannelPlaylist)
-    case scheduled, downloads, search
+    case scheduled, downloads, discover, search
 }
 
 /// Shows the pairing screen or the tabs, with the player on top of both.
@@ -16,6 +16,7 @@ struct RootView: View {
     @Environment(Branding.self) private var branding
     @Environment(Later.self) private var later
     @Environment(Downloads.self) private var downloads
+    @Environment(Discover.self) private var discover
     @Environment(SettingsSync.self) private var sync
     @Environment(\.scenePhase) private var phase
     /// Counts how often the search was asked for while it was already open.
@@ -59,9 +60,11 @@ struct RootView: View {
         .task(id: session.generation) {
             branding.reset()
             player.downloads = downloads
+            player.discover = discover
             player.configure(api: session.api, preferences: Preferences())
             await session.refresh()
             later.use(session)
+            discover.use(session)
             Task { await downloads.use(session.api) }
             if let api = session.api { Task { await later.refreshReminders(api) } }
             player.configure(api: session.api, preferences: session.preferences)
@@ -163,6 +166,7 @@ struct RootView: View {
         case .liked: stack(entry) { VideoListView(title: String(localized: entry.title), listing: .liked) }
         case .library: stack(entry) { LibraryView() }
         case .downloads: stack(entry) { DownloadsView() }
+        case .discover: stack(entry) { DiscoverView() }
         }
     }
 
@@ -182,6 +186,7 @@ struct RootView: View {
                     case .videos(let title, let listing): VideoListView(title: title, listing: listing)
                     case .scheduled: ScheduledView()
                     case .downloads: DownloadsView()
+                    case .discover: DiscoverView()
                     case .channelPlaylist(let playlist): VideoListView(title: playlist.title, listing: .channelPlaylist(playlist.id))
                     case .playlist(let playlist): VideoListView(title: playlist.name, listing: .playlist(playlist.id), playlist: playlist)
                     }

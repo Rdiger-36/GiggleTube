@@ -45,6 +45,8 @@ What you watch, like or put off is stored on your server. Start a video on the i
 - **Shorts** in full screen, or hidden everywhere
 - **Channels** with videos, Shorts, live streams, playlists, posts and description
 - **Search** on YouTube and in your own library
+- **Discover:** videos of channels you do not follow yet, chosen by what you watch and like. Off until you switch it on
+- **Up next:** the same channel, all subscriptions or Discover, in the order you like
 - **Player:** quality up to 2160p with separate defaults for Wi-Fi and mobile data, captions, chapters, sound tracks, speed, single frames, repeat and sleep timer
 - **Small player** that rests in any corner, changes its size and closes with a quick swipe down
 - **In the background:** Picture in Picture, sound only or a pause, as you like, with AirPlay and controls on the lock screen

@@ -98,6 +98,8 @@ nonisolated enum DeviceSetting {
     static let offersCopiedLinks = "offersCopiedLinks"
     /// Whether the player counts down what is left instead of counting up.
     static let showsRemaining = "showsRemainingTime"
+    /// Whether the app looks for videos of channels the profile does not follow.
+    static let discovers = "discovers"
 
     /// The seconds of a double tap.
     static var jump: Double {

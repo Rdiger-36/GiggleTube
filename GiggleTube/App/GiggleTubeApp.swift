@@ -66,6 +66,7 @@ struct GiggleTubeApp: App {
     @State private var branding = Branding()
     @State private var later = Later()
     @State private var downloads = Downloads()
+    @State private var discover = Discover()
     @State private var sync = SettingsSync()
     @AppStorage(DeviceSetting.accent) private var accent = ""
 
@@ -78,6 +79,7 @@ struct GiggleTubeApp: App {
                 .environment(branding)
                 .environment(later)
                 .environment(downloads)
+                .environment(discover)
                 .environment(sync)
                 .preferredColorScheme(.dark)
                 .tint(color)

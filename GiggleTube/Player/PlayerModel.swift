@@ -92,6 +92,8 @@ final class PlayerModel: NSObject {
     @ObservationIgnored private var api: APIClient?
     /// The videos kept on this device.
     @ObservationIgnored weak var downloads: Downloads?
+    /// Suggestions of other channels, which may follow a video.
+    @ObservationIgnored weak var discover: Discover?
     /// True from the wish to play until the stream was handed over. The late pause of the old video must not end the waiting.
     @ObservationIgnored private var isStarting = false
     /// The next video the server was asked to prepare.
@@ -242,7 +244,11 @@ final class PlayerModel: NSObject {
             if let details = try? await details, !Task.isCancelled {
                 // The position on screen belongs to this session, everything else may be fresher on the server.
                 video = details.video
-                related = details.related.filter { $0.id != target.id }
+                // Sorting a long list takes a moment, so nothing else waits for it.
+                Task {
+                    let list = await UpNext.videos(after: details.video, suggested: details.related, api: api, preferences: preferences, discover: discover)
+                    if video?.id == target.id { related = list }
+                }
             }
             if let kept = downloads?[target.id]?.chapters, !kept.isEmpty { self.chapters = kept }
             async let chapters = api.chapters(target.id)

@@ -29,6 +29,7 @@ final class TVPlayer {
     let player = AVPlayer()
 
     @ObservationIgnored weak var downloads: Downloads?
+    @ObservationIgnored weak var discover: Discover?
     @ObservationIgnored private var session: Session?
     @ObservationIgnored private var time: Double = 0
     @ObservationIgnored private var duration: Double = 0
@@ -109,7 +110,11 @@ final class TVPlayer {
         guard let api else { return }
         if let details = try? await api.details(target.id), !Task.isCancelled {
             video = details.video
-            related = details.related.filter { $0.id != target.id }
+            // Sorting a long list takes a moment, so nothing else waits for it.
+            Task {
+                let list = await UpNext.videos(after: details.video, suggested: details.related, api: api, preferences: preferences, discover: discover)
+                if video?.id == target.id { related = list }
+            }
         }
         let categories = preferences.skipCategories
         async let chapters = api.chapters(target.id)

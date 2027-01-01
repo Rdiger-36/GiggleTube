@@ -293,6 +293,59 @@ struct TabBarTests {
     }
 }
 
+struct DiscoverTests {
+    /// Builds a search result.
+    private func hit(_ id: String, _ channel: String, _ duration: String? = "10:00", watched: Int = 0) throws -> Video {
+        try video(#"{"video_id":"\#(id)","channel_id":"\#(channel)","duration":\#(duration.map { "\"\($0)\"" } ?? "null"),"watched":\#(watched),"external":1}"#)
+    }
+
+    @Test func dropsWordsWithoutTopic() {
+        #expect(Interests.words("Why the Grease Pencil is GREAT | Blender 4.5 LIVE #293") == ["grease", "pencil", "great", "blender"])
+        #expect(Interests.words("Über den Mond und 2027").contains("mond"))
+    }
+
+    /// The favorite topic comes first, together with a word from the same title, and every turn brings another one.
+    @Test func buildsSearches() {
+        let seeds = [Interests.Seed(text: "Blender sculpting", weight: 6), .init(text: "Blender sculpting basics", weight: 6), .init(text: "Moon rocket", weight: 3), .init(text: "Accordion music", weight: 1)]
+        let first = Interests.searches(seeds, count: 1), second = Interests.searches(seeds, count: 1, turn: 2)
+        #expect(Set(first[0].split(separator: " ")) == ["blender", "sculpting"])
+        #expect(first != second)
+        #expect(Interests.searches(seeds, count: 3).count == 3)
+        #expect(Interests.searches([], count: 3).isEmpty)
+    }
+
+    /// Followed channels, known videos, Shorts and live streams stay out, and no channel takes over the page.
+    @Test func picksUnknownVideos() throws {
+        let lists = [
+            [try hit("a", "one"), try hit("b", "one"), try hit("c", "one"), try hit("d", "followed")],
+            [try hit("e", "two"), try hit("a", "one"), try hit("f", "two", "0:40"), try hit("g", "two", nil), try hit("h", "three", watched: 1), try hit("i", "three")],
+        ]
+        #expect(Discover.pick(lists, followed: ["followed"], known: ["i"], perChannel: 2).map(\.id) == ["a", "e", "b"])
+    }
+}
+
+struct UpNextTests {
+    /// The list goes on behind the open video and starts over at its end.
+    @Test func goesOnInTheList() throws {
+        let list = try ["a", "b", "c", "d", "e"].map { try video(#"{"video_id":"\#($0)","watched":\#($0 == "d" ? 1 : 0)}"#) }
+        #expect(UpNext.line(list, after: "b", opened: ["b"]).map(\.id) == ["c", "e", "a"])
+        #expect(UpNext.line(list, after: "x", opened: ["a"]).map(\.id) == ["b", "c", "e"])
+        #expect(UpNext.line([], after: "x", opened: []).isEmpty)
+    }
+
+    @Test func readsOrder() throws {
+        // A name of its own for every run, because the system may still hold values of the last one.
+        let name = "up-next-tests-\(UUID().uuidString)", defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(UpNext.arrangement(defaults) == Arrangement())
+        defaults.set("oldest", forKey: "feedOrder")
+        defaults.set(7, forKey: "feedDays")
+        #expect(UpNext.arrangement(defaults) == Arrangement(order: .oldest, days: 7))
+        defaults.set("newest", forKey: UpNext.Order.key)
+        #expect(UpNext.arrangement(defaults) == Arrangement())
+    }
+}
+
 struct CommentTests {
     /// Answers to answers belong to the thread too.
     @Test func collectsNestedReplies() throws {

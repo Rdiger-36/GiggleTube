@@ -14,7 +14,8 @@ final class SettingsSync {
     static let keys = [
         "autoplay", QualityPreference.wifi, QualityPreference.mobile, LeavingAction.key, "tabBar",
         DeviceSetting.fillsShorts, DeviceSetting.dropsSeenShorts, DeviceSetting.swipesTabs, DeviceSetting.showsStarted, DeviceSetting.showsPlanned, DeviceSetting.jumpSeconds,
-        DeviceSetting.accent, DeviceSetting.redTimeline, DeviceSetting.findsForeignChannels, DeviceSetting.readsForeignChannels, DeviceSetting.offersCopiedLinks, DeviceSetting.showsRemaining,
+        DeviceSetting.accent, DeviceSetting.redTimeline, DeviceSetting.findsForeignChannels, DeviceSetting.readsForeignChannels, DeviceSetting.offersCopiedLinks, DeviceSetting.showsRemaining, DeviceSetting.discovers,
+        UpNext.Source.key, UpNext.Order.key,
         Downloads.cellularKey, Downloads.cleanKey,
     ] + [Arrangement.Scope.feed, .shorts].flatMap { scope in ["Order", "Days", "Length"].map { scope.rawValue + $0 } }
 

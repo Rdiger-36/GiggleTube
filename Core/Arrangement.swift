@@ -15,6 +15,12 @@ nonisolated struct Arrangement: Hashable, Sendable {
     /// Whether the time of arrival counts instead of the publication.
     var byArrival = false
 
+    /// Reads what the user has chosen for a list, for places that are not a view.
+    static func stored(_ scope: Scope, in defaults: UserDefaults = .standard) -> Arrangement {
+        Arrangement(order: defaults.string(forKey: scope.rawValue + "Order").flatMap(Order.init) ?? .newest, days: defaults.integer(forKey: scope.rawValue + "Days"),
+                    length: defaults.string(forKey: scope.rawValue + "Length").flatMap(Length.init) ?? .any)
+    }
+
     /// Everything but the plain order needs a look at more than one page.
     var needsAll: Bool { order != .newest }
 

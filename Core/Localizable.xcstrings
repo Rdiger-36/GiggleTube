@@ -291,6 +291,16 @@
         }
       }
     },
+    "All subscriptions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allen Abos"
+          }
+        }
+      }
+    },
     "Allow": {
       "localizations": {
         "de": {
@@ -307,6 +317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Downloads erlauben?"
+          }
+        }
+      }
+    },
+    "Also decides what autoplay goes on with. Automatic takes videos with the same tags first, then the channel, then your other subscriptions. Changes count from the next video on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestimmt auch, womit Autoplay weitermacht. Automatisch nimmt zuerst Videos mit denselben Tags, dann den Kanal, dann deine übrigen Abos. Änderungen gelten ab dem nächsten Video."
           }
         }
       }
@@ -377,6 +397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wie im Profil"
+          }
+        }
+      }
+    },
+    "As on the start page": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie auf der Startseite"
           }
         }
       }
@@ -931,6 +961,16 @@
         }
       }
     },
+    "Discover": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entdecken"
+          }
+        }
+      }
+    },
     "Display": {
       "localizations": {
         "de": {
@@ -947,6 +987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nach Tagen gliedern"
+          }
+        }
+      }
+    },
+    "Do not suggest this channel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Kanal nicht vorschlagen"
           }
         }
       }
@@ -1157,6 +1207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filter"
+          }
+        }
+      }
+    },
+    "Find new channels": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Kanäle finden"
           }
         }
       }
@@ -1791,6 +1851,16 @@
         }
       }
     },
+    "New suggestions come once a day, or when you pull the page down. You find it in the library and can add it to the tab bar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Vorschläge kommen einmal am Tag oder wenn du die Seite nach unten ziehst. Du findest sie in der Mediathek und kannst sie in die Leiste legen."
+          }
+        }
+      }
+    },
     "Newest first": {
       "localizations": {
         "de": {
@@ -1951,6 +2021,16 @@
         }
       }
     },
+    "Not interested": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Interesse"
+          }
+        }
+      }
+    },
     "Not music": {
       "localizations": {
         "de": {
@@ -1967,6 +2047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht gespeichert"
+          }
+        }
+      }
+    },
+    "Nothing found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts gefunden"
           }
         }
       }
@@ -2931,6 +3021,16 @@
         }
       }
     },
+    "Show hidden suggestions again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeblendete Vorschläge wieder zeigen"
+          }
+        }
+      }
+    },
     "Show in search results": {
       "localizations": {
         "de": {
@@ -2957,6 +3057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur Treffer anzeigen"
+          }
+        }
+      }
+    },
+    "Show others": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere zeigen"
           }
         }
       }
@@ -3171,12 +3281,32 @@
         }
       }
     },
+    "Suggest videos of other channels": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos anderer Kanäle vorschlagen"
+          }
+        }
+      }
+    },
     "Suggested videos": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Vorgeschlagene Videos"
+          }
+        }
+      }
+    },
+    "Suggestions from": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschläge aus"
           }
         }
       }
@@ -3351,6 +3481,16 @@
         }
       }
     },
+    "The app picks words from the titles you watched and liked, from your tags and subscriptions. Your server searches YouTube for them, so YouTube sees these words.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App nimmt Wörter aus Titeln, die du gesehen oder mit „Mag ich“ markiert hast, aus deinen Tags und Abos. Dein Server sucht damit bei YouTube, YouTube sieht diese Wörter also."
+          }
+        }
+      }
+    },
     "The limit for the oldest videos below still applies to the feed.": {
       "localizations": {
         "de": {
@@ -3397,6 +3537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Qualität begrenzt auch, was der Server streamt. Ohne Umwandlung sind Downloads viel schneller fertig, enden aber bei 1080p."
+          }
+        }
+      }
+    },
+    "The same channel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demselben Kanal"
           }
         }
       }
@@ -3787,6 +3937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wartet auf den Server"
+          }
+        }
+      }
+    },
+    "Watch or like a few videos first, or pull down to look for something else.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sieh dir zuerst ein paar Videos an oder ziehe nach unten, um etwas anderes zu suchen."
           }
         }
       }

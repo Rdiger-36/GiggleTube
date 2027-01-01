@@ -78,6 +78,7 @@ extension EnvironmentValues {
 /// The three dots next to a video.
 struct VideoMenu: View {
     @Environment(Session.self) private var session
+    @Environment(Discover.self) private var discover
     let video: Video
     /// Called after an action that removes the video from the list around it.
     var onHide: (() -> Void)?
@@ -91,6 +92,10 @@ struct VideoMenu: View {
             Button("Save to playlist", systemImage: "text.badge.plus") { showsPlaylists = true }
             DownloadButton(video: video)
             ShareLink(item: URL(string: "https://youtu.be/\(video.id)")!)
+            if video.external, discover.suggests(video) {
+                Button("Not interested", systemImage: "hand.thumbsdown") { withAnimation { discover.hide(video) } }
+                Button("Do not suggest this channel", systemImage: "nosign") { withAnimation { discover.hideChannel(of: video) } }
+            }
             if !video.external {
                 Button(video.watched ? "Mark as unwatched" : "Mark as watched", systemImage: video.watched ? "eye.slash" : "eye") {
                     run(hides: !video.watched) { try await $0.setWatched(video.id, !video.watched) }

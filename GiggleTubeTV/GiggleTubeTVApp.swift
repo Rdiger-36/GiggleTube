@@ -7,13 +7,14 @@ struct GiggleTubeTVApp: App {
     @State private var branding = Branding()
     @State private var later = Later()
     @State private var downloads = Downloads()
+    @State private var discover = Discover()
     @State private var sync = SettingsSync()
     @AppStorage(DeviceSetting.accent) private var accent = Accent.server
 
     var body: some Scene {
         WindowGroup {
             TVRootView()
-                .environment(session).environment(player).environment(branding).environment(later).environment(downloads).environment(sync)
+                .environment(session).environment(player).environment(branding).environment(later).environment(downloads).environment(discover).environment(sync)
                 .preferredColorScheme(.dark)
                 .tint(Accent.color(accent, server: session.settings["app_icon_color"]))
         }
@@ -34,6 +35,7 @@ struct TVRootView: View {
     @Environment(Branding.self) private var branding
     @Environment(Later.self) private var later
     @Environment(Downloads.self) private var downloads
+    @Environment(Discover.self) private var discover
     @Environment(SettingsSync.self) private var sync
     @Environment(\.scenePhase) private var phase
     @State private var page = TVPage.home
@@ -56,9 +58,11 @@ struct TVRootView: View {
         .onChange(of: phase) { if phase == .active { Task { await downloads.use(session.api) } } }
         .task(id: session.generation) {
             player.downloads = downloads
+            player.discover = discover
             branding.reset()
             await session.refresh()
             later.use(session)
+            discover.use(session)
             Task { await downloads.use(session.api) }
             #if DEBUG
             // Opens a video directly, as in the app for the iPhone.
