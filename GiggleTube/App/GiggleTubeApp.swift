@@ -37,6 +37,25 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         if let mask { scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) }
     }
+
+    /// Turns the interface without the cross fade of the system, which would show the picture of the player twice.
+    /// The rotation itself is drawn by the system outside of the app and cannot be switched off.
+    static func turn(to mask: UIInterfaceOrientationMask) {
+        UIView.setAnimationsEnabled(false)
+        setLandscape(allowed: true, rotateTo: mask)
+        Task {
+            // The system turns a moment later and asks only then whether to animate. It may also refuse, so this ends in any case.
+            for _ in 0..<40 where !isTurned(to: mask) { try? await Task.sleep(for: .milliseconds(16)) }
+            try? await Task.sleep(for: .milliseconds(100))
+            UIView.setAnimationsEnabled(true)
+        }
+    }
+
+    /// Tells whether the interface already stands as wanted.
+    private static func isTurned(to mask: UIInterfaceOrientationMask) -> Bool {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return true }
+        return mask.contains(UIInterfaceOrientationMask(rawValue: 1 << scene.effectiveGeometry.interfaceOrientation.rawValue))
+    }
 }
 
 @main

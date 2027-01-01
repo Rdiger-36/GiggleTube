@@ -11,6 +11,12 @@ struct PlayerScreen: View {
     /// How far the picture is on its way to the small player, from 0 to 1.
     @State private var morph: Double = 1
     @State private var padFullscreen = false
+    /// How far the picture is between its place on the page and the full screen, from 0 to 1. Zero whenever nothing moves.
+    @State private var stretch: Double = 0
+    /// Where the picture is on a phone while a finger or the turning screen moves it.
+    @State private var lift = Lift()
+    /// What the finger on the picture does, nil while there is none.
+    @State private var pull: Pull?
     /// Ends exactly on time. A spring would go on for a moment nobody sees and hold up the small player.
     private static let motion = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.36)
     /// True while a finger pulls. The system resets it even when it takes the gesture away.
@@ -25,28 +31,42 @@ struct PlayerScreen: View {
             let size = CGSize(width: width, height: isFullscreen ? box.size.height : videoHeight(width: width, limit: box.size.height * (sideBySide ? 0.7 : 0.55)))
             let flight = Flight(from: size, to: FloatingPlayer.frame(in: box.size, width: miniWidth, aspect: player.aspect, corner: corner), progress: isFullscreen ? 0 : morph)
             let radius = min(24, drag / 4)
+            let edges = box.safeAreaInsets
+            let screen = CGRect(x: 0, y: 0, width: box.size.width + edges.leading + edges.trailing, height: box.size.height + edges.top + edges.bottom)
+            let page = Rest.fit(player.aspect, in: CGRect(origin: CGPoint(x: edges.leading, y: edges.top), size: size)), full = Rest.fit(player.aspect, in: screen)
+            let zoom = Zoom(from: page, to: full, progress: isFullscreen ? 0 : stretch)
+            // Scaling happens around the middle of the safe area, which is not the middle of the full screen.
+            let slip = isFullscreen ? CGSize(width: (edges.trailing - edges.leading) / 2 * (1 - lift.scale), height: (edges.bottom - edges.top) / 2 * (1 - lift.scale)) : .zero
+            // The page makes room for the picture.
+            let fade = 1 - min(1, stretch + max(0, lift.scale - 1) * 2)
             ZStack(alignment: .top) {
                 UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius).fill(isFullscreen ? .black : Color(.systemBackground))
                     .ignoresSafeArea(edges: .bottom).offset(y: morph * (box.size.height + 60))
                 HStack(alignment: .top, spacing: 0) {
                     VStack(spacing: 0) {
-                        video(isFullscreen: isFullscreen, isPad: isPad, flight: flight, radius: radius)
+                        video(isFullscreen: isFullscreen, isPad: isPad, edges: edges, flight: flight, radius: radius)
                             .frame(width: isFullscreen ? nil : size.width, height: isFullscreen ? nil : size.height)
                             .frame(maxWidth: isFullscreen ? .infinity : nil, maxHeight: isFullscreen ? .infinity : nil)
                             // The video layer keeps its size on the way, because it would redraw with flaws otherwise.
                             .scaleEffect(isFullscreen ? 1 : flight.scale, anchor: .topLeading)
                             .offset(isFullscreen ? .zero : flight.offset)
+                            .scaleEffect(zoom.scale * lift.scale)
+                            .offset(x: zoom.offset.width + lift.offset.width, y: zoom.offset.height + lift.offset.height)
+                            .offset(slip)
                             .zIndex(1)
                         if !isFullscreen {
-                            PlayerDetails(showsRelated: !sideBySide).id(player.video?.id).frame(width: width).offset(y: morph * (box.size.height + 60))
+                            PlayerDetails(showsRelated: !sideBySide).id(player.video?.id).frame(width: width).opacity(fade).offset(y: morph * (box.size.height + 60))
                         }
                     }
                     .zIndex(1)
-                    if sideBySide { RelatedColumn().id(player.video?.id).offset(y: morph * (box.size.height + 60)) }
+                    if sideBySide { RelatedColumn().id(player.video?.id).opacity(fade).offset(y: morph * (box.size.height + 60)) }
                 }
                 .frame(width: box.size.width, height: box.size.height, alignment: .top)
             }
             .offset(y: drag)
+            .onChange(of: Rest(isFullscreen: isFullscreen, frame: isFullscreen ? full : page)) { old, new in
+                if !isPad, old.isFullscreen != new.isFullscreen { hold(old.frame, in: new.frame) }
+            }
             .statusBarHidden(isFullscreen)
             .persistentSystemOverlays(isFullscreen ? .hidden : .automatic)
         }
@@ -58,7 +78,12 @@ struct PlayerScreen: View {
         .background { if UIDevice.isPad { shortcuts } }
         .onAppear { withAnimation(Self.motion) { morph = 0 } }
         .onChange(of: player.isCollapsing) { _, leaves in if leaves { fly() } else if player.isExpanded { withAnimation(Self.motion) { morph = 0 } } }
-        .onChange(of: isPulling) { _, pulls in if !pulls, drag > 0, !player.isCollapsing { withAnimation(.snappy) { drag = 0 } } }
+        .onChange(of: isPulling) { _, pulls in
+            // Still set means that the system took the gesture away before it ended.
+            guard !pulls, pull != nil else { return }
+            pull = nil
+            withAnimation(.snappy) { drag = 0; stretch = 0; lift = Lift() }
+        }
     }
 
     /// Keys of a connected keyboard, the same as on the web page of the server.
@@ -67,9 +92,9 @@ struct PlayerScreen: View {
             Button("Play") { player.toggle() }.keyboardShortcut(.space, modifiers: [])
             Button("Back") { player.skip(-DeviceSetting.jump) }.keyboardShortcut(.leftArrow, modifiers: [])
             Button("Forward") { player.skip(DeviceSetting.jump) }.keyboardShortcut(.rightArrow, modifiers: [])
-            Button("Full screen") { withAnimation { padFullscreen.toggle() } }.keyboardShortcut("f", modifiers: [])
+            Button("Full screen") { if padFullscreen { leaveFullscreen(isPad: true) } else { enterFullscreen(isPad: true) } }.keyboardShortcut("f", modifiers: [])
             Button("Captions") { player.toggleCaptions() }.keyboardShortcut("c", modifiers: [])
-            Button("Close") { if padFullscreen { padFullscreen = false } else { collapse() } }.keyboardShortcut(.escape, modifiers: [])
+            Button("Close") { if padFullscreen { leaveFullscreen(isPad: true) } else { collapse() } }.keyboardShortcut(.escape, modifiers: [])
         }
         .opacity(0).accessibilityHidden(true)
     }
@@ -88,23 +113,25 @@ struct PlayerScreen: View {
     }
 
     /// The picture with its controls. Dragging it down returns to the mini player.
-    private func video(isFullscreen: Bool, isPad: Bool, flight: Flight, radius: Double) -> some View {
-        ZStack {
+    private func video(isFullscreen: Bool, isPad: Bool, edges: EdgeInsets, flight: Flight, radius: Double) -> some View {
+        // Reaches the edges of the screen with plain numbers. `ignoresSafeArea` forgets some of them while the picture is scaled.
+        let reach = isFullscreen ? EdgeInsets(top: -edges.top, leading: -edges.leading, bottom: -edges.bottom, trailing: -edges.trailing) : EdgeInsets()
+        return ZStack {
             ZStack {
-                Color.black.ignoresSafeArea(edges: isFullscreen ? .all : [])
-                PlayerSurface(surface: player.surface, active: player.isExpanded).ignoresSafeArea(edges: isFullscreen ? .all : [])
+                Color.black.padding(reach)
+                PlayerSurface(surface: player.surface, active: player.isExpanded).padding(reach)
                 PlayerStill()
             }
             // Only the picture gets a shape. The knob of the timeline has to reach over its edge.
             .mask {
-                if isFullscreen { Rectangle().ignoresSafeArea() } else { RoundedRectangle(cornerRadius: flight.radius(radius)).frame(width: flight.visible.width, height: flight.visible.height) }
+                if isFullscreen { Rectangle().padding(reach) } else { RoundedRectangle(cornerRadius: flight.radius(radius)).frame(width: flight.visible.width, height: flight.visible.height) }
             }
             PlayerControls(isFullscreen: isFullscreen) {
                 if isFullscreen { leaveFullscreen(isPad: isPad) } else { collapse() }
             } toggleFullscreen: {
                 if isFullscreen { leaveFullscreen(isPad: isPad) } else { enterFullscreen(isPad: isPad) }
             }
-            .opacity(1 - min(1, morph * 4 + drag / 80))
+            .opacity(1 - min(1, morph * 4 + drag / 80 + stretch * 4 + abs(lift.scale - 1) * 20))
         }
         .simultaneousGesture(MagnifyGesture().onEnded { value in
             // Pinching fills the screen in full screen, and opens or leaves full screen otherwise.
@@ -119,31 +146,125 @@ struct PlayerScreen: View {
         .simultaneousGesture(DragGesture(minimumDistance: 24, coordinateSpace: .global)
             .updating($isPulling) { _, state, _ in state = true }
             .onChanged { value in
-                guard !isFullscreen, drag > 0 || value.translation.height > abs(value.translation.width) else { return }
-                // The first points only decided that this is a pull.
-                drag = max(0, value.translation.height - 24)
+                let way = value.translation
+                // The first points decide what this is. A finger on its way along the timeline must not move the picture later on.
+                let kind = pull ?? (abs(way.width) >= abs(way.height) ? .nothing : isFullscreen ? (way.height > 0 ? .leaves : .nothing) : way.height < 0 ? .enters : .minimizes)
+                pull = kind
+                switch kind {
+                case .nothing: break
+                case .minimizes: drag = max(0, way.height - 24)
+                case .enters:
+                    let progress = Zoom.progress(-way.height)
+                    if isPad { stretch = progress } else { lift = Lift(scale: 1 + 0.2 * progress, offset: CGSize(width: 0, height: 60 * progress)) }
+                case .leaves:
+                    if isPad {
+                        // From here on the picture is on the page again and only looks as if it filled the screen.
+                        padFullscreen = false
+                        stretch = 1 - Zoom.progress(way.height)
+                    } else {
+                        let progress = Zoom.progress(way.height)
+                        lift = Lift(scale: 1 - 0.25 * progress, offset: CGSize(width: 0, height: 40 * progress))
+                    }
+                }
             }
             .onEnded { value in
-                if !isFullscreen, value.translation.height < -50, abs(value.translation.width) < 70 {
-                    enterFullscreen(isPad: isPad)
-                } else if isFullscreen {
-                    if value.translation.height > 80, abs(value.translation.width) < 80 { leaveFullscreen(isPad: isPad) }
-                } else if drag > 120 || (drag > 0 && value.predictedEndTranslation.height > 320) { return collapse() }
-                withAnimation(.snappy) { drag = 0 }
+                let kind = pull, way = value.translation.height, goal = value.predictedEndTranslation.height
+                pull = nil
+                switch kind {
+                case .nothing: break
+                case .enters where way < -70 || goal < -200: enterFullscreen(isPad: isPad)
+                case .leaves where way > 90 || goal > 220: leaveFullscreen(isPad: isPad)
+                // Too short to leave, so the picture goes back to the full screen it came from.
+                case .leaves where isPad: enterFullscreen(isPad: true)
+                case .minimizes where drag > 120 || (drag > 0 && goal > 320): collapse()
+                default: withAnimation(.snappy) { drag = 0; stretch = 0; lift = Lift() }
+                }
             })
     }
 
-    /// Turns the phone interface to landscape, or enlarges the video on an iPad.
+    /// Turns the phone to landscape, or lets the picture grow on an iPad.
     private func enterFullscreen(isPad: Bool) {
-        if isPad { padFullscreen = true } else { AppDelegate.setLandscape(allowed: true, rotateTo: .landscapeRight) }
+        guard isPad else { return turn(to: .landscapeRight) }
+        withAnimation(Self.motion) { stretch = 1 } completion: {
+            // Another pull may have begun on the way.
+            guard stretch == 1 else { return }
+            padFullscreen = true
+            stretch = 0
+        }
+    }
+
+    /// Lets the system turn the phone. The picture stays under the finger until then, see `hold`.
+    private func turn(to mask: UIInterfaceOrientationMask) {
+        AppDelegate.turn(to: mask)
+        Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            // The system may refuse to turn. Then the picture has to go back by itself.
+            if lift != Lift(), pull == nil { withAnimation(.snappy) { lift = Lift() } }
+        }
+    }
+
+    /// Keeps the picture where it was on the screen when the interface turns around it, and then lets it glide to its new place.
+    /// The system turns the whole screen meanwhile, so both together look like one flight.
+    private func hold(_ old: CGRect, in new: CGRect) {
+        lift = lift.held(from: old, to: new)
+        Task { withAnimation(Self.motion) { lift = Lift() } }
     }
 
     /// Returns to the small player.
     private func collapse() { player.collapse() }
 
-    /// Turns the phone interface back, or shrinks the video on an iPad.
+    /// Turns the phone back, or brings the page of an iPad back behind the picture, which then shrinks to its place there.
     private func leaveFullscreen(isPad: Bool) {
-        if isPad { padFullscreen = false } else { AppDelegate.setLandscape(allowed: true, rotateTo: .portrait) }
+        guard isPad else { return turn(to: .portrait) }
+        if padFullscreen {
+            padFullscreen = false
+            stretch = 1
+        }
+        // The page has to be there first, otherwise there is nothing to start from.
+        Task { withAnimation(Self.motion) { stretch = 0 } }
+    }
+}
+
+/// What a finger on the picture is about to do.
+enum Pull { case nothing, minimizes, enters, leaves }
+
+/// How far the picture of a phone is away from where it rests.
+struct Lift: Equatable {
+    var scale: Double = 1
+    var offset = CGSize.zero
+
+    /// Describes the same spot of the screen after the resting place has changed. Both places are frames of the visible picture.
+    func held(from old: CGRect, to new: CGRect) -> Lift {
+        guard old.height > 0, new.height > 0 else { return Lift() }
+        return Lift(scale: scale * old.height / new.height, offset: CGSize(width: offset.width + old.midX - new.midX, height: offset.height + old.midY - new.midY))
+    }
+}
+
+/// The way of the picture of an iPad between its place on the page and the full screen.
+struct Zoom: Equatable {
+    var scale: Double = 1
+    var offset = CGSize.zero
+
+    /// Measures the way between two frames of the visible picture.
+    init(from page: CGRect, to full: CGRect, progress: Double) {
+        guard progress > 0, page.height > 0 else { return }
+        scale = 1 + (full.height / page.height - 1) * progress
+        offset = CGSize(width: (full.midX - page.midX) * progress, height: (full.midY - page.midY) * progress)
+    }
+
+    /// Turns the way of a finger into progress. The first points only decided that this is a pull.
+    static func progress(_ way: Double) -> Double { min(1, max(0, (way - 24) / 220)) }
+}
+
+/// Where the visible picture rests, measured from the upper left corner of the screen.
+struct Rest: Equatable {
+    var isFullscreen: Bool
+    var frame: CGRect
+
+    /// Fits a picture into the middle of a frame.
+    static func fit(_ aspect: Double, in frame: CGRect) -> CGRect {
+        let width = min(frame.width, frame.height * aspect)
+        return CGRect(x: frame.midX - width / 2, y: frame.midY - width / aspect / 2, width: width, height: width / aspect)
     }
 }
 

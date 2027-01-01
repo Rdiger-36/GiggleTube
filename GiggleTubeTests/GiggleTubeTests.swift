@@ -84,6 +84,13 @@ struct PlaybackTests {
     /// Seconds become a clock, broken values become zero.
     @Test(arguments: [(0.0, "0:00"), (65.4, "1:05"), (3723.0, "1:02:03"), (Double.nan, "0:00")])
     func formatsClock(seconds: Double, expected: String) { #expect(Format.clock(seconds) == expected) }
+
+    @Test func describesPosition() {
+        #expect(Format.position(42.9, of: 634.2, remaining: false) == "0:42 / 10:34")
+        #expect(Format.position(42.9, of: 634.2, remaining: true) == "-9:52 / 10:34")
+        #expect(Format.position(640, of: 634.2, remaining: true) == "-0:00 / 10:34")
+        #expect(Format.position(5, of: .nan, remaining: true) == "-0:00 / 0:00")
+    }
 }
 
 struct FloatingPlayerTests {
@@ -383,6 +390,27 @@ struct ChannelTests {
 }
 
 struct FlightTests {
+    /// On an iPad the picture has to end exactly where the full screen shows it, otherwise it jumps at the end.
+    @Test func zoomFillsTheScreen() {
+        let screen = CGRect(x: 0, y: 0, width: 1032, height: 1376), page = CGRect(x: 0, y: 24, width: 1032, height: 580.5)
+        for aspect: Double in [16.0 / 9, 4.0 / 3, 9.0 / 16] {
+            let from = Rest.fit(aspect, in: page), full = Rest.fit(aspect, in: screen), zoom = Zoom(from: from, to: full, progress: 1)
+            #expect(abs(from.width * zoom.scale - full.width) < 0.001)
+            #expect(abs(from.midY + zoom.offset.height - screen.midY) < 0.001)
+            #expect(Zoom(from: from, to: full, progress: 0).offset == .zero)
+        }
+    }
+
+    /// When a phone turns, the picture must not move on the screen at first.
+    @Test func liftHoldsThePicture() {
+        let page = CGRect(x: 0, y: 62, width: 402, height: 226), full = CGRect(x: 79.5, y: 0, width: 715, height: 402)
+        let pulled = Lift(scale: 1.2, offset: CGSize(width: 0, height: 60)), held = pulled.held(from: page, to: full)
+        #expect(abs(full.height * held.scale - page.height * 1.2) < 0.001)
+        #expect(abs(full.midX + held.offset.width - page.midX) < 0.001)
+        #expect(abs(full.midY + held.offset.height - page.midY - 60) < 0.001)
+        #expect(Lift().held(from: page, to: page) == Lift())
+    }
+
     /// The picture must arrive exactly where the small player takes over, otherwise it jumps.
     @Test(arguments: [16.0 / 9, 1.0, 9.0 / 16]) @MainActor func arrivesInTheCorner(aspect: Double) {
         let area = CGSize(width: 402, height: 780)

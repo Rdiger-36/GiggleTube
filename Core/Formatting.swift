@@ -8,6 +8,12 @@ nonisolated enum Format {
         return total >= 3600 ? "\(total / 3600):" + String(format: "%02d", total / 60 % 60) + ":" + tail : "\(total / 60):" + tail
     }
 
+    /// Describes a position inside a video: how much has passed, or with a minus how much is left, and the length.
+    static func position(_ time: Double, of duration: Double, remaining: Bool) -> String {
+        let left = duration.isFinite ? max(0, duration.rounded(.down) - time.rounded(.down)) : 0
+        return "\(remaining ? "-" + clock(left) : clock(time)) / \(clock(duration))"
+    }
+
     /// Reads a length such as 1:02:03 and returns its seconds.
     static func seconds(_ clock: String?) -> Double? {
         guard let parts = clock?.split(separator: ":").map({ Double($0) }), !parts.isEmpty, !parts.contains(nil) else { return nil }

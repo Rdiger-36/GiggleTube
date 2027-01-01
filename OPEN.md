@@ -10,6 +10,7 @@
 - Pairing through Authelia and playback through a reverse proxy
 - 1440p and 2160p. The simulator has no AV1 decoder
 - Choice of the sound track, for lack of a test video with several
+- Full screen gesture on a real iPhone, also while the phone is held sideways
 - Downloads on a real iPhone while the app is closed, and over mobile data
 - iPad: small windows beside other apps, and the keys on a real keyboard
 - Apple TV: everything on a real device, such as swiping on the remote, 2160p and sound over a receiver. In the simulator the menu of a long press, captions, the choice of quality and sound track, and the change to the next video at the end were not tried

@@ -15,6 +15,7 @@ struct PlayerControls: View {
     @State private var showsSettings = false
     @State private var showsChapters = false
     @AppStorage(DeviceSetting.jumpSeconds) private var jumpSeconds = 10
+    @AppStorage(DeviceSetting.showsRemaining) private var showsRemaining = false
     @State private var lastBoost = Date.distantPast
     @GestureState private var isHolding = false
 
@@ -191,7 +192,11 @@ struct PlayerControls: View {
                 }
                 .buttonStyle(.plain).disabled(player.isAtLiveEdge)
             } else {
-                Text(clock(player.time)).font(.caption.weight(.medium)).monospacedDigit()
+                Button { showsRemaining.toggle(); scheduleHide() } label: {
+                    Text(Format.position(player.time, of: player.duration, remaining: showsRemaining)).font(.caption.weight(.medium)).monospacedDigit()
+                        .frame(height: 40).contentShape(.rect)
+                }
+                .buttonStyle(.plain).accessibilityHint("Switches between elapsed and remaining time").accessibilityIdentifier("time")
                 if let chapter = chapter(at: player.time) {
                     Button { showsChapters = true } label: {
                         HStack(spacing: 4) {
@@ -260,9 +265,6 @@ struct PlayerControls: View {
     }
 
     // MARK: Parts
-
-    /// Formats position and length.
-    private func clock(_ position: Double) -> String { "\(Format.clock(position)) / \(Format.clock(player.duration))" }
 
     /// Finds the chapter that covers a position.
     private func chapter(at position: Double) -> Chapter? { player.chapters.last { $0.start <= position } }

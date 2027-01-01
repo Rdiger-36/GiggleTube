@@ -3231,6 +3231,16 @@
         }
       }
     },
+    "Switches between elapsed and remaining time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechselt zwischen vergangener und verbleibender Zeit"
+          }
+        }
+      }
+    },
     "Switching Shorts off entirely also removes their tab. To hide only the tab, customize the tab bar.": {
       "localizations": {
         "de": {

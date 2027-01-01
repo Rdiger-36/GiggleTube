@@ -96,6 +96,8 @@ nonisolated enum DeviceSetting {
     static let readsForeignChannels = "readsForeignChannels"
     /// Whether the app offers to open a link that was copied elsewhere.
     static let offersCopiedLinks = "offersCopiedLinks"
+    /// Whether the player counts down what is left instead of counting up.
+    static let showsRemaining = "showsRemainingTime"
 
     /// The seconds of a double tap.
     static var jump: Double {

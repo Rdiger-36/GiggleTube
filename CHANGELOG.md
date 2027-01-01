@@ -10,6 +10,8 @@ The first version, in development. The app was called YT Zero like its server at
 - Player with quality up to 2160p, captions, chapters, SponsorBlock, sleep timer, AirPlay, Picture in Picture and sound in the background
 - Small player that rests in any corner, changes its size and closes with a quick swipe down
 - Downloads that play without a connection
+- Full screen that follows the finger and turns in one movement
+- Remaining time instead of the elapsed one with a tap on the clock
 - Videos put off to a later time, with optional reminders
 - YouTube links from the share sheet, the clipboard and Safari
 - Layout of its own for the iPad
