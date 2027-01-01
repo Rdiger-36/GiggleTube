@@ -130,9 +130,15 @@ Found a bug or missing something? [Let me know](https://github.com/Rdiger-36/Gig
 
 ## License
 
-[GPL-3.0](LICENSE)
+Copyright © 2026 Niklas Ratka, licensed under the [GPL-3.0](LICENSE).
 
 The pictures show videos of NASA and *Big Buck Bunny*, © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+## Special thanks
+
+To [YT Zero](https://github.com/Pelski/ytzero) by [Mateusz Pełka](https://github.com/Pelski). Without this server there would be no GiggleTube: it collects the videos, plays them and keeps the history.
+
+Segments to skip come from [SponsorBlock](https://sponsor.ajay.app), better titles and pictures from [DeArrow](https://dearrow.ajay.app), both by Ajay Ramachandran and used under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 ## Support me
 

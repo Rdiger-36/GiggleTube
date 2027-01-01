@@ -191,6 +191,16 @@
         }
       }
     },
+    "About GiggleTube": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über GiggleTube"
+          }
+        }
+      }
+    },
     "Accent color": {
       "localizations": {
         "de": {
@@ -881,6 +891,16 @@
         }
       }
     },
+    "Data of others": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten anderer"
+          }
+        }
+      }
+    },
     "Date that counts": {
       "localizations": {
         "de": {
@@ -927,6 +947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beschreibung"
+          }
+        }
+      }
+    },
+    "Developer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwickler"
           }
         }
       }
@@ -1301,6 +1331,16 @@
         }
       }
     },
+    "GiggleTube is a private project and not affiliated with YT Zero or YouTube. YouTube is a trademark of Google LLC.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GiggleTube ist ein privates Projekt und steht in keiner Verbindung zu YT Zero oder YouTube. YouTube ist eine Marke der Google LLC."
+          }
+        }
+      }
+    },
     "Green": {
       "localizations": {
         "de": {
@@ -1637,6 +1677,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mediathek"
+          }
+        }
+      }
+    },
+    "License": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenz"
+          }
+        }
+      }
+    },
+    "License of the data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenz der Daten"
           }
         }
       }
@@ -2661,6 +2721,16 @@
         }
       }
     },
+    "Read the full license": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollständigen Lizenztext lesen"
+          }
+        }
+      }
+    },
     "Recently watched": {
       "localizations": {
         "de": {
@@ -2757,6 +2827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video wiederholen"
+          }
+        }
+      }
+    },
+    "Report a problem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem melden"
           }
         }
       }
@@ -3201,6 +3281,36 @@
         }
       }
     },
+    "Source code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelltext"
+          }
+        }
+      }
+    },
+    "Source code and help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelltext und Hilfe"
+          }
+        }
+      }
+    },
+    "Special thanks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besonderer Dank"
+          }
+        }
+      }
+    },
     "Speed": {
       "localizations": {
         "de": {
@@ -3317,6 +3427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vorschläge aus"
+          }
+        }
+      }
+    },
+    "Support the developer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwickler unterstützen"
           }
         }
       }
@@ -3491,6 +3611,16 @@
         }
       }
     },
+    "The app contains no packages of others.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App enthält keine fremden Pakete."
+          }
+        }
+      }
+    },
     "The app picks words from the titles you watched and liked, from your tags and subscriptions. Your server searches YouTube for them, so YouTube sees these words.": {
       "localizations": {
         "de": {
@@ -3617,6 +3747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heute Abend"
+          }
+        }
+      }
+    },
+    "This is free software without any warranty. You may share and change it under the terms of this license.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freie Software ohne jede Gewährleistung. Du darfst sie nach den Regeln dieser Lizenz weitergeben und verändern."
           }
         }
       }
@@ -3891,6 +4031,16 @@
         }
       }
     },
+    "Version %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        }
+      }
+    },
     "Very dark colors are shown a little brighter, so they stay visible.": {
       "localizations": {
         "de": {
@@ -4021,6 +4171,16 @@
         }
       }
     },
+    "Without YT Zero there would be no GiggleTube. This server collects the videos, plays them and keeps your history.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne YT Zero gäbe es GiggleTube nicht. Dieser Server sammelt die Videos, spielt sie ab und merkt sich deinen Verlauf."
+          }
+        }
+      }
+    },
     "Without a time": {
       "localizations": {
         "de": {
@@ -4037,6 +4197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wort oder Ausdruck"
+          }
+        }
+      }
+    },
+    "YT Zero": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YT Zero"
           }
         }
       }

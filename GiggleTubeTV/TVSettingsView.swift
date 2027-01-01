@@ -64,6 +64,7 @@ struct TVSettingsView: View {
                 }
             }
             SyncSection()
+            Section { NavigationLink(value: TVRoute.about) { Text("About GiggleTube") } }
             Section {
                 LabeledContent("Address", value: session.api?.base.absoluteString ?? "")
                 if let version { LabeledContent("Version", value: version) }
