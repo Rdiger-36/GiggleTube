@@ -3,7 +3,7 @@ import AppKit
 
 /// The same colors as in `Accent`, led by the red of the app and followed by the standard blue of the server.
 let colors = ["f2293a", "ff8a1f", "ffc53d", "34c759", "2ec4b6", "3d8bff", "8e6bff", "ff5fa2", "0a5fff"]
-let catalog = "YTZero/Assets.xcassets"
+let catalog = "GiggleTube/Assets.xcassets"
 
 /// Reads "rrggbb".
 func color(_ hex: String) -> CGColor {

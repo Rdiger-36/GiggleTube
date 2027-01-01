@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// Opens the video of a tapped reminder. The system demands its answer on the main thread, so both calls stay there.
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let id = response.notification.request.content.userInfo["video"] as? String, let url = URL(string: "ytzero://watch?v=\(id)") else { return }
+        guard let id = response.notification.request.content.userInfo["video"] as? String, let url = URL(string: "giggletube://watch?v=\(id)") else { return }
         await UIApplication.shared.open(url)
     }
 
@@ -40,7 +40,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 }
 
 @main
-struct YTZeroApp: App {
+struct GiggleTubeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var session = Session()
     @State private var player = PlayerModel()

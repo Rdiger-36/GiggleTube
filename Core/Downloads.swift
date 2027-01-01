@@ -279,7 +279,7 @@ nonisolated final class TransferSession: NSObject, URLSessionDownloadDelegate, @
         case failed(String, String)
     }
 
-    static let identifier = (Bundle.main.bundleIdentifier ?? "ytzero") + ".downloads"
+    static let identifier = (Bundle.main.bundleIdentifier ?? "giggletube") + ".downloads"
     /// Tells the system that all news of a background start were handled.
     @MainActor static var completion: (() -> Void)?
 

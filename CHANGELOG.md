@@ -4,7 +4,7 @@ Every 0.x version is a pre-release. The first stable version will be 1.0.0.
 
 Version 0.1.0
 
-The first version, in development. The app was called YT Zero like its server at first and is now GiggleTube.
+The first version, in development. The app was called YT Zero like its server at first and is now GiggleTube. Links that open the app start with `giggletube://`, those with `ytzero://` go on working.
 
 - Feed, Shorts, subscriptions, channels, search, playlists, history and likes of a YT Zero server
 - Player with quality up to 2160p, captions, chapters, SponsorBlock, sleep timer, AirPlay, Picture in Picture and sound in the background

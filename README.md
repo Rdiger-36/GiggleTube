@@ -81,11 +81,11 @@ There is no version in the App Store. You build the app yourself, which needs a 
 ```bash
 git clone https://github.com/Rdiger-36/GiggleTube.git
 cd GiggleTube
-open YTZero.xcodeproj
+open GiggleTube.xcodeproj
 ```
 
 1. Name your team in `Config/Signing.xcconfig`, see [Running it on an iPhone](docs/development.md#running-it-on-an-iphone).
-2. Choose your device in Xcode and run the scheme `YTZero`, or `YTZeroTV` for an Apple TV.
+2. Choose your device in Xcode and run the scheme `GiggleTube`, or `GiggleTubeTV` for an Apple TV.
 3. Enter the address of your server. The usual login of the server opens inside the app, confirm the code there.
 
 ## Opening YouTube links
@@ -97,7 +97,7 @@ iOS hands links to youtube.com only to the app of YouTube itself. These ways lea
 | Any app or browser | share the link and choose GiggleTube |
 | Any app or browser | copy the link and open GiggleTube, which then offers to open it |
 | Safari | switch on the extension under Settings, YouTube links |
-| Shortcuts and other apps | `ytzero://watch?v=VIDEO_ID` |
+| Shortcuts and other apps | `giggletube://watch?v=VIDEO_ID` |
 
 ## What leaves the iPhone
 

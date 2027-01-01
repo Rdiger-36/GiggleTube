@@ -1,3 +1,3 @@
 // Shared settings. Signing.xcconfig is local and ignored by git.
-PRODUCT_BUNDLE_IDENTIFIER = dev.ytzero.phone
+PRODUCT_BUNDLE_IDENTIFIER = dev.giggletube.phone
 #include? "Signing.xcconfig"

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import YTZero
+@testable import GiggleTube
 
 /// Decodes one video from JSON text.
 private func video(_ json: String) throws -> Video { try JSONDecoder().decode(Video.self, from: Data(json.utf8)) }
@@ -163,7 +163,7 @@ struct PreferenceTests {
 
 struct LinkTests {
     /// Every usual form names the same video.
-    @Test(arguments: ["https://www.youtube.com/watch?v=aqz-KE-bpKQ", "https://youtu.be/aqz-KE-bpKQ", "https://youtube.com/shorts/aqz-KE-bpKQ", "ytzero://watch?v=aqz-KE-bpKQ", "https://example.com/watch/aqz-KE-bpKQ"])
+    @Test(arguments: ["https://www.youtube.com/watch?v=aqz-KE-bpKQ", "https://youtu.be/aqz-KE-bpKQ", "https://youtube.com/shorts/aqz-KE-bpKQ", "giggletube://watch?v=aqz-KE-bpKQ", "ytzero://watch?v=aqz-KE-bpKQ", "https://example.com/watch/aqz-KE-bpKQ"])
     func readsLinks(text: String) { #expect(VideoLink(text)?.id == "aqz-KE-bpKQ") }
 
     /// Plain words and other pages stay searches.
@@ -290,7 +290,7 @@ struct CommentTests {
     /// Answers to answers belong to the thread too.
     @Test func collectsNestedReplies() throws {
         let list = try [("a", "root"), ("a.1", "a"), ("a.2", "a.1"), ("a.3", "a.2"), ("b", "root")].map {
-            try JSONDecoder().decode(YTZero.Comment.self, from: Data(#"{"id":"\#($0.0)","parent":"\#($0.1)","text":"t","author":"a"}"#.utf8))
+            try JSONDecoder().decode(GiggleTube.Comment.self, from: Data(#"{"id":"\#($0.0)","parent":"\#($0.1)","text":"t","author":"a"}"#.utf8))
         }
         let threads = CommentLoader.threads(list)
         #expect(threads["root"]?.map(\.id) == ["a", "b"] && threads["a"]?.map(\.id) == ["a.1", "a.2", "a.3"] && threads.count == 2)
@@ -299,8 +299,8 @@ struct CommentTests {
     /// A longer list keeps the known order and adds the rest behind it.
     @Test func mergesSteps() throws {
         /// Builds comments with the given ids.
-        func list(_ ids: [String], likes: Int) throws -> [YTZero.Comment] {
-            try ids.map { try JSONDecoder().decode(YTZero.Comment.self, from: Data(#"{"id":"\#($0)","text":"t","author":"a","likeCount":\#(likes)}"#.utf8)) }
+        func list(_ ids: [String], likes: Int) throws -> [GiggleTube.Comment] {
+            try ids.map { try JSONDecoder().decode(GiggleTube.Comment.self, from: Data(#"{"id":"\#($0)","text":"t","author":"a","likeCount":\#(likes)}"#.utf8)) }
         }
         let merged = CommentLoader.merge(try list(["a", "b"], likes: 1), try list(["b", "c", "a"], likes: 2))
         #expect(merged.map(\.id) == ["a", "b", "c"] && merged.allSatisfy { $0.likeCount == 2 })
@@ -378,7 +378,7 @@ struct ChannelTests {
         let json = #"{"id":"p","text":"Hi https://youtu.be/aqz-KE-bpKQ","publishedText":"now","likeCount":"5","images":[],"attachment":{"type":"poll","id":null,"title":"","thumbnail":null,"choices":[{"text":"Yes","votes":null}]},"url":"https://www.youtube.com/post/p","localVideo":null}"#
         let post = try JSONDecoder().decode(ChannelPost.self, from: Data(json.utf8))
         #expect(post.attachment?.choices?.first?.text == "Yes")
-        #expect(PostCard.linked(post.text).runs.compactMap(\.link).first?.absoluteString == "ytzero://watch?v=aqz-KE-bpKQ")
+        #expect(PostCard.linked(post.text).runs.compactMap(\.link).first?.absoluteString == "giggletube://watch?v=aqz-KE-bpKQ")
     }
 }
 

@@ -8,9 +8,9 @@
     : ["shorts", "live"].includes(path[0]) ? path[1] : null;
   if (!/^[\w-]{11}$/.test(id ?? "")) return;
   // Someone who declines or comes back wants the page, so each tab asks once per video.
-  const key = "ytzero-opened";
+  const key = "giggletube-opened";
   if (sessionStorage.getItem(key) === id) return;
   sessionStorage.setItem(key, id);
   const start = url.searchParams.get("t");
-  location.href = `ytzero://watch?v=${id}${start ? `&t=${encodeURIComponent(start)}` : ""}`;
+  location.href = `giggletube://watch?v=${id}${start ? `&t=${encodeURIComponent(start)}` : ""}`;
 })();

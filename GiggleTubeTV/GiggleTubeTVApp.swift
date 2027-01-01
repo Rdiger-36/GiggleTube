@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct YTZeroTVApp: App {
+struct GiggleTubeTVApp: App {
     @State private var session = Session()
     @State private var player = TVPlayer()
     @State private var branding = Branding()

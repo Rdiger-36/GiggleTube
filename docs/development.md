@@ -34,17 +34,17 @@ Create `Config/Signing.xcconfig`, which git ignores:
 
 ```
 DEVELOPMENT_TEAM = YOUR_TEAM_ID
-PRODUCT_BUNDLE_IDENTIFIER = com.example.ytzero
+PRODUCT_BUNDLE_IDENTIFIER = com.example.giggletube
 ```
 
-Connect the iPhone or iPad, choose it in Xcode and run the scheme `YTZero`. An Apple TV is paired in Xcode under Devices and Simulators and runs the scheme `YTZeroTV`. The identifiers of both extensions follow from the one of the app.
+Connect the iPhone or iPad, choose it in Xcode and run the scheme `GiggleTube`. An Apple TV is paired in Xcode under Devices and Simulators and runs the scheme `GiggleTubeTV`. The identifiers of both extensions follow from the one of the app.
 
 How long the app keeps working depends on your Apple account: 7 days with a free one, up to a year with a membership in the developer program. Install a new build over the old one and everything stays.
 
 ## Tests
 
 ```bash
-xcodebuild -scheme YTZero -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test
+xcodebuild -scheme GiggleTube -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test
 dev/check-strings.py    # texts without a German translation
 ```
 

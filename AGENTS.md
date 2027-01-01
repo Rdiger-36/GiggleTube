@@ -1,17 +1,17 @@
 # GiggleTube for iPhone, iPad and Apple TV
 
-The app is called GiggleTube, YT Zero is the server it talks to. Targets, folders, bundle id and the scheme `ytzero://` keep the old name, so that installed apps, stored sign-ins and shortcuts go on working.
+The app is called GiggleTube, YT Zero is the server it talks to. Links use `giggletube://`, the old `ytzero://` is still accepted for existing shortcuts.
 
 SwiftUI app, no third party packages. Xcode picks up new files in the folders of the table by itself.
 
 | Path | Role |
 |---|---|
-| `YTZero/App` | iPhone and iPad: entry point, tabs, downloads |
+| `GiggleTube/App` | iPhone and iPad: entry point, tabs, downloads |
 | `Core` | Shared by all apps: session, settings, lists, pictures, captions, all texts |
 | `Core/API` | Client, models, address handling, keychain, SponsorBlock |
-| `YTZero/Player` | `PlayerModel` owns the only main `AVPlayer`; views never touch it |
-| `YTZero/Views`, `YTZero/Components` | Screens and their parts |
-| `YTZeroTV` | Apple TV: pages for the remote, `TVPlayer` on top of the player of the system. `TVStage.swift` holds the look: stage, ring and pills |
+| `GiggleTube/Player` | `PlayerModel` owns the only main `AVPlayer`; views never touch it |
+| `GiggleTube/Views`, `GiggleTube/Components` | Screens and their parts |
+| `GiggleTubeTV` | Apple TV: pages for the remote, `TVPlayer` on top of the player of the system. `TVStage.swift` holds the look: stage, ring and pills |
 | `ShareExtension`, `SafariExtension`, `Shared` | Ways for links into the app and what they have in common |
 | `dev` | Local server, simulator and icon scripts |
 | `docs` | Development, pictures and their sources |
@@ -19,7 +19,7 @@ SwiftUI app, no third party packages. Xcode picks up new files in the folders of
 
 ## Invariants
 
-- `Core` has to build for tvOS too. What only the phone has stays in `YTZero`, or behind `#if os(iOS)`.
+- `Core` has to build for tvOS too. What only the phone has stays in `GiggleTube`, or behind `#if os(iOS)`.
 - A file name may exist only once per app, also across folders. The build stops otherwise.
 - An iPad shows every page in its sidebar. On a wide screen the suggestions stand beside the video (`RelatedColumn`).
 - One `PlayerLayerView` exists for the main player and moves between mini and full player. Picture in Picture is bound to its layer.

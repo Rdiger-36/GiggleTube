@@ -1,7 +1,7 @@
 // Draws the layered icon and the top shelf pictures of the Apple TV app. Run it from the root of the repository: swift dev/tv-icons.swift
 import AppKit
 
-let root = URL(filePath: "YTZeroTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets")
+let root = URL(filePath: "GiggleTubeTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets")
 let info = #""info":{"author":"xcode","version":1}"#
 
 /// Writes a text file and creates its folder.

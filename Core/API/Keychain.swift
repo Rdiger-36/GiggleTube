@@ -4,7 +4,7 @@ import Security
 /// Stores the paired session. The token never goes to the user defaults or a backup.
 nonisolated enum Keychain {
     private static var query: [CFString: Any] { [
-        kSecClass: kSecClassGenericPassword, kSecAttrService: "ytzero.session", kSecAttrAccount: "default",
+        kSecClass: kSecClassGenericPassword, kSecAttrService: "giggletube.session", kSecAttrAccount: "default",
     ] }
 
     /// Replaces the stored value, or deletes it when nil.
