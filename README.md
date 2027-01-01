@@ -74,7 +74,7 @@ To sign in, scan the picture on the television with your phone. Videos can be do
 
 - iPhone or iPad with iOS 26.1, or Apple TV with tvOS 26.1, or newer
 - A [YT Zero](https://github.com/Pelski/ytzero) server of version 2026.12.13 or newer that the iPhone can reach
-- For 1440p and 2160p an iPhone 15 Pro or newer, because YouTube offers them only as AV1
+- For 1440p and 2160p a device that decodes AV1, because the server streams them only in that format: iPhone 15 Pro, iPad Pro with M4, iPad Air with M3, iPad mini with A17 Pro, Apple TV 4K of the 4th generation, or newer. All others stream up to 1080p
 
 ## Getting started
 
