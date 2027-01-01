@@ -6,6 +6,8 @@ enum UpNext {
         /// What the server suggests: the same tags, then the same channel, then everything else.
         case automatic
         case channel, subscriptions, discover
+        /// Subscriptions and Discover by turns.
+        case mixed
         static let key = "upNextSource"
     }
 
@@ -23,6 +25,8 @@ enum UpNext {
         var token: String?
         var videos: [Video]
         var date: Date
+        /// The last video of this list that was open. A video from Discover in between must not lose the place.
+        var place: String?
     }
 
     private static var loaded: Loaded?
@@ -47,19 +51,45 @@ enum UpNext {
         var arrangement = arrangement()
         arrangement.byArrival = preferences.sortsByArrival
         let listing: APIClient.Listing
-        switch UserDefaults.standard.string(forKey: Source.key).flatMap(Source.init) ?? .automatic {
+        let source = UserDefaults.standard.string(forKey: Source.key).flatMap(Source.init) ?? .automatic
+        switch source {
         case .automatic: return suggested
         case .channel:
             guard let channel = video.channelId else { return suggested }
             listing = .channel(channel)
-        case .subscriptions: listing = .feed(tags: [], byArrival: arrangement.byArrival)
+        case .subscriptions, .mixed: listing = .feed(tags: [], byArrival: arrangement.byArrival)
         case .discover:
-            await discover?.load(api)
-            let line = line(discover?.videos ?? [], after: video.id, opened: opened)
-            return Discover.isOn && !line.isEmpty ? line : suggested
+            let line = await discovered(after: video.id, api, discover)
+            return line.isEmpty ? suggested : line
         }
-        let line = line(await list(listing, arrangement, api), after: video.id, opened: opened)
+        let list = await list(listing, arrangement, api)
+        guard source == .mixed else {
+            let line = line(list, after: video.id, opened: opened)
+            return line.isEmpty ? suggested : line
+        }
+        let isListed = list.contains { $0.id == video.id }
+        if isListed { loaded?.place = video.id }
+        let own = line(list, after: isListed ? video.id : loaded?.place ?? video.id, opened: opened)
+        // The list is built anew for every video, so the open one decides whose turn it is. Otherwise autoplay would never leave one of both.
+        let line = mixed(own, await discovered(after: video.id, api, discover), startsWithSecond: discover?.suggests(video) != true)
         return line.isEmpty ? suggested : line
+    }
+
+    /// What Discover has to offer behind a video, nothing while it is switched off.
+    private static func discovered(after id: String, _ api: APIClient, _ discover: Discover?) async -> [Video] {
+        guard Discover.isOn, let discover else { return [] }
+        await discover.load(api)
+        return line(discover.videos, after: id, opened: opened)
+    }
+
+    /// Takes videos from two lists by turns. When one is used up, the other goes on alone.
+    nonisolated static func mixed(_ first: [Video], _ second: [Video], startsWithSecond: Bool) -> [Video] {
+        let (a, b) = startsWithSecond ? (second, first) : (first, second)
+        var result: [Video] = [], ids: Set<String> = []
+        for place in 0..<max(a.count, b.count) {
+            for list in [a, b] where place < list.count && ids.insert(list[place].id).inserted { result.append(list[place]) }
+        }
+        return Array(result.prefix(limit))
     }
 
     /// Loads a sorted list, or takes the one of the last minutes.
@@ -90,9 +120,10 @@ struct UpNextPickers: View {
             Text("The same channel").tag(UpNext.Source.channel)
             Text("All subscriptions").tag(UpNext.Source.subscriptions)
             if discovers || source == .discover { Text("Discover").tag(UpNext.Source.discover) }
+            if discovers || source == .mixed { Text("Subscriptions and Discover").tag(UpNext.Source.mixed) }
         }
-        // The other two sources come in an order of their own.
-        if source == .channel || source == .subscriptions {
+        // The other sources come in an order of their own.
+        if [.channel, .subscriptions, .mixed].contains(source) {
             Picker("Order", selection: $order) {
                 Text("As on the start page").tag(UpNext.Order.home)
                 Text("Newest first").tag(UpNext.Order.newest)

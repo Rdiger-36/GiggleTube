@@ -321,12 +321,12 @@
         }
       }
     },
-    "Also decides what autoplay goes on with. Automatic takes videos with the same tags first, then the channel, then your other subscriptions. Changes count from the next video on.": {
+    "Also decides what autoplay goes on with. Automatic takes videos with the same tags first, then the channel, then your other subscriptions. Changes count from the next video on. Discover joins the sources once it is switched on.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bestimmt auch, womit Autoplay weitermacht. Automatisch nimmt zuerst Videos mit denselben Tags, dann den Kanal, dann deine übrigen Abos. Änderungen gelten ab dem nächsten Video."
+            "value": "Bestimmt auch, womit Autoplay weitermacht. Automatisch nimmt zuerst Videos mit denselben Tags, dann den Kanal, dann deine übrigen Abos. Änderungen gelten ab dem nächsten Video. „Entdecken“ steht zur Wahl, sobald es eingeschaltet ist."
           }
         }
       }
@@ -3277,6 +3277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abos"
+          }
+        }
+      }
+    },
+    "Subscriptions and Discover": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abos und Entdecken"
           }
         }
       }

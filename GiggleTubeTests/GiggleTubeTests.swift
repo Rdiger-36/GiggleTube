@@ -333,6 +333,18 @@ struct UpNextTests {
         #expect(UpNext.line([], after: "x", opened: []).isEmpty)
     }
 
+    /// Both lists take turns, the open video decides who begins, and nothing comes twice.
+    @Test func mixesTwoLists() throws {
+        /// Builds videos with these ids.
+        func list(_ ids: String) throws -> [Video] { try ids.map { try video(#"{"video_id":"\#($0)"}"#) } }
+        /// Joins the ids of a mixed list.
+        func ids(_ first: String, _ second: String, _ startsWithSecond: Bool) throws -> String { UpNext.mixed(try list(first), try list(second), startsWithSecond: startsWithSecond).map(\.id).joined() }
+        #expect(try ids("abcd", "xy", true) == "xaybcd")
+        #expect(try ids("abcd", "xy", false) == "axbycd")
+        #expect(try ids("ab", "", true) == "ab")
+        #expect(try ids("ab", "ba", false) == "ab")
+    }
+
     @Test func readsOrder() throws {
         // A name of its own for every run, because the system may still hold values of the last one.
         let name = "up-next-tests-\(UUID().uuidString)", defaults = try #require(UserDefaults(suiteName: name))
