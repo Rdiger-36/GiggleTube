@@ -2,6 +2,9 @@
 #
 # Not on every push, because every change comes in through a pull request.
 # Start it by hand under Actions, Tests, for anything else.
+#
+# A pull request that only changes documents skips the tests, because runners
+# with macOS can take long to start. GitHub takes the skipped job as passed.
 name: Tests
 
 on:
@@ -16,7 +19,31 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      documents: ${{ steps.look.outputs.documents }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2   # the commit before is the branch the pull request goes to
+
+      - name: Look for more than documents
+        id: look
+        if: github.event_name == 'pull_request'
+        run: |
+          FILES=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          echo "$FILES"
+          if [ -n "$FILES" ] && ! echo "$FILES" | grep -qvE '^(docs/.+|\.github/ISSUE_TEMPLATE/.+|(.+/)?[^/]+\.md)$'; then
+            echo "documents=only" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
+    needs: changes
+    # Also runs when the look at the changes failed, so that nothing slips through untested.
+    if: ${{ !cancelled() && needs.changes.outputs.documents != 'only' }}
     runs-on: macos-26
     timeout-minutes: 30
     steps:
