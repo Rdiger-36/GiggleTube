@@ -1,5 +1,9 @@
 # Open points
 
+## Bugs
+
+- Apple TV: on a real device (tvOS 27.2.1) opening "Accent color" in the settings ends in a black page, and the settings cannot be used afterwards. In the simulator (tvOS 27.3) the same page works, also with a color synced from the iPhone that the list does not offer. Next to try: selections as a menu instead of a page of their own, and the log of the device
+
 ## Not verified yet
 
 - Real iPhone: Picture in Picture (the simulator has none), AirPlay, lock screen controls, headphones
