@@ -48,7 +48,7 @@ xcodebuild -scheme GiggleTube -destination 'platform=iOS Simulator,name=iPhone 1
 dev/check-strings.py    # texts without a German translation
 ```
 
-On GitHub the same checks run for pull requests and by hand under Actions, Tests.
+On GitHub the same checks run for pull requests and by hand under Actions, Tests. A pull request that only changes documents skips them.
 
 ## Releases
 
