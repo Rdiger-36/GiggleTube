@@ -73,7 +73,7 @@ To sign in, scan the picture on the television with your phone. Videos can be do
 ## Requirements
 
 - iPhone or iPad with iOS 26.1, or Apple TV with tvOS 26.1, or newer
-- A [YT Zero](https://github.com/Pelski/ytzero) server of version 2026.12.13 or newer that the iPhone can reach
+- A [YT Zero](https://github.com/Pelski/ytzero) server of version 2026.12.13 or newer that the iPhone can reach. Its developer has [stepped back](https://github.com/Pelski/ytzero/issues/240) and only publishes occasional releases with fixes
 - For 1440p and 2160p a device that decodes AV1, because the server streams them only in that format: iPhone 15 Pro, iPad Pro with M4, iPad Air with M3, iPad mini with A17 Pro, Apple TV 4K of the 4th generation, or newer. All others stream up to 1080p
 
 ## Getting started
@@ -138,6 +138,10 @@ The access token lies in the keychain of the iPhone. Pages you open yourself, su
 ## Feedback
 
 Found a bug or missing something? [Let me know](https://github.com/Rdiger-36/GiggleTube/issues). The [open points](OPEN.md) list what is known.
+
+## Made with Claude
+
+The code, the tests and the texts of GiggleTube are written with the help of [Claude](https://claude.com), an AI by Anthropic. I decide what gets built, try it on my own devices and am responsible for the result.
 
 ## License
 
