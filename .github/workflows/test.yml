@@ -1,7 +1,7 @@
 # Runs the unit tests in a simulator.
 #
-# Not on every push: macOS runners count ten times against the free minutes of a
-# private repository. Start it by hand under Actions, Tests, or open a pull request.
+# Not on every push, because every change comes in through a pull request.
+# Start it by hand under Actions, Tests, for anything else.
 name: Tests
 
 on:

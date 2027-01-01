@@ -66,7 +66,7 @@ What you watch, like or put off is stored on your server. Start a video on the i
 The video in focus fills the upper part of the screen, with its title and the time that is left. Below it are rows for started and planned videos and the last days, and a slim rail on the left leads to search, subscriptions, library and settings. A long press on a video opens its menu. The player is the one of the system, with quality, sound track, captions, chapters, suggestions, SponsorBlock and the next video.
 
 > [!NOTE]
-> The app was tried in the simulator, but not on a real Apple TV yet.
+> Most of it was tried in the simulator only. On a real Apple TV, opening "Accent color" in the settings ends in a black page, see the [open points](OPEN.md).
 
 To sign in, scan the picture on the television with your phone. Videos can be downloaded, from the menu or in the player, and watched without a connection. An Apple TV gives apps no lasting storage, so the system may delete them when space runs out. Comments and most settings stay on the phone, and Shorts play like other videos.
 
@@ -110,6 +110,8 @@ The app collects no data. It connects only to these:
 | Your server | always. It finds the videos and passes on streams and pictures, so the iPhone never talks to YouTube |
 | Your iCloud account | only when you sync the settings of the app, without server address and sign-in |
 | `sponsor.ajay.app` | only with SponsorBlock switched on, with a shortened hash of the video id |
+
+Your server asks YouTube for what you open and search. With Discover switched on, it also searches there for words from the titles you watched and liked and from your tags and subscriptions, so YouTube sees these words. Discover is off until you switch it on.
 
 The access token lies in the keychain of the iPhone. Pages you open yourself, such as links in a description, are not covered by this.
 
