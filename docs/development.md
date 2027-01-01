@@ -50,6 +50,22 @@ dev/check-strings.py    # texts without a German translation
 
 On GitHub the same checks run for pull requests and by hand under Actions, Tests.
 
+## Releases
+
+1. Set `MARKETING_VERSION` of all targets to the new version and describe it in the [changelog](../CHANGELOG.md), by pull request.
+2. Tag the merged commit and push the tag:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+GitHub then runs the tests, builds both apps without a signature and attaches them to a draft under [Releases](https://github.com/Rdiger-36/GiggleTube/releases). Nobody sees it before you publish it there. The tag has to match the version, a suffix such as `v0.1.0-beta.1` is fine. Every 0.x version and every suffix is marked as a pre-release.
+
+The build number counts the version tags, so each tag is one higher than the last. Never delete a tag, otherwise a number comes twice.
+
+`dev/ipa.sh` builds the same files on a Mac, from the last commit and without your own `Config/Signing.xcconfig`.
+
 ## Pictures
 
 | Script | Draws |

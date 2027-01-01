@@ -78,7 +78,19 @@ To sign in, scan the picture on the television with your phone. Videos can be do
 
 ## Getting started
 
-There is no version in the App Store. You build the app yourself, which needs a Mac with Xcode:
+There is no version in the App Store. Either install a finished file or build the app yourself. Both ways need the address of your server at the first start, and the usual login of the server opens inside the app to confirm the code there.
+
+### Install a finished file
+
+The [releases](https://github.com/Rdiger-36/GiggleTube/releases) hold `GiggleTube` for iPhone and iPad and `GiggleTubeTV` for Apple TV. The files are not signed, so a tool such as [Sideloadly](https://sideloadly.io), [AltStore](https://altstore.io) or [SideStore](https://sidestore.io) has to sign them with your own Apple account.
+
+- With a free account the app runs for 7 days and then has to be signed again. Your data stays.
+- Apple limits the number of app ids of a free account. GiggleTube uses three: the app, the share sheet and the Safari extension. Some tools can leave the extensions out.
+- Syncing the settings over iCloud needs a paid developer account.
+
+### Build it yourself
+
+This needs a Mac with Xcode:
 
 ```bash
 git clone https://github.com/Rdiger-36/GiggleTube.git
@@ -88,7 +100,6 @@ open GiggleTube.xcodeproj
 
 1. Name your team in `Config/Signing.xcconfig`, see [Running it on an iPhone](docs/development.md#running-it-on-an-iphone).
 2. Choose your device in Xcode and run the scheme `GiggleTube`, or `GiggleTubeTV` for an Apple TV.
-3. Enter the address of your server. The usual login of the server opens inside the app, confirm the code there.
 
 ## Opening YouTube links
 

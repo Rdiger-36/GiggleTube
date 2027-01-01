@@ -85,6 +85,7 @@ Never use a dash as punctuation, neither the em dash nor the en dash nor a stand
 ## Working on this repo
 
 - Set up, build and test: [docs/development.md](docs/development.md).
-- The version is `MARKETING_VERSION` in the project, the same for both apps, both extensions and the tests.
+- The version is `MARKETING_VERSION` in the project, the same for both apps, both extensions and the tests. The build number is not stored: `dev/ipa.sh` counts the version tags.
+- A tag `v*` builds a release draft. Tag only when asked to.
 - Pictures for the README show only freely usable videos, such as those of Blender and NASA. `docs/brand/build.sh` draws the banners.
 - Never commit the address of a real server, a token or a team id.
