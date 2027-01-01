@@ -56,6 +56,7 @@ struct SettingsView: View {
                     page("Sync", "arrow.triangle.2.circlepath") { SyncPage() }
                     page("Server", "server.rack") { ServerPage() }
                 }
+                Section { page("About GiggleTube", "info.circle") { AboutView() } }
             }
             // A video from the list of downloads would play behind this sheet.
             .onChange(of: player.isExpanded) { _, expanded in if expanded { dismiss() } }

@@ -14,6 +14,7 @@ The first version, in development. The app was called YT Zero like its server at
 - Remaining time instead of the elapsed one with a tap on the clock
 - Choice of what follows a video: the same channel, all subscriptions, Discover or both by turns, in the order of the start page or another one
 - Discover, a page with videos of channels you do not follow yet, chosen by what you watch and like
+- A page about the app with version, license, source code and thanks
 - Videos put off to a later time, with optional reminders
 - YouTube links from the share sheet, the clipboard and Safari
 - Layout of its own for the iPad

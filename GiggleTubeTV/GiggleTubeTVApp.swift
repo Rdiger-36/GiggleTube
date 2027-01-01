@@ -25,7 +25,7 @@ struct GiggleTubeTVApp: App {
 enum TVRoute: Hashable {
     case channel(Channel)
     case videos(String, APIClient.Listing)
-    case downloads
+    case downloads, about
 }
 
 /// Shows the pairing screen or the pages, and the player on top of them.
@@ -124,6 +124,7 @@ struct TVRootView: View {
                     case .channel(let channel): TVChannelView(channel: channel)
                     case .videos(let title, let listing): TVListView(title: title, listing: listing)
                     case .downloads: TVDownloadsView()
+                    case .about: TVAboutView()
                     }
                 }
         }

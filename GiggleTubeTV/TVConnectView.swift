@@ -1,4 +1,3 @@
-import CoreImage.CIFilterBuiltins
 import SwiftUI
 
 /// Asks for the server and shows a code that is confirmed on another device.
@@ -35,7 +34,7 @@ struct TVConnectView: View {
     /// Shows the code and its address as a picture for the camera of a phone.
     private func waiting(_ pairing: Pairing) -> some View {
         HStack(spacing: 80) {
-            if let image = Self.code(pairing.verificationUriComplete) {
+            if let image = AppInfo.code(pairing.verificationUriComplete) {
                 Image(uiImage: image).interpolation(.none).resizable().frame(width: 360, height: 360).padding(24).background(.white, in: .rect(cornerRadius: 24))
                     .accessibilityHidden(true)
             }
@@ -45,14 +44,6 @@ struct TVConnectView: View {
                 Button("Cancel", role: .cancel) { cancel() }.buttonStyle(TVPillStyle())
             }
         }
-    }
-
-    /// Draws an address as a QR code.
-    private static func code(_ text: String) -> UIImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(text.utf8)
-        guard let output = filter.outputImage, let image = CIContext().createCGImage(output, from: output.extent) else { return nil }
-        return UIImage(cgImage: image)
     }
 
     /// Checks the server, starts pairing and waits for the confirmation.

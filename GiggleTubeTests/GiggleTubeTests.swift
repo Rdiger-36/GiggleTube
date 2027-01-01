@@ -324,6 +324,14 @@ struct DiscoverTests {
     }
 }
 
+struct AppInfoTests {
+    /// The page about the app names a version, and the notice names the license and its owner.
+    @Test @MainActor func namesVersionAndLicense() {
+        #expect(AppInfo.version.wholeMatch(of: /\d+\.\d+\.\d+ \(\d+\)/) != nil)
+        #expect(AppInfo.notice.contains(AppInfo.developer) && AppInfo.notice.contains("WITHOUT ANY WARRANTY"))
+    }
+}
+
 struct UpNextTests {
     /// The list goes on behind the open video and starts over at its end.
     @Test func goesOnInTheList() throws {
