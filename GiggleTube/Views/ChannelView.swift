@@ -183,12 +183,12 @@ struct ChannelView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(channel.title).font(.title2.bold()).lineLimit(2)
                     if let line = subtitle { Text(line).font(.footnote).foregroundStyle(.secondary) }
+                    FollowButton(channel: $channel).disabled(!known).padding(.top, 6)
                 }
             }
             if let text = about?.description, !text.isEmpty {
                 Button { tab = .about } label: { Text(text).font(.footnote).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading) }.buttonStyle(.plain)
             }
-            FollowButton(channel: $channel, wide: true).disabled(!known)
         }
         .padding(.horizontal, 14)
     }
@@ -364,7 +364,6 @@ struct PostCard: View {
 struct FollowButton: View {
     @Environment(Session.self) private var session
     @Binding var channel: Channel
-    var wide = false
     @State private var busy = false
 
     var body: some View {
@@ -377,11 +376,13 @@ struct FollowButton: View {
             }
         } label: {
             Text(channel.followed ? "Following" : "Follow").font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 16).padding(.vertical, 9).frame(maxWidth: wide ? .infinity : nil)
+                .foregroundStyle(channel.followed ? Color.primary : Color(.systemBackground))
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(channel.followed ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.primary), in: .capsule)
+                // Belongs to the label, otherwise only the text itself can be tapped. Reaches over the edge for the finger.
+                .contentShape(Rectangle().inset(by: -6))
         }
         .buttonStyle(.plain)
-        .background(channel.followed ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.white), in: .capsule)
-        .foregroundStyle(channel.followed ? .white : .black)
         .disabled(busy)
     }
 }
