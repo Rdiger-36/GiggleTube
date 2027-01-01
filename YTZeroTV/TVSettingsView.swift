@@ -15,6 +15,8 @@ struct TVSettingsView: View {
     @State private var failure: String?
     @State private var confirmsLogout = false
     @State private var version: String?
+    @Environment(\.railExits) private var railExits
+    @FocusState private var isAtStart: Bool
 
     var body: some View {
         Form {
@@ -38,6 +40,7 @@ struct TVSettingsView: View {
                     Text("As in the profile").tag("profile")
                     ForEach(QualityPreference.resolutions, id: \.self) { Text(verbatim: "\($0)p").tag(String($0)) }
                 }
+                .focused($isAtStart)
                 Toggle(isOn: $autoplay) { Text("Autoplay").foregroundStyle(Color.primary) }
                 Toggle(isOn: Binding(get: { session.preferences.captionsOn }, set: { session.set(["player_cc": $0 ? "1" : "0"]) })) { Text("Captions").foregroundStyle(Color.primary) }
                 Toggle(isOn: Binding(get: { session.preferences.isOn("sponsorblock_enabled") }, set: { session.set(["sponsorblock_enabled": $0 ? "1" : "0"]) })) { Text("SponsorBlock").foregroundStyle(Color.primary) }
@@ -67,6 +70,12 @@ struct TVSettingsView: View {
             } header: { Text("Server") } footer: { Text("All other settings of your profile are changed on the phone or in the browser and also count here.") }
         }
         .frame(maxWidth: 1100)
+        // The page is not ready for the focus in the moment it appears.
+        .task(id: railExits) {
+            guard railExits > 0 else { return }
+            try? await Task.sleep(for: .milliseconds(150))
+            isAtStart = true
+        }
         .task {
             profiles = (try? await session.api?.profiles()) ?? []
             form = try? await session.api?.downloadForm()

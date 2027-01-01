@@ -25,7 +25,7 @@ struct TVConnectView: View {
     private var form: some View {
         VStack(spacing: 30) {
             Text("Connect the app with your own server.").foregroundStyle(.secondary)
-            TextField("Server address", text: $address, prompt: Text(verbatim: "yt.example.com"))
+            TVField(title: "Server address", hint: Text(verbatim: "yt.example.com"), text: $address)
                 .textContentType(.URL).keyboardType(.URL).autocorrectionDisabled().onSubmit(connect)
                 .accessibilityIdentifier("serverAddress")
             Button(action: connect) { if working == nil { Text("Connect") } else { ProgressView() } }.buttonStyle(TVPillStyle(isSelected: true)).disabled(address.isEmpty || working != nil)

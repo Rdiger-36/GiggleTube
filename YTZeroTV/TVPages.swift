@@ -137,7 +137,7 @@ struct TVSearchView: View {
 
     var body: some View {
         TVStagePage(stage: stage) {
-            TextField("Search YouTube", text: $text).focused($isTyping).autocorrectionDisabled().frame(maxWidth: 900).focusSection()
+            TVField(title: "Search YouTube", hint: Text("Search YouTube"), text: $text).focused($isTyping).autocorrectionDisabled().frame(maxWidth: 900).focusSection()
                 .onSubmit { search() }
             if isLoading { ProgressView().frame(maxWidth: .infinity) }
             if let failure { ContentUnavailableView("Could not load", systemImage: "wifi.exclamationmark", description: Text(failure)) }

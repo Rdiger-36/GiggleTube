@@ -30,6 +30,8 @@ final class Session {
     init() {
         #if DEBUG
         let defaults = UserDefaults.standard
+        // Shows the page for connecting without giving up the stored session.
+        if defaults.bool(forKey: "unpaired") { return }
         if let text = defaults.string(forKey: "instance"), let url = InstanceURL.normalize(text), let token = defaults.string(forKey: "token") {
             api = APIClient(base: url, token: token)
             restore()

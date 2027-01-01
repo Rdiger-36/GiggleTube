@@ -270,3 +270,18 @@ private struct TVPill<Label: View>: View {
             .animation(.easeOut(duration: 0.15), value: isFocused)
     }
 }
+
+/// A text field that stays visible on black. The field of the system has no plate of its own until it has the focus, and its hint is too pale on white.
+struct TVField: View {
+    @FocusState private var isFocused: Bool
+    let title: LocalizedStringKey
+    let hint: Text
+    @Binding var text: String
+
+    var body: some View {
+        TextField(title, text: $text, prompt: hint.foregroundStyle(isFocused ? Color.black.opacity(0.6) : Color.white.opacity(0.7)))
+            .focused($isFocused)
+            .background(Color(white: 0.2), in: .capsule)
+            .overlay { Capsule().strokeBorder(.white.opacity(isFocused ? 0 : 0.45), lineWidth: 2) }
+    }
+}

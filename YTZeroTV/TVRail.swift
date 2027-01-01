@@ -33,9 +33,37 @@ struct TVRail: View {
     let select: (TVPage) -> Void
     /// Hands the focus to the page.
     let leave: () -> Void
+    @FocusState private var edge: VerticalEdge?
 
     var body: some View {
-        let isOpen = focus.wrappedValue != nil
+        let isOpen = focus.wrappedValue != nil || edge != nil
+        VStack(alignment: .leading, spacing: 0) {
+            stop(.top)
+            entries(isOpen: isOpen)
+            stop(.bottom)
+        }
+        .defaultFocus(focus, page)
+        .onChange(of: edge) { _, new in
+            guard let new else { return }
+            focus.wrappedValue = new == .top ? TVPage.allCases.first : TVPage.allCases.last
+        }
+        // The open rail covers the first cards, and the system does not look for targets under it.
+        .onMoveCommand { if $0 == .right { leave() } }
+        // The open rail reaches over the page without taking room from it. A wider frame would hold the focus back.
+        .padding(.leading, 24).frame(width: TVStyle.rail, alignment: .leading).frame(maxHeight: .infinity).focusSection()
+        .background(alignment: .leading) {
+            LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .leading, endPoint: .trailing).frame(width: 900).ignoresSafeArea().opacity(isOpen ? 1 : 0).allowsHitTesting(false)
+        }
+        .animation(.spring(duration: 0.3), value: isOpen)
+    }
+
+    /// Catches a swipe that goes past the first or last entry and sends the focus back. Without it the focus would drop onto a video of the page.
+    private func stop(_ side: VerticalEdge) -> some View {
+        Color.clear.frame(width: 80).frame(maxHeight: .infinity).focusable().focused($edge, equals: side).accessibilityHidden(true)
+    }
+
+    /// The entries on their plate.
+    private func entries(isOpen: Bool) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach(TVPage.allCases, id: \.self) { entry in
                 Button { select(entry) } label: {
@@ -53,15 +81,6 @@ struct TVRail: View {
         .padding(12)
         .background(.ultraThinMaterial, in: .rect(cornerRadius: 52))
         .overlay { RoundedRectangle(cornerRadius: 52).strokeBorder(.white.opacity(0.12), lineWidth: 1) }
-        .defaultFocus(focus, page)
-        // The open rail covers the first cards, and the system does not look for targets under it.
-        .onMoveCommand { if $0 == .right { leave() } }
-        // The open rail reaches over the page without taking room from it. A wider frame would hold the focus back.
-        .padding(.leading, 24).frame(width: TVStyle.rail, alignment: .leading).frame(maxHeight: .infinity).focusSection()
-        .background(alignment: .leading) {
-            LinearGradient(colors: [.black.opacity(0.85), .clear], startPoint: .leading, endPoint: .trailing).frame(width: 900).ignoresSafeArea().opacity(isOpen ? 1 : 0).allowsHitTesting(false)
-        }
-        .animation(.spring(duration: 0.3), value: isOpen)
     }
 }
 
