@@ -23,7 +23,7 @@
 - Times the server has no word for, such as noon, are only known to the device that set them. The web interface shows the closest earlier word
 - The server reads comments with yt-dlp, which takes two to three seconds before the first one. It cannot continue a list, so every further step reads all of it again
 - The server lists at most 20 started videos
-- Lists only name the channel that published a video, not the others of a collaboration. The server tells them for one video at a time and asks YouTube for each. The Apple TV does not show them
+- Lists of the server only name the channel that published a video, not the others of a collaboration. The app adds them for videos it has seen in the search or in Discover, or that were opened. The server tells them for one video at a time and asks YouTube for each. The Apple TV does not show them
 - The end cards a channel sets at YouTube. The server does not know them, so the app shows its own suggestions. The Apple TV has none
 - The server knows no views of many older videos, so lists show none. The app only asks for them when a video is opened, otherwise a list would cost a request to YouTube for each of them
 - Random and oldest first look at the newest 2000 videos

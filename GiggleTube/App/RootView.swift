@@ -62,6 +62,7 @@ struct RootView: View {
             player.downloads = downloads
             player.discover = discover
             player.restoreQueue()
+            Collaborations.shared.restore()
             player.configure(api: session.api, preferences: Preferences())
             await session.refresh()
             later.use(session)

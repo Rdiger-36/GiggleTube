@@ -21,6 +21,11 @@ final class PlayerModel: NSObject {
     private(set) var segments: [SkipSegment] = []
     /// The channels behind a collaboration, empty for a video of a single channel.
     private(set) var creators: [Channel] = []
+    /// How YouTube names everyone behind a collaboration in a list, such as "Blender and 2 more". Shown until the channels themselves arrive.
+    private(set) var credit: String?
+    /// Why the channels behind a collaboration are missing, nil while they load or once they are there.
+    private(set) var creatorProblem: String?
+    @ObservationIgnored private var creatorLoad: Task<Void, Never>?
     private(set) var isPlaying = false
     private(set) var isBuffering = false
     private(set) var time: Double = 0
@@ -243,6 +248,9 @@ final class PlayerModel: NSObject {
         found = []
         suggested = []
         creators = []
+        credit = Collaborations.shared.credit(of: target)
+        creatorLoad?.cancel()
+        creatorProblem = nil
         chapters = []
         segments = []
         passed = []
@@ -274,8 +282,9 @@ final class PlayerModel: NSObject {
                 suggested = details.related
                 findRelated()
                 if details.video.views == nil { loadViews(target.id) }
-                loadCreators(target.id)
             }
+            // Comes after the details, because they make the server know the video, but does not need them.
+            if !Task.isCancelled { loadCreators(target.id) }
             if let kept = downloads?[target.id]?.chapters, !kept.isEmpty { self.chapters = kept }
             async let chapters = api.chapters(target.id)
             async let segments = categories.isEmpty || target.isLive ? [] : SponsorBlock.segments(for: target.id, categories: categories)
@@ -285,14 +294,33 @@ final class PlayerModel: NSObject {
         }
     }
 
-    /// Asks who made the open video together.
+    /// Asks who made the open video together. Asks again after an error, and when the list named several channels but the server only one.
     private func loadCreators(_ id: String) {
         guard let api else { return }
-        Task {
-            guard let channels = try? await api.creators(id), channels.count > 1, video?.id == id else { return }
-            withAnimation { creators = channels }
+        creatorLoad?.cancel()
+        creatorProblem = nil
+        creatorLoad = Task {
+            var problem = ""
+            for pause in [0, 3, 10] {
+                try? await Task.sleep(for: .seconds(pause))
+                guard !Task.isCancelled else { return }
+                do {
+                    let channels = try await api.creators(id)
+                    guard !Task.isCancelled else { return }
+                    if channels.count > 1 {
+                        Collaborations.shared.learn(id, channels: channels)
+                        return withAnimation { creators = channels }
+                    }
+                    if credit == nil { return }
+                    problem = String(localized: "Your server only names one channel for this video.")
+                } catch { problem = error.localizedDescription }
+            }
+            if !Task.isCancelled { creatorProblem = problem }
         }
     }
+
+    /// Asks once more for the channels behind the open video.
+    func retryCreators() { if let video { loadCreators(video.id) } }
 
     /// Asks for the views of the open video when the server does not know them. That costs a request to YouTube, so lists never do it.
     private func loadViews(_ id: String) {

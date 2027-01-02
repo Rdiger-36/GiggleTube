@@ -256,18 +256,16 @@ struct ShortsGrid: View {
 
 /// A Short as a tall picture.
 struct ShortCard: View {
-    @Environment(PlayerModel.self) private var player
     let video: Video
 
     var body: some View {
-        Button { player.open(video) } label: {
+        OpenVideoButton(video: video) {
             VStack(alignment: .leading, spacing: 5) {
                 RemoteImage(source: video.thumbnail).aspectRatio(9 / 16, contentMode: .fit).clipShape(.rect(cornerRadius: 10))
                 VideoTitle(video: video).font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
     }
 }
 

@@ -404,6 +404,34 @@ struct CreatorTests {
     }
 }
 
+struct OddCreatorTests {
+    /// Fields of another type or without a value cost nobody their place.
+    @Test func keepsEveryone() throws {
+        let json = #"{"creators":[{"channelId":"a","title":"A","subscriberCount":12,"isOwner":1},{"channelId":"b","title":null,"handle":"@b","isOwner":0}]}"#
+        let channels = try JSONDecoder().decode(APIClient.Creators.self, from: Data(json.utf8)).channels
+        #expect(channels.map(\.title) == ["A", "@b"])
+    }
+}
+
+struct CollaborationTests {
+    /// One channel needs no credit, two are both named, more are counted.
+    @Test @MainActor func creditsChannels() {
+        let channels = ["A", "B", "C"].map { Channel(id: $0, title: $0, thumbnail: nil) }
+        #expect(Collaborations.credit(for: Array(channels.prefix(1))) == nil)
+        #expect(Collaborations.credit(for: Array(channels.prefix(2)))?.contains("B") == true)
+        #expect(Collaborations.credit(for: channels)?.contains("2") == true)
+    }
+}
+
+struct CreditTests {
+    /// Only a hit without the id of a channel stands for a collaboration.
+    @Test(arguments: [("", "A and 2 more", "A and 2 more"), ("UC1", "A", nil), ("", "", nil)] as [(String, String, String?)])
+    func namesCollaboration(channel: String, title: String, expected: String?) throws {
+        let json = #"{"videoId":"v","title":"T","thumbnail":"","channelId":"\#(channel)","channelTitle":"\#(title)"}"#
+        #expect(Video(try JSONDecoder().decode(SearchHit.self, from: Data(json.utf8))).collaborationCredit == expected)
+    }
+}
+
 struct EndCardTests {
     /// The cards belong to the last ten seconds and never to a very short video.
     @Test(arguments: [(589.0, 600.0, false), (590.0, 600.0, true), (600.0, 600.0, false), (18.0, 20.0, false), (0.0, 0.0, false)])
@@ -420,6 +448,15 @@ struct PlayQueueTests {
         #expect(queue.videos.map(\.id) == ["c", "a", "b"])
         queue.remove("a")
         #expect(queue.videos.map(\.id) == ["c", "b"] && !queue.contains("a"))
+    }
+
+    /// Only a new video leaves a choice, and only while others wait.
+    @Test func asksWhileVideosWait() throws {
+        var queue = PlayQueue()
+        let new = try video(#"{"video_id":"n"}"#), waiting = try video(#"{"video_id":"w"}"#)
+        #expect(!queue.leavesChoice(for: new, open: nil))
+        queue.append(waiting)
+        #expect(queue.leavesChoice(for: new, open: "o") && !queue.leavesChoice(for: waiting, open: "o") && !queue.leavesChoice(for: new, open: "n"))
     }
 }
 

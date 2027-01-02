@@ -201,6 +201,16 @@
         }
       }
     },
+    "A tap on a video then lets you choose: play it now, play it next or add it to the end. With an empty queue it starts at once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Tipp auf ein Video lässt dir dann die Wahl: jetzt abspielen, als Nächstes oder ans Ende. Bei leerer Warteschlange startet es sofort."
+          }
+        }
+      }
+    },
     "About": {
       "localizations": {
         "de": {
@@ -447,6 +457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wie auf der Startseite"
+          }
+        }
+      }
+    },
+    "Ask while the queue is filled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei gefüllter Warteschlange fragen"
           }
         }
       }
@@ -3811,6 +3831,16 @@
         }
       }
     },
+    "The other channels could not be loaded.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die anderen Kanäle konnten nicht geladen werden."
+          }
+        }
+      }
+    },
     "The pairing code has expired.": {
       "localizations": {
         "de": {
@@ -4261,6 +4291,16 @@
         }
       }
     },
+    "Videos are waiting in your queue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In deiner Warteschlange stehen Videos"
+          }
+        }
+      }
+    },
     "Videos for members only": {
       "localizations": {
         "de": {
@@ -4377,6 +4417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wort oder Ausdruck"
+          }
+        }
+      }
+    },
+    "Your server only names one channel for this video.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server nennt für dieses Video nur einen Kanal."
           }
         }
       }

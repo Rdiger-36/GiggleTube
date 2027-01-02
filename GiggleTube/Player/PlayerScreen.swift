@@ -333,7 +333,7 @@ struct PlayerDetails: View {
             .sheet(isPresented: $showsDescription) { DescriptionSheet(video: video) }
             .sheet(isPresented: $showsComments) { CommentsSheet(videoId: video.id, loader: comments) }
             .sheet(isPresented: $showsPlaylists) { PlaylistPicker(video: video) }
-            .sheet(isPresented: $showsCreators) { CreatorSheet(channels: player.creators) }
+            .sheet(isPresented: $showsCreators) { CreatorSheet(publisher: publisher(video)) }
             .sheet(isPresented: $picksTime) { LaterPicker(video: video, done: scheduled) }
         }
     }
@@ -361,16 +361,19 @@ struct PlayerDetails: View {
 
     /// The name of the channel, or of everyone who made the video together.
     private func creatorNames(_ video: Video) -> Text {
-        let others = player.creators.dropFirst()
-        guard let first = player.creators.first, let second = others.first else { return Text(video.channelTitle) }
-        return others.count == 1 ? Text("\(first.title) and \(second.title)") : Text("\(first.title) and \(others.count) more")
+        Text(Collaborations.credit(for: player.creators) ?? player.credit ?? video.channelTitle)
+    }
+
+    /// The channel that published the video. A hit of the search does not know it until the details arrive.
+    private func publisher(_ video: Video) -> Channel? {
+        channel ?? video.channelId.map { Channel(id: $0, title: video.channelTitle, thumbnail: video.channelThumbnail) }
     }
 
     /// Channel picture, name and the follow button.
     private func channelRow(_ video: Video) -> some View {
         HStack(spacing: 12) {
             Button {
-                if !player.creators.isEmpty { showsCreators = true } else if let id = video.channelId { player.requestedChannel = channel ?? Channel(id: id, title: video.channelTitle, thumbnail: video.channelThumbnail) }
+                if !player.creators.isEmpty || player.credit != nil { showsCreators = true } else if let publisher = publisher(video) { player.requestedChannel = publisher }
             } label: {
                 HStack(spacing: 12) {
                     if player.creators.isEmpty { Avatar(source: video.channelThumbnail ?? channel?.thumbnail, size: 40) } else {
@@ -452,23 +455,25 @@ struct PlayerDetails: View {
     }
 }
 
-/// Everyone who made a video together, each leading to the channel.
+/// Everyone who made a video together, each leading to the channel. Follows the player, because the channels may still be on their way.
 struct CreatorSheet: View {
     @Environment(PlayerModel.self) private var player
     @Environment(\.dismiss) private var dismiss
-    let channels: [Channel]
+    /// The channel that published the video, shown until the others are known.
+    let publisher: Channel?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 4) {
-                    ForEach(channels) { channel in
+                    ForEach(player.creators.isEmpty ? [publisher].compactMap(\.self) : player.creators) { channel in
                         Button {
                             dismiss()
                             player.requestedChannel = channel
                         } label: { ChannelRow(channel: channel) }
                             .buttonStyle(.plain)
                     }
+                    if player.creators.isEmpty { missing }
                 }
                 .padding(.horizontal, 18)
             }
@@ -476,6 +481,18 @@ struct CreatorSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    /// Stands in for the other channels while they load, or tells why they are missing.
+    @ViewBuilder private var missing: some View {
+        if let problem = player.creatorProblem {
+            VStack(spacing: 12) {
+                Text("The other channels could not be loaded.").font(.subheadline.weight(.medium))
+                Text(problem).font(.footnote).foregroundStyle(.secondary)
+                Button("Try again") { player.retryCreators() }.buttonStyle(.glass)
+            }
+            .multilineTextAlignment(.center).padding(.top, 20)
+        } else { ProgressView().padding(.top, 20) }
     }
 }
 

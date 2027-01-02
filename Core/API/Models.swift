@@ -123,6 +123,9 @@ nonisolated struct Video: Identifiable, Hashable, Codable, Sendable {
         try box.encodeIfPresent(watchDuration, forKey: .watchDuration)
     }
 
+    /// The names YouTube gives a collaboration in a list. Such a hit belongs to several channels, so it comes without the id of one.
+    var collaborationCredit: String? { channelId == nil && !channelTitle.isEmpty ? channelTitle : nil }
+
     /// Builds a video from a YouTube search hit, which uses its own field names.
     init(_ hit: SearchHit) {
         id = hit.videoId

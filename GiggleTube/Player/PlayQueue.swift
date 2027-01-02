@@ -9,6 +9,9 @@ nonisolated struct PlayQueue: Equatable, Sendable {
     /// Tells whether a video is waiting.
     func contains(_ id: String) -> Bool { videos.contains { $0.id == id } }
 
+    /// Tells whether a tapped video could also be lined up: others wait, and it is neither among them nor open nor still to come.
+    func leavesChoice(for video: Video, open: String?) -> Bool { !videos.isEmpty && !contains(video.id) && video.id != open && !video.isUpcoming }
+
     /// Puts a video at the front, also when it was already waiting further back.
     mutating func putFirst(_ video: Video) {
         remove(video.id)

@@ -392,12 +392,32 @@ nonisolated struct APIClient: Sendable {
 
     /// The answer that names everyone behind a video.
     struct Creators: Decodable, Sendable {
-        struct Creator: Decodable, Sendable { var channelId: String; var title: String; var avatar: String?; var subscriberCount: String?; var handle: String?; var isOwner: Bool? }
+        struct Creator: Decodable, Sendable {
+            var channelId: String
+            var title: String
+            var avatar: String?
+            var subscriberCount: String?
+            var handle: String?
+            var isOwner: Bool
+
+            private enum CodingKeys: String, CodingKey { case channelId, title, avatar, subscriberCount, handle, isOwner }
+
+            /// Only the id is needed. One odd field must not hide everyone.
+            init(from decoder: any Decoder) throws {
+                let box = try decoder.container(keyedBy: CodingKeys.self)
+                channelId = try box.decode(String.self, forKey: .channelId)
+                handle = box.text(.handle)
+                title = box.text(.title) ?? handle ?? channelId
+                avatar = box.text(.avatar)
+                subscriberCount = box.text(.subscriberCount)
+                isOwner = box.flag(.isOwner)
+            }
+        }
         var creators: [Creator]
 
         /// The channels with the one that published the video first.
         var channels: [Channel] {
-            (creators.filter { $0.isOwner == true } + creators.filter { $0.isOwner != true }).map {
+            (creators.filter(\.isOwner) + creators.filter { !$0.isOwner }).map {
                 var channel = Channel(id: $0.channelId, title: $0.title, thumbnail: $0.avatar ?? "", subscribers: $0.subscriberCount)
                 channel.handle = $0.handle
                 return channel

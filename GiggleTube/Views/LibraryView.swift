@@ -14,14 +14,13 @@ struct LibraryView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: 12) {
                             ForEach(recent.prefix(20)) { video in
-                                Button { player.open(video) } label: {
+                                OpenVideoButton(video: video) {
                                     VStack(alignment: .leading, spacing: 5) {
                                         Thumbnail(video: video, radius: 9)
                                         Text(video.title).font(.caption).lineLimit(2).multilineTextAlignment(.leading)
                                     }
                                     .frame(width: 150)
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
                         .padding(.horizontal, 16)
