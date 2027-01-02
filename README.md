@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.1-blue?style=flat-square" alt="version 0.1.1" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.2-blue?style=flat-square" alt="version 0.1.2" /></a>
   <img src="https://img.shields.io/badge/iOS-26.1%2B-000000?style=flat-square&logo=apple&logoColor=white" alt="iOS 26.1 or newer" />
   <img src="https://img.shields.io/badge/tvOS-26.1%2B-000000?style=flat-square&logo=appletv&logoColor=white" alt="tvOS 26.1 or newer" />
   <img src="https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6" />
