@@ -2,7 +2,7 @@
 
 Every 0.x version is a pre-release. The first stable version will be 1.0.0.
 
-Unreleased
+Version 0.1.2
 
 - The start page keeps the videos of the last time when the app opens. A button shows the new ones
 - The search and Discover tell how old a video is
