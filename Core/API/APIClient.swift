@@ -390,6 +390,27 @@ nonisolated struct APIClient: Sendable {
         try await send("/videos/\(segment(id))/comments", query: ["sort": "top", "limit": String(limit)])
     }
 
+    /// The answer that names everyone behind a video.
+    struct Creators: Decodable, Sendable {
+        struct Creator: Decodable, Sendable { var channelId: String; var title: String; var avatar: String?; var subscriberCount: String?; var handle: String?; var isOwner: Bool? }
+        var creators: [Creator]
+
+        /// The channels with the one that published the video first.
+        var channels: [Channel] {
+            (creators.filter { $0.isOwner == true } + creators.filter { $0.isOwner != true }).map {
+                var channel = Channel(id: $0.channelId, title: $0.title, thumbnail: $0.avatar ?? "", subscribers: $0.subscriberCount)
+                channel.handle = $0.handle
+                return channel
+            }
+        }
+    }
+
+    /// Lists the channels behind a video, more than one for a collaboration. The server asks YouTube once and then knows it for a week.
+    func creators(_ id: String) async throws -> [Channel] {
+        let result: Creators = try await send("/videos/\(segment(id))/creators")
+        return result.channels
+    }
+
     private struct Chapters: Decodable { var chapters: [Chapter] }
 
     /// Loads the chapters of a video.

@@ -7,6 +7,9 @@ Unreleased
 - The start page keeps the videos of the last time when the app opens. A button shows the new ones
 - The search and Discover tell how old a video is
 - Earlier searches can be deleted with a swipe
+- Below the title of a video stands the channel, then the views and the age
+- A video several channels made together names all of them and leads to each
+- End cards: the next two videos appear over the last ten seconds, which can be switched off
 - Views the server does not know are looked up when a video is opened
 
 Version 0.1.1

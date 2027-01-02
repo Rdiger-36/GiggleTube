@@ -288,6 +288,7 @@ struct PlayerDetails: View {
     @State private var showsDescription = false
     @State private var showsComments = false
     @State private var showsPlaylists = false
+    @State private var showsCreators = false
     @State private var picksTime = false
     @State private var comments = CommentLoader()
 
@@ -332,6 +333,7 @@ struct PlayerDetails: View {
             .sheet(isPresented: $showsDescription) { DescriptionSheet(video: video) }
             .sheet(isPresented: $showsComments) { CommentsSheet(videoId: video.id, loader: comments) }
             .sheet(isPresented: $showsPlaylists) { PlaylistPicker(video: video) }
+            .sheet(isPresented: $showsCreators) { CreatorSheet(channels: player.creators) }
             .sheet(isPresented: $picksTime) { LaterPicker(video: video, done: scheduled) }
         }
     }
@@ -357,16 +359,27 @@ struct PlayerDetails: View {
         .buttonStyle(.plain).accessibilityLabel("Comments")
     }
 
+    /// The name of the channel, or of everyone who made the video together.
+    private func creatorNames(_ video: Video) -> Text {
+        let others = player.creators.dropFirst()
+        guard let first = player.creators.first, let second = others.first else { return Text(video.channelTitle) }
+        return others.count == 1 ? Text("\(first.title) and \(second.title)") : Text("\(first.title) and \(others.count) more")
+    }
+
     /// Channel picture, name and the follow button.
     private func channelRow(_ video: Video) -> some View {
         HStack(spacing: 12) {
             Button {
-                if let id = video.channelId { player.requestedChannel = channel ?? Channel(id: id, title: video.channelTitle, thumbnail: video.channelThumbnail) }
+                if !player.creators.isEmpty { showsCreators = true } else if let id = video.channelId { player.requestedChannel = channel ?? Channel(id: id, title: video.channelTitle, thumbnail: video.channelThumbnail) }
             } label: {
                 HStack(spacing: 12) {
-                    Avatar(source: video.channelThumbnail ?? channel?.thumbnail, size: 40)
+                    if player.creators.isEmpty { Avatar(source: video.channelThumbnail ?? channel?.thumbnail, size: 40) } else {
+                        HStack(spacing: -12) {
+                            ForEach(player.creators.prefix(3)) { Avatar(source: $0.thumbnail, size: 34).overlay { Circle().strokeBorder(Color(.systemBackground), lineWidth: 1.5) } }
+                        }
+                    }
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(video.channelTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        creatorNames(video).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
                         if let subscribers = channel?.subscribers ?? video.channelSubscribers, !subscribers.isEmpty {
                             Text("\(subscribers) subscribers").font(.caption).foregroundStyle(.secondary)
                         }
@@ -436,6 +449,33 @@ struct PlayerDetails: View {
         Task {
             do { try await action(api) } catch { if player.video?.id == id { player.update(back) } }
         }
+    }
+}
+
+/// Everyone who made a video together, each leading to the channel.
+struct CreatorSheet: View {
+    @Environment(PlayerModel.self) private var player
+    @Environment(\.dismiss) private var dismiss
+    let channels: [Channel]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 4) {
+                    ForEach(channels) { channel in
+                        Button {
+                            dismiss()
+                            player.requestedChannel = channel
+                        } label: { ChannelRow(channel: channel) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 18)
+            }
+            .navigationTitle("Channels in this video").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

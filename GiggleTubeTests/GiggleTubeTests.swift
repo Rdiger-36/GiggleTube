@@ -395,6 +395,21 @@ struct SearchHitTests {
     }
 }
 
+struct CreatorTests {
+    /// The channel that published the video stands first, whatever the order of the answer.
+    @Test func putsOwnerFirst() throws {
+        let json = #"{"creators":[{"channelId":"b","title":"B","avatar":null,"subscriberCount":"","handle":"@b","isOwner":false},{"channelId":"a","title":"A","isOwner":true}]}"#
+        let channels = try JSONDecoder().decode(APIClient.Creators.self, from: Data(json.utf8)).channels
+        #expect(channels.map(\.id) == ["a", "b"] && channels[1].handle == "@b")
+    }
+}
+
+struct EndCardTests {
+    /// The cards belong to the last ten seconds and never to a very short video.
+    @Test(arguments: [(589.0, 600.0, false), (590.0, 600.0, true), (600.0, 600.0, false), (18.0, 20.0, false), (0.0, 0.0, false)])
+    func appearAtTheEnd(time: Double, duration: Double, expected: Bool) { #expect(EndCards.isDue(at: time, of: duration) == expected) }
+}
+
 struct PlayQueueTests {
     /// Play next moves a waiting video to the front, adding it again changes nothing.
     @Test func ordersVideos() throws {
