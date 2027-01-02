@@ -15,7 +15,7 @@ struct VideoCard: View {
                 Button { player.open(video) } label: {
                     VStack(alignment: .leading, spacing: 3) {
                         VideoTitle(video: video).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(Format.subtitle(video, channel: showsChannel)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        VideoFacts(video: video, showsChannel: showsChannel)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
                 }
@@ -24,6 +24,27 @@ struct VideoCard: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// The lines below a title: the channel, then the age before the views, so that a long name never pushes the age away.
+struct VideoFacts: View {
+    let video: Video
+    var showsChannel = true
+
+    var body: some View {
+        let age = Format.age(video), views = Format.views(video)
+        Group {
+            if showsChannel, !video.channelTitle.isEmpty { Text(video.channelTitle) }
+            if age != nil || views != nil {
+                HStack(spacing: 4) {
+                    if let age { Text(age).fontWeight(.semibold).foregroundStyle(.primary).layoutPriority(1) }
+                    if age != nil, views != nil { Text(verbatim: "·").accessibilityHidden(true) }
+                    if let views { Text(views) }
+                }
+            }
+        }
+        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
     }
 }
 
@@ -40,7 +61,7 @@ struct VideoRow: View {
                     Thumbnail(video: video, radius: 9).frame(width: 150)
                     VStack(alignment: .leading, spacing: 3) {
                         VideoTitle(video: video).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(Format.subtitle(video)).font(.caption).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
+                        VideoFacts(video: video)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -79,6 +100,8 @@ extension EnvironmentValues {
 struct VideoMenu: View {
     @Environment(Session.self) private var session
     @Environment(Discover.self) private var discover
+    @Environment(PlayerModel.self) private var player
+    @Environment(\.isInsidePlayer) private var isInsidePlayer
     let video: Video
     /// Called after an action that removes the video from the list around it.
     var onHide: (() -> Void)?
@@ -88,14 +111,16 @@ struct VideoMenu: View {
 
     var body: some View {
         Menu {
+            queueItems
             Menu("Show later", systemImage: "clock") { LaterItems(video: video, pick: { picksTime = true }, done: scheduled) }
             Button("Save to playlist", systemImage: "text.badge.plus") { showsPlaylists = true }
             DownloadButton(video: video)
             ShareLink(item: URL(string: "https://youtu.be/\(video.id)")!)
-            if video.external, discover.suggests(video) {
-                Button("Not interested", systemImage: "hand.thumbsdown") { withAnimation { discover.hide(video) } }
-                Button("Do not suggest this channel", systemImage: "nosign") { withAnimation { discover.hideChannel(of: video) } }
+            // Inside the player every entry stands below "Up next", whatever its source is.
+            if isInsidePlayer || discover.suggests(video) {
+                Button("Not interested", systemImage: "hand.thumbsdown") { withAnimation { player.reject(video) } }
             }
+            if isInsidePlayer || video.external || discover.suggests(video), let id = video.channelId { SuggestChannelButton(id: id, title: video.channelTitle) }
             if !video.external {
                 Button(video.watched ? "Mark as unwatched" : "Mark as watched", systemImage: video.watched ? "eye.slash" : "eye") {
                     run(hides: !video.watched) { try await $0.setWatched(video.id, !video.watched) }
@@ -114,6 +139,21 @@ struct VideoMenu: View {
         .alert("That did not work", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {} message: { Text(failure ?? "") }
     }
 
+    /// Lines the video up or takes it out again. A video that has not begun yet cannot follow another one.
+    @ViewBuilder private var queueItems: some View {
+        if !video.isUpcoming, video.id != player.video?.id {
+            let isQueued = player.queue.contains(video.id)
+            if !isQueued || player.queue.videos.first?.id != video.id {
+                Button("Play next", systemImage: "text.line.first.and.arrowtriangle.forward") { withAnimation { player.enqueue(video, first: true) } }
+            }
+            if isQueued {
+                Button("Remove from queue", systemImage: "minus.circle") { withAnimation { player.dequeue(video) } }
+            } else {
+                Button("Add to end of queue", systemImage: "text.append") { withAnimation { player.enqueue(video, first: false) } }
+            }
+        }
+    }
+
     /// Takes a video that was put off out of the list around it.
     private func scheduled(_ result: Result<Bool, any Error>) {
         switch result {
@@ -130,6 +170,22 @@ struct VideoMenu: View {
                 try await action(api)
                 if hides { withAnimation { onHide?() } }
             } catch { failure = error.localizedDescription }
+        }
+    }
+}
+
+/// Stops the suggestions of a channel or allows them again.
+struct SuggestChannelButton: View {
+    @Environment(Discover.self) private var discover
+    @Environment(PlayerModel.self) private var player
+    let id: String
+    let title: String
+
+    var body: some View {
+        if discover.hidesChannel(id) {
+            Button("Suggest this channel again", systemImage: "checkmark.circle") { discover.showChannel(id) }
+        } else {
+            Button("Do not suggest this channel", systemImage: "nosign") { withAnimation { player.rejectChannel(id, title: title) } }
         }
     }
 }

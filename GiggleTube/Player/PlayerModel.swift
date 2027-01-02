@@ -11,7 +11,12 @@ final class PlayerModel: NSObject {
     // MARK: State for the views
 
     private(set) var video: Video?
-    private(set) var related: [Video] = []
+    /// The videos the user has lined up.
+    private(set) var queue = PlayQueue() { didSet { if queue != oldValue { queue.store() } } }
+    /// What was found for after this video, before anything was taken out of it.
+    private var found: [Video] = []
+    /// Whether the app chose the open video and not the user.
+    private var isChosenByApp = false
     private(set) var chapters: [Chapter] = []
     private(set) var segments: [SkipSegment] = []
     private(set) var isPlaying = false
@@ -82,7 +87,14 @@ final class PlayerModel: NSObject {
     struct Capture: Identifiable { let id = UUID(); let url: URL }
 
     var hasPrevious: Bool { !history.isEmpty }
-    var next: Video? { related.first { !$0.isLive && !$0.isUpcoming } }
+    /// What follows by itself, without the videos that are lined up or not wanted. An entry leaves at once when the user is not interested.
+    var related: [Video] { found.filter { !queue.contains($0.id) && discover?.isHidden($0) != true } }
+    var next: Video? { queue.videos.first ?? related.first { !$0.isLive && !$0.isUpcoming } }
+    /// Whether the open video is a suggestion the user can turn down.
+    var isSuggestion: Bool {
+        guard let video, let discover, !discover.isHidden(video) else { return false }
+        return isChosenByApp || discover.suggests(video)
+    }
 
     // MARK: Internals
 
@@ -94,6 +106,8 @@ final class PlayerModel: NSObject {
     @ObservationIgnored weak var downloads: Downloads?
     /// Suggestions of other channels, which may follow a video.
     @ObservationIgnored weak var discover: Discover?
+    /// What the server suggests for the open video.
+    @ObservationIgnored private var suggested: [Video] = []
     /// True from the wish to play until the stream was handed over. The late pause of the old video must not end the waiting.
     @ObservationIgnored private var isStarting = false
     /// The next video the server was asked to prepare.
@@ -214,8 +228,11 @@ final class PlayerModel: NSObject {
         guard let api else { return }
         finishCurrent()
         video = target
+        queue.remove(target.id)
+        isChosenByApp = false
         hasPicture = false
-        related = []
+        found = []
+        suggested = []
         chapters = []
         segments = []
         passed = []
@@ -244,11 +261,8 @@ final class PlayerModel: NSObject {
             if let details = try? await details, !Task.isCancelled {
                 // The position on screen belongs to this session, everything else may be fresher on the server.
                 video = details.video
-                // Sorting a long list takes a moment, so nothing else waits for it.
-                Task {
-                    let list = await UpNext.videos(after: details.video, suggested: details.related, api: api, preferences: preferences, discover: discover)
-                    if video?.id == target.id { related = list }
-                }
+                suggested = details.related
+                findRelated()
             }
             if let kept = downloads?[target.id]?.chapters, !kept.isEmpty { self.chapters = kept }
             async let chapters = api.chapters(target.id)
@@ -256,6 +270,15 @@ final class PlayerModel: NSObject {
             if let chapters = try? await chapters, !Task.isCancelled { self.chapters = chapters }
             if let segments = try? await segments, !Task.isCancelled { self.segments = segments }
             await loadArtwork(target)
+        }
+    }
+
+    /// Looks for what follows the open video. Sorting a long list takes a moment, so nothing waits for it.
+    private func findRelated() {
+        guard let api, let video else { return }
+        Task {
+            let list = await UpNext.videos(after: video, suggested: suggested, api: api, preferences: preferences, discover: discover)
+            if self.video?.id == video.id { found = list }
         }
     }
 
@@ -411,7 +434,8 @@ final class PlayerModel: NSObject {
             isCollapsing = false
             isExpanded = false
         }
-        related = []
+        found = []
+        suggested = []
         history = []
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         Task {
@@ -596,11 +620,63 @@ final class PlayerModel: NSObject {
         }
     }
 
-    /// Plays the next suggested video.
+    /// Plays the video that follows.
     func playNext() {
-        guard let next else { return }
+        guard next != nil else { return }
         if let video { history.append(video) }
+        advance()
+    }
+
+    /// Starts the video that follows and notes whether the user had lined it up.
+    private func advance() {
+        guard let next else { return }
+        let isQueued = queue.contains(next.id)
         start(next, at: next.resumePosition)
+        isChosenByApp = !isQueued
+    }
+
+    // MARK: Queue and suggestions
+
+    /// Takes over the queue of the profile from the last start.
+    func restoreQueue() { queue = .stored() }
+
+    /// Lines a video up, either right behind the open one or at the end.
+    func enqueue(_ video: Video, first: Bool) {
+        if first { queue.putFirst(video) } else { queue.append(video) }
+    }
+
+    /// Takes a video out of the queue.
+    func dequeue(_ video: Video) { adjust { queue.remove(video.id) } }
+
+    /// Empties the queue.
+    func clearQueue() { adjust { queue = PlayQueue() } }
+
+    /// Never suggests a video again and takes it out of what follows.
+    func reject(_ video: Video) {
+        adjust {
+            queue.remove(video.id)
+            discover?.hide(video)
+        }
+    }
+
+    /// Never suggests a channel again. Videos of it that the user has lined up stay.
+    func rejectChannel(_ id: String, title: String) { adjust { discover?.hideChannel(id, title: title) } }
+
+    /// Turns the open video down and goes on with the next one. It does not count as the previous video.
+    func rejectOpen() {
+        guard let video else { return }
+        discover?.hide(video)
+        if next != nil { advance() } else { announce(String(localized: "This video will not be suggested again")) }
+    }
+
+    /// Changes what follows. A running countdown starts over for another video, and an emptied list is filled again.
+    private func adjust(_ change: () -> Void) {
+        let before = next?.id
+        change()
+        if related.isEmpty { findRelated() }
+        guard countdown != nil, next?.id != before else { return }
+        cancelCountdown()
+        if next != nil { startCountdown() }
     }
 
     /// Restarts the video, or goes back to the previous one near its beginning.

@@ -366,6 +366,33 @@ struct UpNextTests {
     }
 }
 
+struct PlayQueueTests {
+    /// Play next moves a waiting video to the front, adding it again changes nothing.
+    @Test func ordersVideos() throws {
+        var queue = PlayQueue()
+        for id in ["a", "b", "c", "a"] { queue.append(try video(#"{"video_id":"\#(id)"}"#)) }
+        #expect(queue.videos.map(\.id) == ["a", "b", "c"])
+        queue.putFirst(try video(#"{"video_id":"c"}"#))
+        #expect(queue.videos.map(\.id) == ["c", "a", "b"])
+        queue.remove("a")
+        #expect(queue.videos.map(\.id) == ["c", "b"] && !queue.contains("a"))
+    }
+}
+
+struct HiddenTests {
+    /// A hidden channel takes all its videos with it until it is allowed again.
+    @Test @MainActor func hidesVideosAndChannels() throws {
+        let discover = Discover()
+        let first = try video(#"{"video_id":"a","channel_id":"x"}"#), second = try video(#"{"video_id":"b","channel_id":"x"}"#)
+        discover.hide(first)
+        #expect(discover.isHidden(first) && !discover.isHidden(second))
+        discover.hideChannel("x", title: "X")
+        #expect(discover.isHidden(second) && discover.hiddenChannels.map(\.title) == ["X"])
+        discover.showChannel("x")
+        #expect(discover.isHidden(first) && !discover.isHidden(second) && discover.hiddenChannels.isEmpty)
+    }
+}
+
 struct CommentTests {
     /// Answers to answers belong to the thread too.
     @Test func collectsNestedReplies() throws {

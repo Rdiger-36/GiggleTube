@@ -310,6 +310,7 @@ struct PlayerDetails: View {
                     channelRow(video)
                     actions(video)
                     commentTeaser
+                    if showsRelated { QueueSection() }
                     if showsRelated, session.preferences.showsRelated, !player.related.isEmpty {
                         Text("Up next").font(.headline).padding(.top, 4)
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 18, alignment: .top)], spacing: 16) {
@@ -388,6 +389,7 @@ struct PlayerDetails: View {
                     change({ $0.liked = !video.liked }, back: { $0.liked = video.liked }) { try await $0.like(video.id, !video.liked) }
                 }
                 .accessibilityLabel("Like").accessibilityAddTraits(video.liked ? .isSelected : [])
+                if player.isSuggestion { pill(Text("Not interested"), "hand.thumbsdown") { player.rejectOpen() } }
                 Menu { LaterItems(video: video, pick: { picksTime = true }, done: scheduled) } label: {
                     pillLabel(Text(video.queued ? "Planned" : "Show later"), video.queued ? "clock.fill" : "clock")
                 }
@@ -445,6 +447,7 @@ struct RelatedColumn: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
+                QueueSection()
                 if session.preferences.showsRelated, !player.related.isEmpty {
                     Text("Up next").font(.headline).accessibilityAddTraits(.isHeader)
                     ForEach(player.related) { VideoRow(video: $0) }

@@ -67,6 +67,8 @@ final class Discover {
     private struct Hidden: Codable {
         var videos: [String] = []
         var channels: [String] = []
+        /// The titles of the channels. Versions before the list of hidden channels stored none.
+        var titles: [String: String]?
     }
 
     private(set) var videos: [Video] = []
@@ -173,19 +175,44 @@ final class Discover {
     /// Tells whether a video is one of the suggestions.
     func suggests(_ video: Video) -> Bool { videos.contains { $0.id == video.id } }
 
+    /// Tells whether the user does not want to see a video, or anything of its channel.
+    func isHidden(_ video: Video) -> Bool { hidden.videos.contains(video.id) || video.channelId.map(hidesChannel) == true }
+
+    /// Tells whether the user does not want suggestions of a channel.
+    func hidesChannel(_ id: String) -> Bool { hidden.channels.contains(id) }
+
+    /// The hidden channels, the newest first.
+    var hiddenChannels: [(id: String, title: String)] { hidden.channels.reversed().map { ($0, hidden.titles?[$0] ?? $0) } }
+
     /// Never suggests this video again.
     func hide(_ video: Video) {
-        hidden.videos = Array((hidden.videos + [video.id]).suffix(500))
+        hidden.videos = Array((hidden.videos.filter { $0 != video.id } + [video.id]).suffix(500))
         videos.removeAll { $0.id == video.id }
         keep()
     }
 
     /// Never suggests this channel again.
-    func hideChannel(of video: Video) {
-        guard let channel = video.channelId else { return }
-        hidden.channels.append(channel)
-        videos.removeAll { $0.channelId == channel }
+    func hideChannel(_ id: String, title: String) {
+        if !hidesChannel(id) { hidden.channels.append(id) }
+        hidden.titles = (hidden.titles ?? [:]).merging([id: title]) { $1 }
+        videos.removeAll { $0.channelId == id }
         keep()
+    }
+
+    /// Allows suggestions of a channel again.
+    func showChannel(_ id: String) {
+        hidden.channels.removeAll { $0 == id }
+        hidden.titles?[id] = nil
+        keep()
+    }
+
+    /// Asks the server for the titles of channels that were hidden before the app stored them.
+    func nameHiddenChannels(_ api: APIClient?) async {
+        for id in hidden.channels where hidden.titles?[id] == nil {
+            guard let title = try? await api?.about(id).title, hidesChannel(id) else { continue }
+            hidden.titles = (hidden.titles ?? [:]).merging([id: title]) { $1 }
+            keep()
+        }
     }
 
     /// Suggests everything again that was hidden.

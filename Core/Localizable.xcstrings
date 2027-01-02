@@ -251,6 +251,16 @@
         }
       }
     },
+    "Add to end of queue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ans Ende der Warteschlange"
+          }
+        }
+      }
+    },
     "Address": {
       "localizations": {
         "de": {
@@ -677,6 +687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeitpunkt wählen"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeren"
           }
         }
       }
@@ -1357,6 +1377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Überschriften mit %@ gelten nur auf diesem Gerät. Alles andere gehört zu deinem Profil und ändert auch die Weboberfläche."
+          }
+        }
+      }
+    },
+    "Hidden channels": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeblendete Kanäle"
           }
         }
       }
@@ -2511,6 +2541,16 @@
         }
       }
     },
+    "Play next": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Nächstes abspielen"
+          }
+        }
+      }
+    },
     "Play now": {
       "localizations": {
         "de": {
@@ -2711,6 +2751,16 @@
         }
       }
     },
+    "Queue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warteschlange"
+          }
+        }
+      }
+    },
     "Random": {
       "localizations": {
         "de": {
@@ -2817,6 +2867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Download entfernen"
+          }
+        }
+      }
+    },
+    "Remove from queue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus der Warteschlange entfernen"
           }
         }
       }
@@ -3401,6 +3461,26 @@
         }
       }
     },
+    "Suggest again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wieder vorschlagen"
+          }
+        }
+      }
+    },
+    "Suggest this channel again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Kanal wieder vorschlagen"
+          }
+        }
+      }
+    },
     "Suggest videos of other channels": {
       "localizations": {
         "de": {
@@ -3721,6 +3801,16 @@
         }
       }
     },
+    "These channels appear neither in Discover nor below \"Up next\". Channels you follow stay on the start page.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Kanäle erscheinen weder in Entdecken noch unter „Als Nächstes“. Abonnierte Kanäle bleiben auf der Startseite."
+          }
+        }
+      }
+    },
     "This address is not valid.": {
       "localizations": {
         "de": {
@@ -3817,6 +3907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieses Video kann in der App nicht abgespielt werden."
+          }
+        }
+      }
+    },
+    "This video will not be suggested again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Video wird nicht mehr vorgeschlagen"
           }
         }
       }

@@ -61,6 +61,7 @@ struct RootView: View {
             branding.reset()
             player.downloads = downloads
             player.discover = discover
+            player.restoreQueue()
             player.configure(api: session.api, preferences: Preferences())
             await session.refresh()
             later.use(session)

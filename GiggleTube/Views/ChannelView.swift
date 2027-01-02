@@ -183,7 +183,14 @@ struct ChannelView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(channel.title).font(.title2.bold()).lineLimit(2)
                     if let line = subtitle { Text(line).font(.footnote).foregroundStyle(.secondary) }
-                    FollowButton(channel: $channel).disabled(!known).padding(.top, 6)
+                    HStack(spacing: 8) {
+                        FollowButton(channel: $channel).disabled(!known)
+                        Menu { SuggestChannelButton(id: channel.id, title: channel.title) } label: {
+                            Image(systemName: "ellipsis").frame(width: 36, height: 32).contentShape(.rect)
+                        }
+                        .foregroundStyle(.secondary).accessibilityLabel("More")
+                    }
+                    .padding(.top, 6)
                 }
             }
             if let text = about?.description, !text.isEmpty {
