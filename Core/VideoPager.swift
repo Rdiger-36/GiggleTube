@@ -12,6 +12,10 @@ final class VideoPager {
     private(set) var isComplete = false
     /// Whether anything was asked for yet. Before that an empty list says nothing.
     var hasAsked: Bool { listing != nil }
+    /// The list as the server has it now, while the page still shows the one of the last start. Nil when both are the same.
+    private var latest: [Video]?
+    /// Whether newer videos wait until the user asks for them.
+    var hasArrivals: Bool { latest != nil }
     private var page = 0
     /// How many loaded entries the server has dropped from the listing since the last request. Everything behind them moved up.
     private var dropped = 0
@@ -32,16 +36,32 @@ final class VideoPager {
     }
 
     /// Starts over with a listing. Existing entries stay visible until the answer arrives.
-    /// Only a load that says so replaces what is kept for the next start.
-    func load(_ listing: APIClient.Listing, arrangement: Arrangement = Arrangement(), api: APIClient?, keeps: Bool = false) async {
+    /// Only a load that says so replaces what is kept for the next start. With `holds` the entries on the screen stay where they are,
+    /// and new ones wait for `showArrivals()`.
+    func load(_ listing: APIClient.Listing, arrangement: Arrangement = Arrangement(), api: APIClient?, keeps: Bool = false, holds: Bool = false) async {
         if self.listing != nil, self.listing != listing || self.arrangement != arrangement { videos = [] }
         self.listing = listing
         self.arrangement = arrangement
         page = 0
         dropped = 0
         isComplete = false
-        await fetch(api, replacing: true)
-        if keeps, let name, failure == nil, self.listing == listing { LocalStore.save(Array(videos.prefix(APIClient.pageSize)), name) }
+        if let list = await fetch(api, replacing: true, holds: holds && !videos.isEmpty), keeps, let name { LocalStore.save(Array(list.prefix(APIClient.pageSize)), name) }
+    }
+
+    /// Shows the list as the server has it now.
+    func showArrivals() {
+        if let latest { videos = latest }
+        latest = nil
+    }
+
+    /// Keeps the shown entries in place, with fresh values, and adds what follows behind them. Tells whether newer entries have to wait.
+    /// A random list has no newer entries, so the others just follow.
+    nonisolated static func hold(_ shown: [Video], latest: [Video], isRandom: Bool) -> (videos: [Video], hasArrivals: Bool) {
+        let ids = Set(shown.map(\.id)), fresh = Dictionary(latest.map { ($0.id, $0) }) { first, _ in first }
+        let kept = shown.map { fresh[$0.id] ?? $0 }
+        if isRandom { return (kept + latest.filter { !ids.contains($0.id) }, false) }
+        let end = latest.lastIndex { ids.contains($0.id) }.map { $0 + 1 } ?? 0
+        return end == 0 ? (kept, !latest.isEmpty) : (kept + latest[end...], latest[..<end].contains { !ids.contains($0.id) })
     }
 
     /// Gives a random list another order at the next load.
@@ -52,12 +72,13 @@ final class VideoPager {
         guard !isLoading, !isComplete, videos.suffix(6).contains(where: { $0.id == video.id }) else { return }
         page = Self.next(after: page, dropped: dropped, size: pageSize)
         dropped = 0
-        await fetch(api, replacing: false)
+        await fetch(api, replacing: false, holds: hasArrivals)
     }
 
     /// Takes a video out of the list, after the server has done the same.
     func remove(_ id: String) {
         videos.removeAll { $0.id == id }
+        latest?.removeAll { $0.id == id }
         drop()
     }
 
@@ -69,35 +90,49 @@ final class VideoPager {
 
     private var pageSize: Int { arrangement == Arrangement(byArrival: arrangement.byArrival) ? APIClient.pageSize : 100 }
 
-    /// Runs one request and merges its answer.
-    private func fetch(_ api: APIClient?, replacing: Bool) async {
-        guard let api, let listing else { return }
+    /// Runs one request and merges its answer. Returns the list as the server has it, nil after a failure.
+    @discardableResult private func fetch(_ api: APIClient?, replacing: Bool, holds: Bool) async -> [Video]? {
+        guard let api, let listing else { return nil }
         turn += 1
         let current = turn
         let first = page
         isLoading = true
         failure = nil
         do {
-            let known = Set(replacing ? [] : videos.map(\.id))
+            let base = replacing ? [] : latest ?? videos
+            let known = Set(base.map(\.id))
             let start = arrangement.start()
             var fresh: [Video] = []
             var ended = false
             // A filter can empty whole pages, and another order needs the complete list.
             for _ in 0..<Self.pageLimit {
                 let result = try await api.videos(listing, page: page, limit: pageSize)
-                guard current == turn else { return }
+                guard current == turn else { return nil }
                 // Paging shifts when new videos arrive, so an entry can come twice.
                 fresh += result.filter { video in !known.contains(video.id) && arrangement.includes(video, since: start) && !fresh.contains { $0.id == video.id } }
                 // The server sends the newest first, so nothing after the start of the period can follow.
                 ended = result.isEmpty || start.map { (result.last.flatMap(arrangement.date) ?? .distantPast) < $0 } ?? false
-                if ended || (!arrangement.needsAll && !fresh.isEmpty) { break }
+                // While new videos wait, a page may only hold such ones, and the end of the shown list would stay the end.
+                let grows = replacing || !holds ? !fresh.isEmpty : Self.hold(videos, latest: base + fresh, isRandom: false).videos.count > videos.count
+                if ended || (!arrangement.needsAll && grows) { break }
                 page += 1
             }
-            videos = arrangement.sorted(replacing ? fresh : videos + fresh, seed: seed)
+            let list = arrangement.sorted(base + fresh, seed: seed)
+            // The user may have asked for the new videos in the meantime.
+            if holds, replacing || hasArrivals {
+                let held = Self.hold(videos, latest: list, isRandom: arrangement.order == .random)
+                videos = held.videos
+                latest = held.hasArrivals ? list : nil
+            } else {
+                videos = list
+                latest = nil
+            }
             isComplete = ended || arrangement.needsAll
             isOffline = false
+            isLoading = false
+            return list
         } catch {
-            guard current == turn else { return }
+            guard current == turn else { return nil }
             if !replacing { page = first - 1 }
             if !Task.isCancelled {
                 failure = error.localizedDescription
@@ -105,6 +140,7 @@ final class VideoPager {
             }
         }
         isLoading = false
+        return nil
     }
 }
 

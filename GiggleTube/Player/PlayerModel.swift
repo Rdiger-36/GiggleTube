@@ -263,6 +263,7 @@ final class PlayerModel: NSObject {
                 video = details.video
                 suggested = details.related
                 findRelated()
+                if details.video.views == nil { loadViews(target.id) }
             }
             if let kept = downloads?[target.id]?.chapters, !kept.isEmpty { self.chapters = kept }
             async let chapters = api.chapters(target.id)
@@ -270,6 +271,15 @@ final class PlayerModel: NSObject {
             if let chapters = try? await chapters, !Task.isCancelled { self.chapters = chapters }
             if let segments = try? await segments, !Task.isCancelled { self.segments = segments }
             await loadArtwork(target)
+        }
+    }
+
+    /// Asks for the views of the open video when the server does not know them. That costs a request to YouTube, so lists never do it.
+    private func loadViews(_ id: String) {
+        guard let api else { return }
+        Task {
+            guard let views = try? await api.freshDetails(id).video.views, video?.id == id else { return }
+            update { $0.views = views }
         }
     }
 

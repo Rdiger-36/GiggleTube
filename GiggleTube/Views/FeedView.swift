@@ -20,6 +20,7 @@ struct FeedView: View {
     @Environment(Later.self) private var later
     @Environment(\.scenePhase) private var phase
     @StoredArrangement(.feed) private var arrangement
+    @State private var position = ScrollPosition()
 
     var body: some View {
         ScrollView {
@@ -39,6 +40,9 @@ struct FeedView: View {
             }
             .padding(.vertical, 8)
         }
+        .scrollPosition($position)
+        .overlay(alignment: .top) { if pager.hasArrivals { arrivals } }
+        .onAppear(perform: restore)
         .refreshable { pager.reshuffle(); await reload() }
         .navigationTitle(Text(verbatim: "GiggleTube"))
         .navigationBarTitleDisplayMode(.inline)
@@ -57,7 +61,8 @@ struct FeedView: View {
         .task(id: [selected ?? -1, session.listRevision]) {
             let wanted = [selected ?? -1, session.listRevision]
             guard loaded != wanted else { return }
-            await reload()
+            // At the start the videos of the last time are on the screen, and one of them may just have caught the eye.
+            await reload(holds: loaded == nil)
             if !Task.isCancelled, pager.failure == nil { loaded = wanted }
         }
         .onChange(of: refreshes) {
@@ -71,8 +76,19 @@ struct FeedView: View {
         }
         .onChange(of: arrangement) { Task { await loadFeed() } }
         .onChange(of: later.revision) { Task { await loadDue() } }
-        .onChange(of: phase) { if phase == .active { Task { if pager.isOffline { await reload() } else { await loadDue() } } } }
+        .onChange(of: phase) { if phase == .active { Task { if pager.isOffline { await reload(holds: true) } else { await loadDue() } } } }
         .onChange(of: player.isExpanded) { _, expanded in if !expanded { Task { await loadStarted(); await loadDue() } } }
+    }
+
+    /// Leads to the videos that came in since the last start.
+    private var arrivals: some View {
+        Button {
+            withAnimation {
+                pager.showArrivals()
+                position.scrollTo(edge: .top)
+            }
+        } label: { Label("New videos", systemImage: "arrow.up").font(.subheadline.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 2) }
+            .buttonStyle(.glassProminent).padding(.top, 8).transition(.move(edge: .top).combined(with: .opacity))
     }
 
     /// The cards of a part of the feed.
@@ -136,31 +152,45 @@ struct FeedView: View {
         }
     }
 
-    /// Reloads every part of the page.
-    private func reload() async {
-        async let feed: Void = loadFeed()
+    /// Shows the parts above the feed as they were the last time. Coming in later they would push the videos down.
+    private func restore() {
+        guard loaded == nil, tags.isEmpty, started.isEmpty, due.isEmpty else { return }
+        tags = LocalStore.load([Tag].self, "tags") ?? []
+        started = LocalStore.load([Video].self, "started") ?? []
+        due = LocalStore.load([Video].self, "due") ?? []
+    }
+
+    /// Reloads every part of the page. With `holds` the videos on the screen stay until the user asks for the new ones.
+    private func reload(holds: Bool = false) async {
+        async let feed: Void = loadFeed(holds: holds)
         async let shelf: Void = loadStarted()
         async let planned: Void = loadDue()
-        if let list = try? await session.api?.tags() { tags = list }
+        if let list = try? await session.api?.tags() {
+            tags = list
+            LocalStore.save(list, "tags")
+        }
         _ = await (feed, shelf, planned)
     }
 
     /// Reloads the feed in the chosen order.
-    private func loadFeed() async {
+    private func loadFeed(holds: Bool = false) async {
         var arrangement = arrangement
         arrangement.byArrival = session.preferences.sortsByArrival
-        await pager.load(.feed(tags: selected.map { [$0] } ?? [], byArrival: arrangement.byArrival), arrangement: arrangement, api: session.api, keeps: selected == nil)
+        await pager.load(.feed(tags: selected.map { [$0] } ?? [], byArrival: arrangement.byArrival), arrangement: arrangement, api: session.api, keeps: selected == nil, holds: holds)
     }
 
     /// Reloads the videos whose time has come.
     private func loadDue() async {
         guard let api = session.api, let list = try? await later.videos(api) else { return }
         withAnimation { due = list.filter { (later.date($0) ?? .distantPast) <= .now } }
+        LocalStore.save(due, "due")
     }
 
     /// Reloads the started videos.
     private func loadStarted() async {
-        if let list = try? await session.api?.videos(.inProgress) { withAnimation { started = list.filter { !$0.isShort } } }
+        guard let list = try? await session.api?.videos(.inProgress) else { return }
+        withAnimation { started = list.filter { !$0.isShort } }
+        LocalStore.save(started, "started")
     }
 }
 

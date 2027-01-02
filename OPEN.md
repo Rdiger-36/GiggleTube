@@ -23,6 +23,7 @@
 - Times the server has no word for, such as noon, are only known to the device that set them. The web interface shows the closest earlier word
 - The server reads comments with yt-dlp, which takes two to three seconds before the first one. It cannot continue a list, so every further step reads all of it again
 - The server lists at most 20 started videos
+- The server knows no views of many older videos, so lists show none. The app only asks for them when a video is opened, otherwise a list would cost a request to YouTube for each of them
 - Random and oldest first look at the newest 2000 videos
 - Reminders are planned whenever the app starts or a video is put off, so changes in the web interface arrive at the next start
 - Stable volume and voice boost of the web player. iOS does not let an app process the sound of a stream
@@ -32,7 +33,7 @@
 - Live chat and the social area, although their plugins can be switched on
 - Apple TV: no page for Discover. It can only follow a video there, once the switch arrived from the iPhone by sync
 - Apple TV: no queue and no way to turn a video or a channel down. Both belong to the device and do not sync
-- Discover knows no date of a video, because the search of YouTube only tells a rough age
+- The age of a video in the search and in Discover is rounded, because the search of YouTube tells no date. It is exact once the video was opened
 - Notifications
 - Votes in polls and comments of posts, which need an account at YouTube
 - Bonjour discovery of the server

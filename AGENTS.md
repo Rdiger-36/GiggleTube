@@ -33,7 +33,7 @@ SwiftUI app, no third party packages. Xcode picks up new files in the folders of
 - The system unfolds a minimized tab bar without a transition. `UITabBarController.unfold()` animates it and only runs while `isFolded`.
 - `ScrollDirection` moves both bars. Only the root page of a tab hides its navigation bar, because without one the swipe back stops working.
 - Colors of buttons and progress come from `.tint`, never from `Color.accentColor`, because the user chooses them (`Accent`).
-- The start page loads once and then only on request: a pull, a second tap on its entry, or a changed filter. Coming back to it must not load it again.
+- The start page loads once and then only on request: a pull, a second tap on its entry, or a changed filter. Coming back to it must not load it again. The load at the start never moves what is on the screen: `VideoPager.hold` keeps it, new videos wait behind a button.
 - Apple TV: the open rail covers the first cards, so the system finds no way out of it. `railExits` and `TVStageModel.enter()` hand the focus over. New cards need the modifier `TVStaged`.
 - Apple TV: downloads lie in the cache folder, because tvOS allows nothing else. Every start has to expect that files are gone.
 - A new setting that belongs to the device also goes into `SettingsSync.keys`, unless it makes no sense elsewhere.

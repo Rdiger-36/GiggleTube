@@ -366,6 +366,35 @@ struct UpNextTests {
     }
 }
 
+struct HeldFeedTests {
+    /// Builds videos with these ids.
+    private func list(_ ids: String) throws -> [Video] { try ids.map { try video(#"{"video_id":"\#($0)"}"#) } }
+
+    /// New videos wait, older ones follow, and what the server dropped stays on the screen.
+    @Test(arguments: [("cde", "abcdefg", "cdefg", true), ("cde", "cdefg", "cdefg", false), ("cde", "cefg", "cdefg", false), ("cde", "ab", "cde", true), ("cde", "", "cde", false)])
+    func keepsShownVideos(shown: String, latest: String, expected: String, waits: Bool) throws {
+        let held = VideoPager.hold(try list(shown), latest: try list(latest), isRandom: false)
+        #expect(held.videos.map(\.id).joined() == expected && held.hasArrivals == waits)
+    }
+
+    /// In a random list the rest follows, nothing waits.
+    @Test func continuesRandomList() throws {
+        let held = VideoPager.hold(try list("ca"), latest: try list("abcd"), isRandom: true)
+        #expect(held.videos.map(\.id).joined() == "cabd" && !held.hasArrivals)
+    }
+}
+
+struct SearchHitTests {
+    /// The rounded age of a hit becomes a date, an unknown unit does not.
+    @Test func readsAge() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(SearchHit.Age(value: 4, unit: "hour").date(before: now) == now.addingTimeInterval(-14_400))
+        #expect(SearchHit.Age(value: 1, unit: "era").date(before: now) == nil)
+        let hit = try JSONDecoder().decode(SearchHit.self, from: Data(#"{"videoId":"a","title":"T","thumbnail":"","channelId":"","channelTitle":"","published":{"value":2,"unit":"day"}}"#.utf8))
+        #expect(Video(hit).publishedAt != nil)
+    }
+}
+
 struct PlayQueueTests {
     /// Play next moves a waiting video to the front, adding it again changes nothing.
     @Test func ordersVideos() throws {

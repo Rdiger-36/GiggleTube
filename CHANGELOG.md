@@ -2,6 +2,13 @@
 
 Every 0.x version is a pre-release. The first stable version will be 1.0.0.
 
+Unreleased
+
+- The start page keeps the videos of the last time when the app opens. A button shows the new ones
+- The search and Discover tell how old a video is
+- Earlier searches can be deleted with a swipe
+- Views the server does not know are looked up when a video is opened
+
 Version 0.1.1
 
 - A queue of your own: play a video next or add it to the end, from the menu of every video on iPhone and iPad
