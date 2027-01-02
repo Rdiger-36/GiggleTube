@@ -30,12 +30,14 @@ struct PlayerControls: View {
                     .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, isShown ? 54 : 10)
             }
             if jump != 0 { ripple }
+            dim
+            // Below the buttons, because its touch area reaches up to them and would jump in the video instead.
+            timeline
             if let next = player.next, let left = player.countdown { upNext(next, left) }
             else if scrub != nil { scrubbing }
             else if isShown { overlay.transition(.opacity) }
             else { EndCards() }
             messages
-            timeline
         }
         .foregroundStyle(.white)
         .animation(.easeOut(duration: 0.18), value: visible)
@@ -118,9 +120,15 @@ struct PlayerControls: View {
         .allowsHitTesting(false)
     }
 
+    /// Darkens the picture behind the controls, but not the timeline.
+    @ViewBuilder private var dim: some View {
+        if player.next == nil || player.countdown == nil, isShown || scrub != nil {
+            Color.black.opacity(scrub != nil ? 0.35 : 0.5).ignoresSafeArea(edges: isFullscreen ? .all : []).allowsHitTesting(false).transition(.opacity)
+        }
+    }
+
     private var overlay: some View {
         ZStack {
-            Color.black.opacity(0.5).ignoresSafeArea(edges: isFullscreen ? .all : []).allowsHitTesting(false)
             VStack {
                 topBar
                 Spacer()
@@ -195,7 +203,7 @@ struct PlayerControls: View {
             } else {
                 Button { showsRemaining.toggle(); scheduleHide() } label: {
                     Text(Format.position(player.time, of: player.duration, remaining: showsRemaining)).font(.caption.weight(.medium)).monospacedDigit()
-                        .frame(height: 40).contentShape(.rect)
+                        .frame(height: 40).contentShape(RaisedTouchArea())
                 }
                 .buttonStyle(.plain).accessibilityHint("Switches between elapsed and remaining time").accessibilityIdentifier("time")
                 if let chapter = chapter(at: player.time) {
@@ -205,27 +213,25 @@ struct PlayerControls: View {
                             Text(chapter.title).lineLimit(1)
                             Image(systemName: "chevron.right").imageScale(.small)
                         }
-                        .font(.caption.weight(.medium)).frame(height: 40).contentShape(.rect)
+                        .font(.caption.weight(.medium)).frame(height: 40).contentShape(RaisedTouchArea())
                     }
                     .buttonStyle(.plain).accessibilityHint("Chapters")
                 }
             }
             Spacer(minLength: 0)
-            icon(isFullscreen ? "Exit full screen" : "Full screen", isFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", action: toggleFullscreen)
+            icon(isFullscreen ? "Exit full screen" : "Full screen", isFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", area: RaisedTouchArea(), action: toggleFullscreen)
         }
         .padding(.leading, 14).padding(.trailing, 4).padding(.bottom, isFullscreen ? 34 : 10)
     }
 
     /// While dragging, only the target position and its chapter are shown.
     private var scrubbing: some View {
-        ZStack(alignment: .bottom) {
-            Color.black.opacity(0.35).ignoresSafeArea(edges: isFullscreen ? .all : [])
-            VStack(spacing: 2) {
-                Text(Format.clock(scrub ?? 0)).font(.title2.weight(.bold)).monospacedDigit()
-                if let chapter = chapter(at: scrub ?? 0) { Text(chapter.title).font(.footnote.weight(.medium)).lineLimit(1) }
-            }
-            .padding(.bottom, isFullscreen ? 60 : 38)
+        VStack(spacing: 2) {
+            Text(Format.clock(scrub ?? 0)).font(.title2.weight(.bold)).monospacedDigit()
+            if let chapter = chapter(at: scrub ?? 0) { Text(chapter.title).font(.footnote.weight(.medium)).lineLimit(1) }
         }
+        .padding(.bottom, isFullscreen ? 60 : 38)
+        .frame(maxHeight: .infinity, alignment: .bottom)
         .allowsHitTesting(false)
     }
 
@@ -276,8 +282,8 @@ struct PlayerControls: View {
     private func chapter(at position: Double) -> Chapter? { player.chapters.last { $0.start <= position } }
 
     /// One plain button with a comfortable touch area.
-    private func icon(_ title: LocalizedStringKey, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).frame(minWidth: 40, minHeight: 40).contentShape(.rect) }
+    private func icon(_ title: LocalizedStringKey, _ symbol: String, area: some Shape = Rectangle(), action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).frame(minWidth: 40, minHeight: 40).contentShape(area) }
             .buttonStyle(.plain).accessibilityLabel(title)
     }
 
@@ -298,6 +304,12 @@ struct PlayerControls: View {
             if !Task.isCancelled, player.isPlaying, !player.isBuffering, !UIAccessibility.isVoiceOverRunning { visible = false }
         }
     }
+}
+
+/// The touch area of a button right above the timeline. It lies a little higher, so that both are easy to hit.
+private nonisolated struct RaisedTouchArea: Shape {
+    /// Moves the frame of the button up.
+    func path(in box: CGRect) -> Path { Path(box.offsetBy(dx: 0, dy: -7)) }
 }
 
 /// The timeline with buffer, chapters and marked segments.
