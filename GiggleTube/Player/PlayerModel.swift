@@ -19,6 +19,8 @@ final class PlayerModel: NSObject {
     private var isChosenByApp = false
     private(set) var chapters: [Chapter] = []
     private(set) var segments: [SkipSegment] = []
+    /// The channels behind a collaboration, empty for a video of a single channel.
+    private(set) var creators: [Channel] = []
     private(set) var isPlaying = false
     private(set) var isBuffering = false
     private(set) var time: Double = 0
@@ -90,6 +92,12 @@ final class PlayerModel: NSObject {
     /// What follows by itself, without the videos that are lined up or not wanted. An entry leaves at once when the user is not interested.
     var related: [Video] { found.filter { !queue.contains($0.id) && discover?.isHidden($0) != true } }
     var next: Video? { queue.videos.first ?? related.first { !$0.isLive && !$0.isUpcoming } }
+    /// The next two videos, for the end cards.
+    var upcoming: [Video] { Array((queue.videos + related.filter { !$0.isLive && !$0.isUpcoming }).prefix(2)) }
+    /// Whether end cards fit: not for a live stream, when the video starts over, or when the user wants to stop here or has hidden them.
+    var allowsEndCards: Bool { !hidesEndCards && !loops && !sleepsAtEnd && !isPictureInPicture && countdown == nil && failure == nil && video?.isLive == false }
+    /// Whether the user has hidden the end cards of the open video.
+    private var hidesEndCards = false
     /// Whether the open video is a suggestion the user can turn down.
     var isSuggestion: Bool {
         guard let video, let discover, !discover.isHidden(video) else { return false }
@@ -230,9 +238,11 @@ final class PlayerModel: NSObject {
         video = target
         queue.remove(target.id)
         isChosenByApp = false
+        hidesEndCards = false
         hasPicture = false
         found = []
         suggested = []
+        creators = []
         chapters = []
         segments = []
         passed = []
@@ -264,6 +274,7 @@ final class PlayerModel: NSObject {
                 suggested = details.related
                 findRelated()
                 if details.video.views == nil { loadViews(target.id) }
+                loadCreators(target.id)
             }
             if let kept = downloads?[target.id]?.chapters, !kept.isEmpty { self.chapters = kept }
             async let chapters = api.chapters(target.id)
@@ -271,6 +282,15 @@ final class PlayerModel: NSObject {
             if let chapters = try? await chapters, !Task.isCancelled { self.chapters = chapters }
             if let segments = try? await segments, !Task.isCancelled { self.segments = segments }
             await loadArtwork(target)
+        }
+    }
+
+    /// Asks who made the open video together.
+    private func loadCreators(_ id: String) {
+        guard let api else { return }
+        Task {
+            guard let channels = try? await api.creators(id), channels.count > 1, video?.id == id else { return }
+            withAnimation { creators = channels }
         }
     }
 
@@ -636,6 +656,15 @@ final class PlayerModel: NSObject {
         if let video { history.append(video) }
         advance()
     }
+
+    /// Plays a video the user picked from the end cards.
+    func playNow(_ target: Video) {
+        if let video { history.append(video) }
+        start(target, at: target.resumePosition)
+    }
+
+    /// Hides the end cards until another video is open.
+    func hideEndCards() { hidesEndCards = true }
 
     /// Starts the video that follows and notes whether the user had lined it up.
     private func advance() {

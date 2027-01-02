@@ -231,10 +231,15 @@ struct SearchSettings: View {
 
 /// What stands below a video.
 struct VideoPageSettings: View {
+    @AppStorage(DeviceSetting.showsEndCards) private var showsEndCards = true
+
     var body: some View {
         SettingsPage(title: "Video page and comments", area: "playback") {
             Section { UpNextPickers() } header: { DeviceHeader(title: "Up next") } footer: {
                 Text("Also decides what autoplay goes on with. Automatic takes videos with the same tags first, then the channel, then your other subscriptions. Changes count from the next video on. Discover joins the sources once it is switched on.")
+            }
+            Section { Toggle("Show end cards", isOn: $showsEndCards) } footer: {
+                Text("The next two videos appear over the last ten seconds of a video. Your queue comes first.")
             }
         } content: {
             Section { SettingToggle(title: "Suggested videos", key: "watch_show_related", fallback: true) }

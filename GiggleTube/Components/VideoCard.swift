@@ -27,25 +27,24 @@ struct VideoCard: View {
     }
 }
 
-/// The lines below a title: the channel with the views, then the age on a line of its own, so that a long name never pushes it away.
-/// Without a channel the views and the age share one line.
+/// The lines below a title, as on YouTube: the channel, then the views and the age.
 struct VideoFacts: View {
     let video: Video
     var showsChannel = true
 
     var body: some View {
         Group {
-            if showsChannel, !video.channelTitle.isEmpty {
-                HStack(spacing: 4) {
-                    Text(video.channelTitle)
-                    // A long name gives way, the views stay whole.
-                    if let views = Format.views(video) {
-                        Text(verbatim: "·").accessibilityHidden(true)
-                        Text(views).layoutPriority(1)
+            if showsChannel, !video.channelTitle.isEmpty { Text(video.channelTitle) }
+            if let views = Format.views(video), let age = Format.age(video) {
+                // Where both do not fit side by side, the age gets its own line instead of being cut off.
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: "\(views) · \(age)")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(views)
+                        Text(age)
                     }
                 }
-                if let age = Format.age(video) { Text(age) }
-            } else { Text(Format.subtitle(video, channel: false)) }
+            } else if let fact = Format.views(video) ?? Format.age(video) { Text(fact) }
         }
         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
     }

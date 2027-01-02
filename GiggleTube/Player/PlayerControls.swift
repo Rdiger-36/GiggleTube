@@ -33,6 +33,7 @@ struct PlayerControls: View {
             if let next = player.next, let left = player.countdown { upNext(next, left) }
             else if scrub != nil { scrubbing }
             else if isShown { overlay.transition(.opacity) }
+            else { EndCards() }
             messages
             timeline
         }

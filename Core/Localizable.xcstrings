@@ -11,6 +11,26 @@
         }
       }
     },
+    "%@ and %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ und %2$@"
+          }
+        }
+      }
+    },
+    "%@ and %lld more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ und %2$lld weitere"
+          }
+        }
+      }
+    },
     "%@ left": {
       "localizations": {
         "de": {
@@ -637,6 +657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kanäle"
+          }
+        }
+      }
+    },
+    "Channels in this video": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanäle in diesem Video"
           }
         }
       }
@@ -1427,6 +1457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Untertitel ausblenden"
+          }
+        }
+      }
+    },
+    "Hide end cards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endkarten ausblenden"
           }
         }
       }
@@ -3161,6 +3201,16 @@
         }
       }
     },
+    "Show end cards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endkarten zeigen"
+          }
+        }
+      }
+    },
     "Show everywhere": {
       "localizations": {
         "de": {
@@ -3747,6 +3797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die untere Reihe sieht aus wie das Icon des Servers."
+          }
+        }
+      }
+    },
+    "The next two videos appear over the last ten seconds of a video. Your queue comes first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die nächsten beiden Videos erscheinen in den letzten zehn Sekunden eines Videos. Deine Warteschlange kommt zuerst."
           }
         }
       }
