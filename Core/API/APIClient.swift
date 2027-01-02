@@ -349,9 +349,14 @@ nonisolated struct APIClient: Sendable {
     /// Loads a video with its related videos, importing it first when it only came from a search.
     func details(_ id: String) async throws -> Details {
         do { return try await send("/videos/\(segment(id))") } catch let error as APIError where error.status == 404 {
-            let _: Empty = try await send("/videos/\(segment(id))/info")
-            return try await send("/videos/\(segment(id))")
+            return try await freshDetails(id)
         }
+    }
+
+    /// Lets the server ask YouTube about one video first, which also fills in views it did not know.
+    func freshDetails(_ id: String) async throws -> Details {
+        let _: Empty = try await send("/videos/\(segment(id))/info")
+        return try await send("/videos/\(segment(id))")
     }
 
     /// What DeArrow suggests for a video, as far as the profile wants it.

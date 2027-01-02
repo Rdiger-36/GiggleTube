@@ -22,16 +22,16 @@ struct SearchView: View {
     @State private var recent = UserDefaults.standard.stringArray(forKey: "recentSearches") ?? []
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                Picker("Search in", selection: $scope) {
-                    Text(verbatim: "YouTube").tag(Scope.youtube)
-                    Text("Library").tag(Scope.library)
+        Group {
+            if submitted.isEmpty || text != submitted { proposals } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 16) {
+                        scopes
+                        results
+                    }
+                    .padding(14)
                 }
-                .pickerStyle(.segmented)
-                if submitted.isEmpty || text != submitted { proposals } else { results }
             }
-            .padding(14)
         }
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Search").navigationBarTitleDisplayMode(.inline)
@@ -52,18 +52,48 @@ struct SearchView: View {
         .task(id: [submitted, "\(scope)", "\(findsForeign)"]) { await search() }
     }
 
-    @ViewBuilder private var proposals: some View {
-        ForEach(text.isEmpty ? recent : suggestions, id: \.self) { item in
-            Button { submit(item) } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: text.isEmpty ? "clock" : "magnifyingglass").foregroundStyle(.secondary)
-                    Text(item)
-                    Spacer()
-                }
-                .padding(.vertical, 4).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
+    /// Where to search.
+    private var scopes: some View {
+        Picker("Search in", selection: $scope) {
+            Text(verbatim: "YouTube").tag(Scope.youtube)
+            Text("Library").tag(Scope.library)
         }
+        .pickerStyle(.segmented)
+    }
+
+    /// Earlier searches, or what completes the text. Only a list lets its rows be swiped away.
+    private var proposals: some View {
+        List {
+            Group {
+                scopes.padding(.top, 6)
+                ForEach(text.isEmpty ? recent : suggestions, id: \.self) { item in
+                    proposal(item).swipeActions {
+                        if text.isEmpty { Button("Delete", systemImage: "trash", role: .destructive) { forget(item) } }
+                    }
+                }
+            }
+            .listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14)).listRowBackground(Color.clear)
+        }
+        .listStyle(.plain)
+    }
+
+    /// One earlier search or one suggestion.
+    private func proposal(_ item: String) -> some View {
+        Button { submit(item) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: text.isEmpty ? "clock" : "magnifyingglass").foregroundStyle(.secondary)
+                Text(item)
+                Spacer()
+            }
+            .padding(.vertical, 4).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Takes one entry out of the earlier searches.
+    private func forget(_ item: String) {
+        withAnimation { recent.removeAll { $0 == item } }
+        UserDefaults.standard.set(recent, forKey: "recentSearches")
     }
 
     @ViewBuilder private var results: some View {

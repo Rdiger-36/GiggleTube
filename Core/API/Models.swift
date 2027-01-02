@@ -133,7 +133,7 @@ nonisolated struct Video: Identifiable, Hashable, Codable, Sendable {
         channelTitle = hit.channelTitle
         channelThumbnail = hit.channelAvatar
         channelSubscribers = nil
-        publishedAt = nil
+        publishedAt = hit.published?.date()
         duration = hit.duration.flatMap { $0.isEmpty ? nil : $0 }
         liveStatus = "none"
         isShort = false
@@ -193,7 +193,7 @@ nonisolated struct ChannelAbout: Decodable, Sendable {
     var handle: String?
 }
 
-nonisolated struct Tag: Identifiable, Hashable, Decodable, Sendable {
+nonisolated struct Tag: Identifiable, Hashable, Codable, Sendable {
     var id: Int
     var name: String
 }
@@ -311,9 +311,22 @@ nonisolated struct SearchHit: Decodable, Sendable {
     var watched: Int?
     var watchPosition: Double?
     var watchDuration: Double?
+    var published: Age?
+
+    /// How long ago a video came out. YouTube only names one rounded unit here.
+    struct Age: Decodable, Sendable {
+        var value: Int
+        var unit: String
+
+        /// The moment this age points to, nil for an unknown unit.
+        func date(before now: Date = .now) -> Date? {
+            let units: [String: Calendar.Component] = ["second": .second, "minute": .minute, "hour": .hour, "day": .day, "week": .weekOfYear, "month": .month, "year": .year]
+            return units[unit].flatMap { Calendar.current.date(byAdding: $0, value: -value, to: now) }
+        }
+    }
 
     private enum CodingKeys: String, CodingKey {
-        case videoId, title, thumbnail, duration, channelId, channelTitle, channelAvatar, viewCount, watched
+        case videoId, title, thumbnail, duration, channelId, channelTitle, channelAvatar, viewCount, watched, published
         case watchPosition = "watch_position", watchDuration = "watch_duration"
     }
 }

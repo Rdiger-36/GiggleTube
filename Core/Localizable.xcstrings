@@ -951,6 +951,16 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
     "Delete the copy on the server afterwards": {
       "localizations": {
         "de": {
@@ -1947,6 +1957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neue Vorschläge kommen einmal am Tag oder wenn du die Seite nach unten ziehst. Du findest sie in der Mediathek und kannst sie in die Leiste legen."
+          }
+        }
+      }
+    },
+    "New videos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Videos"
           }
         }
       }
