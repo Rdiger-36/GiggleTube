@@ -70,8 +70,24 @@ struct DiscoverSettings: View {
             Section { Button("Show hidden suggestions again") { discover.forgetHidden() }.disabled(!discover.hidesAnything) } footer: {
                 Text("New suggestions come once a day, or when you pull the page down. You find it in the library and can add it to the tab bar.")
             }
+            if !discover.hiddenChannels.isEmpty {
+                Section {
+                    ForEach(discover.hiddenChannels, id: \.id) { channel in
+                        HStack {
+                            Text(channel.title).lineLimit(1)
+                            Spacer()
+                            Button("Suggest again") { withAnimation { discover.showChannel(channel.id) } }.buttonStyle(.borderless)
+                        }
+                    }
+                } header: { Text("Hidden channels") } footer: {
+                    Text("These channels appear neither in Discover nor below \"Up next\". Channels you follow stay on the start page.")
+                }
+            }
         }
         .navigationTitle("Discover").navigationBarTitleDisplayMode(.inline)
-        .onAppear { discover.use(session) }
+        .task {
+            discover.use(session)
+            await discover.nameHiddenChannels(session.api)
+        }
     }
 }

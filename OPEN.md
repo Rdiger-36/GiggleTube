@@ -31,6 +31,7 @@
 - Apple TV: Shorts in a view of their own and comments are left out on purpose. Missing are playlists and tags to edit, reminders
 - Live chat and the social area, although their plugins can be switched on
 - Apple TV: no page for Discover. It can only follow a video there, once the switch arrived from the iPhone by sync
+- Apple TV: no queue and no way to turn a video or a channel down. Both belong to the device and do not sync
 - Discover knows no date of a video, because the search of YouTube only tells a rough age
 - Notifications
 - Votes in polls and comments of posts, which need an account at YouTube

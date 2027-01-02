@@ -259,6 +259,11 @@ struct PlayerControls: View {
                     Button { player.playNext() } label: { Text("Play now").frame(width: 110).padding(.vertical, 9) }.background(.white, in: .capsule).foregroundStyle(.black)
                 }
                 .font(.footnote.weight(.semibold)).buttonStyle(.plain)
+                // A lined up video was the choice of the user.
+                if !player.queue.contains(video.id) {
+                    Button { player.reject(video) } label: { Label("Not interested", systemImage: "hand.thumbsdown").padding(.horizontal, 12).padding(.vertical, 6).contentShape(.rect) }
+                        .font(.footnote.weight(.medium)).buttonStyle(.plain)
+                }
             }
             .padding(.horizontal, 20)
         }

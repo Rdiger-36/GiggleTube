@@ -83,6 +83,7 @@ struct SearchView: View {
     private func rows(_ list: ArraySlice<Channel>) -> some View {
         ForEach(list) { channel in
             NavigationLink(value: Route.channel(channel)) { ChannelRow(channel: channel) }.buttonStyle(.plain)
+                .contextMenu { SuggestChannelButton(id: channel.id, title: channel.title) }
         }
     }
 

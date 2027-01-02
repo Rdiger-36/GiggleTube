@@ -44,10 +44,20 @@ enum UpNext {
         }
     }
 
-    /// Collects what follows a video. Whenever the chosen source has nothing, the suggestions of the server step in.
+    /// Collects what follows a video. When the user has turned everything down that was found, the subscriptions go on.
     static func videos(after video: Video, suggested: [Video], api: APIClient, preferences: Preferences, discover: Discover?) async -> [Video] {
+        let found = await chosen(after: video, suggested: suggested, api: api, preferences: preferences, discover: discover)
+        guard found.isEmpty, let discover, discover.hidesAnything else { return found }
+        var arrangement = arrangement()
+        arrangement.byArrival = preferences.sortsByArrival
+        let list = await list(.feed(tags: [], byArrival: arrangement.byArrival), arrangement, api)
+        return line(list.filter { !discover.isHidden($0) }, after: video.id, opened: opened)
+    }
+
+    /// Asks the chosen source. Whenever it has nothing, the suggestions of the server step in.
+    private static func chosen(after video: Video, suggested: [Video], api: APIClient, preferences: Preferences, discover: Discover?) async -> [Video] {
         opened.insert(video.id)
-        let suggested = suggested.filter { $0.id != video.id }
+        let suggested = suggested.filter { $0.id != video.id && discover?.isHidden($0) != true }
         var arrangement = arrangement()
         arrangement.byArrival = preferences.sortsByArrival
         let listing: APIClient.Listing
@@ -63,6 +73,8 @@ enum UpNext {
             return line.isEmpty ? suggested : line
         }
         let list = await list(listing, arrangement, api)
+        // What the user turned down counts as opened, so it keeps its place in the list but never follows.
+        let opened = opened.union(list.filter { discover?.isHidden($0) == true }.map(\.id))
         guard source == .mixed else {
             let line = line(list, after: video.id, opened: opened)
             return line.isEmpty ? suggested : line

@@ -29,8 +29,17 @@ nonisolated enum Format {
     static func subtitle(_ video: Video, channel: Bool = true) -> String {
         var parts: [String] = []
         if channel, !video.channelTitle.isEmpty { parts.append(video.channelTitle) }
-        if let views = video.views, views > 0 { parts.append(String(localized: "\(count(views)) views")) }
-        if let date = video.publishedAt, !video.isLive { parts.append(date.formatted(.relative(presentation: .named))) }
+        parts += [views(video), age(video)].compactMap(\.self)
         return parts.joined(separator: " · ")
+    }
+
+    /// Tells how often a video was watched, nil when unknown.
+    static func views(_ video: Video) -> String? {
+        video.views.flatMap { $0 > 0 ? String(localized: "\(count($0)) views") : nil }
+    }
+
+    /// Tells how long ago a video was published, nil when unknown and for live streams.
+    static func age(_ video: Video) -> String? {
+        video.isLive ? nil : video.publishedAt?.formatted(.relative(presentation: .named))
     }
 }
