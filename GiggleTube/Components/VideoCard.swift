@@ -27,22 +27,23 @@ struct VideoCard: View {
     }
 }
 
-/// The lines below a title: the channel, then the age before the views, so that a long name never pushes the age away.
+/// The lines below a title: the channel with the views, then the age on a line of its own, so that a long name never pushes it away.
 struct VideoFacts: View {
     let video: Video
     var showsChannel = true
 
     var body: some View {
-        let age = Format.age(video), views = Format.views(video)
+        let channel = showsChannel && !video.channelTitle.isEmpty ? video.channelTitle : nil, views = Format.views(video)
         Group {
-            if showsChannel, !video.channelTitle.isEmpty { Text(video.channelTitle) }
-            if age != nil || views != nil {
+            if channel != nil || views != nil {
                 HStack(spacing: 4) {
-                    if let age { Text(age).fontWeight(.semibold).foregroundStyle(.primary).layoutPriority(1) }
-                    if age != nil, views != nil { Text(verbatim: "·").accessibilityHidden(true) }
-                    if let views { Text(views) }
+                    if let channel { Text(channel) }
+                    if channel != nil, views != nil { Text(verbatim: "·").accessibilityHidden(true) }
+                    // A long name gives way, the views stay whole.
+                    if let views { Text(views).layoutPriority(1) }
                 }
             }
+            if let age = Format.age(video) { Text(age) }
         }
         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
     }
