@@ -150,7 +150,11 @@ final class Discover {
         var lists: [[Video]] = [], problem: (any Error)?
         for search in Interests.searches(seeds, count: Self.searches, turn: turn) {
             try Task.checkCancellation()
-            do { lists.append(try await api.search(search).videos) } catch { problem = error }
+            do {
+                let found = try await api.search(search).videos
+                Collaborations.shared.learn(from: found)
+                lists.append(found)
+            } catch { problem = error }
         }
         if lists.isEmpty, let problem { throw problem }
         return Self.pick(lists, followed: followed.union(hidden.channels), known: Set((seen + loved).map(\.id) + hidden.videos), perChannel: Self.perChannel)

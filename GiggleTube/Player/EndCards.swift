@@ -13,8 +13,8 @@ struct EndCards: View {
         let videos = isOn && player.allowsEndCards && Self.isDue(at: player.time, of: player.duration) ? player.upcoming : []
         GeometryReader { box in
             if !videos.isEmpty {
-                let width = min(240, box.size.width * 0.37)
-                HStack(alignment: .top, spacing: 12) { ForEach(videos) { card($0, width: width) } }
+                let width = min(240, box.size.width * 0.35)
+                HStack(alignment: .top, spacing: min(56, box.size.width * 0.09)) { ForEach(videos) { card($0, width: width) } }
                     .overlay(alignment: .topTrailing) { close.offset(x: 18, y: -18) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .transition(.opacity)
@@ -27,11 +27,11 @@ struct EndCards: View {
     private func card(_ video: Video, width: Double) -> some View {
         Button { player.playNow(video) } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Thumbnail(video: video, radius: 0)
-                VideoTitle(video: video).font(.caption.weight(.semibold)).lineLimit(1).padding(.horizontal, 8).padding(.vertical, 6)
+                Thumbnail(video: video, radius: 0).opacity(0.6)
+                VideoTitle(video: video).font(.caption.weight(.semibold)).lineLimit(1).shadow(color: .black, radius: 2).padding(.horizontal, 8).padding(.vertical, 6)
             }
             .frame(width: width, alignment: .leading)
-            .background(.black.opacity(0.8)).clipShape(.rect(cornerRadius: 10))
+            .background(.black.opacity(0.3)).clipShape(.rect(cornerRadius: 10))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.35)) }
             .contentShape(.rect)
         }
@@ -41,7 +41,7 @@ struct EndCards: View {
     /// Hides the cards for this video.
     private var close: some View {
         Button { player.hideEndCards() } label: {
-            Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 26, height: 26).background(.black.opacity(0.8), in: .circle)
+            Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 26, height: 26).background(.black.opacity(0.5), in: .circle)
                 .overlay { Circle().strokeBorder(.white.opacity(0.35)) }
                 .frame(width: 44, height: 44).contentShape(.rect)
         }

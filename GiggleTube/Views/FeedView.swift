@@ -137,14 +137,13 @@ struct FeedView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(videos) { video in
-                        Button { player.open(video) } label: {
+                        OpenVideoButton(video: video) {
                             VStack(alignment: .leading, spacing: 6) {
                                 Thumbnail(video: video)
                                 VideoTitle(video: video).font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
                             }
                             .frame(width: 200)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 14)

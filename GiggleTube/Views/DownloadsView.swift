@@ -9,8 +9,11 @@ struct DownloadsView: View {
     var body: some View {
         List {
             ForEach(downloads.items) { item in
-                Button { if item.stage == .done { player.open(item.video) } else if item.stage == .failed { downloads.retry(item.id) } } label: { row(item) }
-                    .buttonStyle(.plain)
+                Group {
+                    if item.stage == .done { OpenVideoButton(video: item.video) { row(item) } } else {
+                        Button { if item.stage == .failed { downloads.retry(item.id) } } label: { row(item) }.buttonStyle(.plain)
+                    }
+                }
                     .listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
             .onDelete { offsets in for id in offsets.map({ downloads.items[$0].id }) { downloads.remove(id) } }

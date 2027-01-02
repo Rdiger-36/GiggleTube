@@ -8,8 +8,9 @@ Unreleased
 - The search and Discover tell how old a video is
 - Earlier searches can be deleted with a swipe
 - Below the title of a video stands the channel, then the views and the age
-- A video several channels made together names all of them and leads to each
+- A video several channels made together names all of them and leads to each. Once the app has seen that, lists and the page of the channel name them too
 - A tap on the clock, the chapter or the button for full screen no longer jumps in the video
+- While videos wait in the queue, a tap on another one asks whether to play it now, next or at the end. A setting turns the question off
 - End cards: the next two videos appear over the last ten seconds, which can be switched off
 - Views the server does not know are looked up when a video is opened
 

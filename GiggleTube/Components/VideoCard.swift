@@ -2,24 +2,22 @@ import SwiftUI
 
 /// A full width entry, as on the start page.
 struct VideoCard: View {
-    @Environment(PlayerModel.self) private var player
     let video: Video
     var showsChannel = true
     var onHide: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button { player.open(video) } label: { Thumbnail(video: video) }.buttonStyle(.plain).hoverEffect(.lift)
+            OpenVideoButton(video: video) { Thumbnail(video: video) }.hoverEffect(.lift)
             HStack(alignment: .top, spacing: 12) {
                 if showsChannel { ChannelLink(video: video) { Avatar(source: video.channelThumbnail) } }
-                Button { player.open(video) } label: {
+                OpenVideoButton(video: video) {
                     VStack(alignment: .leading, spacing: 3) {
                         VideoTitle(video: video).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
                         VideoFacts(video: video, showsChannel: showsChannel)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
                 }
-                .buttonStyle(.plain)
                 VideoMenu(video: video, onHide: onHide)
             }
         }
@@ -34,7 +32,8 @@ struct VideoFacts: View {
 
     var body: some View {
         Group {
-            if showsChannel, !video.channelTitle.isEmpty { Text(video.channelTitle) }
+            // A collaboration is worth a line even on the page of a channel, where the name alone would only repeat.
+            if let credit = Collaborations.shared.credit(of: video) { Text(credit) } else if showsChannel, !video.channelTitle.isEmpty { Text(video.channelTitle) }
             if let views = Format.views(video), let age = Format.age(video) {
                 // Where both do not fit side by side, the age gets its own line instead of being cut off.
                 ViewThatFits(in: .horizontal) {
@@ -52,13 +51,12 @@ struct VideoFacts: View {
 
 /// A compact entry with the still on the left.
 struct VideoRow: View {
-    @Environment(PlayerModel.self) private var player
     let video: Video
     var onHide: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Button { player.open(video) } label: {
+            OpenVideoButton(video: video) {
                 HStack(alignment: .top, spacing: 12) {
                     Thumbnail(video: video, radius: 9).frame(width: 150)
                     VStack(alignment: .leading, spacing: 3) {
@@ -69,7 +67,6 @@ struct VideoRow: View {
                 }
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
             VideoMenu(video: video, onHide: onHide)
         }
     }

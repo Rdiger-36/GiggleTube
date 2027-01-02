@@ -161,6 +161,7 @@ struct SearchView: View {
                 let found = try await api.search(submitted)
                 guard !Task.isCancelled else { return }
                 videos = found.videos
+                Collaborations.shared.learn(from: found.videos)
                 if findsForeign { channels = found.channels } else if !found.channels.isEmpty {
                     let followed = Set(try await api.channels().map(\.id))
                     guard !Task.isCancelled else { return }
